@@ -1,0 +1,5 @@
+{
+ "name":"marea-hotel-empire","private":true,"version":"1.0.0","type":"module",
+ "scripts":{"test":"node --test test/*.test.js","build":"esbuild src/main.js --bundle --minify --target=es2020 --legal-comments=none --outfile=game.js","start":"python3 -m http.server 8080"},
+ "dependencies":{"lucide":"1.91.0","three":"0.180.0"},"devDependencies":{"esbuild":"0.28.2"}
+}

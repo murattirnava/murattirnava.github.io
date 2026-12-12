@@ -1,0 +1,840 @@
+// Marea • deterministic economy. All monetary values are in whole Turkish lira.
+export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+export const sum = (a) => a.reduce((s, v) => s + v, 0)
+const round = Math.round
+export const money = (n) => round(n).toLocaleString('tr-TR') + ' ₺'
+export const pct = (n) => '%' + round(n * 100)
+export const number = (v, k = 1) => v.toFixed(k).replace('.', ',')
+export const date = (d) => new Date(Date.UTC(2027, 5, d))
+export const calendar = (d, opt = { day: 'numeric', month: 'long' }) =>
+  date(d).toLocaleDateString('tr-TR', { ...opt, timeZone: 'UTC' })
+// Outcomes depend only on the day and stream, so inspecting a quote never rerolls it.
+export function rand(d, k = 0) {
+  let x = Math.imul(2654435761, d + 1) ^ Math.imul(1597334677, k + 9)
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b)
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b)
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296
+}
+export const categories = ['Bahçe Deluxe', 'Deniz Deluxe', 'Panorama Süit']
+export const base = [4600, 6800, 10200]
+export const departments = ['Ön büro', 'Kat hizmetleri', 'Mutfak & servis', 'Teknik servis']
+export const wages = [1580, 1360, 1650, 1850]
+export const amenities = [
+  ['Sahil kanadı', 'BedDouble', 1420000, 'Her katta 6 bahçe, 3 deniz odası ve 1 süit açar.', 3],
+  ['Alaçatı mutfağı', 'Utensils', 335000, 'Konaklayan oda başına 320 ₺ ek satış ve daha yüksek talep.', 3],
+  [
+    'Cabana kulübü',
+    'Umbrella',
+    480000,
+    'Havuzda özel alan açar. Güneşli günlerde oda başına 420 ₺ ek satış.',
+    3,
+  ],
+  ['Taş spa', 'Waves', 650000, 'Oda başına 380 ₺ ek satış, kış aylarında daha güçlü talep.', 3],
+  ['Tasarım süitler', 'Gem', 715000, 'Tüm oda sınıflarının piyasa değerini %6 artırır.', 4],
+  ['Güneş panelleri', 'Sun', 490000, 'Günlük sabit giderleri %16 düşürür.', 3],
+  ['Doğrudan satış', 'Globe', 375000, 'Her aşamada satışların 10 puanını komisyonsuz kanala taşır.', 4],
+]
+export const cost = (s, i) => round((amenities[i][2] * 1.65 ** s.level[i]) / 1000) * 1000
+export const inventory = (s) => [22 + 6 * s.level[0], 10 + 3 * s.level[0], 4 + s.level[0]]
+export const capacity = (s) => sum(inventory(s))
+export const agencies = [
+  'Poyraz Travel',
+  'Nereid Holidays',
+  'Lale Turizm',
+  'Opal Reisen',
+  'Maris Events',
+  'Atlas Escapes',
+]
+export const rivals = ['Luna Collection', 'Riva Hotels', 'Vento Group', 'Solis Resorts']
+export const cities = [
+  'Göcek',
+  'Datça',
+  'Alaçatı',
+  'Kaş',
+  'Fethiye',
+  'Çeşme',
+  'Bodrum',
+  'Marmaris',
+  'Ayvalık',
+  'Antalya',
+]
+export const properties = Array.from({ length: 40 }, (_, i) => {
+  const tier = Math.floor(i / 10),
+    rooms = 18 + tier * 42 + Math.floor(rand(i, 23) * 20)
+  return {
+    id: i,
+    rooms,
+    name: cities[i % 10] + ' ' + ['Maison', 'Marina', 'Palace', 'Grand'][tier],
+    price: round((rooms * (123000 + tier * 31000 + rand(i, 25) * 46000)) / 10000) * 10000,
+  }
+})
+export const events = [
+  [
+    'İskelede bir akşam',
+    'Bir tekne kaptanı, 24 konuğuna gün batımı sofrası ayırmak istiyor. Şefin ekibi ek mesai yapacak.',
+    'Özel menü hazırla',
+    18500,
+    0.06,
+    -5,
+    'Sadece içecek sun',
+    6200,
+    0.01,
+    0,
+    'Utensils',
+  ],
+  [
+    'Süitte klima arızası',
+    'Balayı çifti geceyi sıcakta geçirmiş. Çıkış öncesi telafi bekliyorlar.',
+    'Tekne turu hediye et',
+    -9600,
+    0.09,
+    0,
+    'Özür notu bırak',
+    0,
+    -0.1,
+    0,
+    'Wrench',
+  ],
+  [
+    'Sezonun ilk düğünü',
+    'Bir çift, iskelede düğün provası talep ediyor. Sessizlik isteyen müdavimler de otelde.',
+    'İskeleyi kapat',
+    34000,
+    -0.09,
+    -4,
+    'Sakin bir kokteyl düzenle',
+    8700,
+    0.035,
+    -2,
+    'Heart',
+  ],
+  [
+    'Erken varış',
+    'Sabah uçağıyla gelen bir grup odalarını bekliyor. Havuz henüz açılmadı.',
+    'Ekibe mesai yaz',
+    -5200,
+    0.075,
+    3,
+    'Normal saati beklet',
+    0,
+    -0.07,
+    0,
+    'Clock',
+  ],
+  [
+    'Usta şefin daveti',
+    'Yerel üreticilerin katılacağı bir tadım gecesi için karar vermen gerekiyor.',
+    'Terası aç',
+    12100,
+    0.04,
+    -5,
+    'Ekibe izin ver',
+    -2500,
+    0,
+    9,
+    'Utensils',
+  ],
+  [
+    'İskelede bakım',
+    'Ahşap iskeledeki yıpranmayı teknik ekip bildirdi.',
+    'Bugün onar',
+    -11000,
+    0.04,
+    -1,
+    'İskeleyi kapat',
+    -1200,
+    -0.09,
+    2,
+    'Anchor',
+  ],
+  [
+    'Son dakika çekimi',
+    'Bir moda markası havuz başında üç saatlik çekim yapmak istiyor.',
+    'Çekime izin ver',
+    25500,
+    -0.08,
+    -3,
+    'Havuzu açık tut',
+    0,
+    0.025,
+    0,
+    'Camera',
+  ],
+  [
+    'Yıldönümü sürprizi',
+    'Beşinci kez gelen misafirlerimiz bu akşam evlilik yıldönümünü kutluyor.',
+    'Odalarına çiçek yolla',
+    -3300,
+    0.065,
+    1,
+    'Kart imzala',
+    -250,
+    0.01,
+    0,
+    'Gift',
+  ],
+  [
+    'Tedarik sıkıntısı',
+    'Kahvaltıda kullandığımız mandalina reçeli tükeniyor. Köy kooperatifinde stok var.',
+    'Yerel ürün al',
+    -5800,
+    0.07,
+    3,
+    'Menüyü daralt',
+    3100,
+    -0.055,
+    0,
+    'Coffee',
+  ],
+  [
+    'Servis planı',
+    'Geç uçuşu olan konuklarımız otelden ayrılmadan önce dinlenmek istiyor.',
+    'Lobide ikram yap',
+    -2100,
+    0.045,
+    -1,
+    'Ücretli transfer sat',
+    6700,
+    -0.02,
+    1,
+    'ConciergeBell',
+  ],
+  [
+    'Marinada yarış',
+    'Yelkenciler sabah 05.00’te kahvaltı talep ediyor.',
+    'Özel büfe aç',
+    16000,
+    0.045,
+    -7,
+    'Paket hazırla',
+    2400,
+    0.005,
+    0,
+    'Sailboat',
+  ],
+  [
+    'Gece vardiyası',
+    'Gece müdürü yoğun vardiya sonrası iki çalışanının dinlenmesini istiyor.',
+    'Takviye personel çağır',
+    -7400,
+    0.025,
+    11,
+    'Ekibi vardiyada tut',
+    0,
+    -0.025,
+    -5,
+    'Users',
+  ],
+  [
+    'Zeytin hasadı',
+    'Bir üretici, bahçesinde misafirlerimize özel hasat gezisi teklif etti.',
+    'Tur düzenle',
+    12400,
+    0.025,
+    -4,
+    'Personel gezisi yap',
+    -4800,
+    0,
+    12,
+    'Leaf',
+  ],
+  [
+    'Misafir yorumu',
+    'Çocuğunun kaybolan oyuncağı için bir aile resepsiyondan yardım bekliyor.',
+    'Yeni oyuncak al',
+    -1700,
+    0.06,
+    1,
+    'Arama kaydı aç',
+    0,
+    -0.01,
+    0,
+    'MessageCircle',
+  ],
+  [
+    'Kıyı temizliği',
+    'Yakındaki koyun temizliği için gönüllü ekip toplanıyor.',
+    'Ulaşımı üstlen',
+    -6500,
+    0.075,
+    6,
+    'Sadece su gönder',
+    -900,
+    0.01,
+    1,
+    'Waves',
+  ],
+  [
+    'Terasta konser',
+    'Akustik müzik grubu bir gecelik sahne teklif ediyor.',
+    'Biletli etkinlik yap',
+    19800,
+    -0.055,
+    -3,
+    'Dinleti düzenle',
+    -4500,
+    0.055,
+    2,
+    'Music',
+  ],
+]
+export const eventFor = (d) => events[d === 1 ? 0 : Math.floor(rand(d, 51) * events.length)]
+export const goals = [
+  ['İlk misafirler', 'Lobide bugünün kararını ver.', (s) => +!!s.decision, 1, 12000],
+  ['Masada ilk imza', 'Bir acente veya grup kontratı imzala.', (s) => s.signed, 1, 35000],
+  ['Sözünü tut', 'Kârlı bir gün kapat.', (s) => s.green, 1, 25000],
+  ['İz bırak', 'İlk kalıcı yatırımı tamamla.', (s) => sum(s.level), 1, 55000],
+  ['Dolu dolu', 'En az %85 dolulukla üç gün kapat.', (s) => s.full, 3, 70000],
+  ['Ev sahibi', 'On gün boyunca kâr et.', (s) => s.green, 10, 120000],
+  ['Müdavimler', 'Bir günü 9,0 ve üzeri puanla kapat.', (s) => s.best * 10, 90, 150000],
+  ['Yeni kanat', 'Otelini 46 odaya çıkar.', capacity, 46, 200000],
+  ['İlk şube', 'İkinci tesisi satın al.', (s) => s.owned.length, 1, 250000],
+  ['Adını duyur', 'Otuz gün kâr et.', (s) => s.green, 30, 380000],
+  ['Ege zinciri', 'Ana otelinle birlikte 4 tesise ulaş.', (s) => s.owned.length + 1, 4, 500000],
+  ['Kıyıların sahibi', '10 oteli aynı anda yönet.', (s) => s.owned.length + 1, 10, 1000000],
+  ['Marea mirası', '20 oteli aynı anda yönet.', (s) => s.owned.length + 1, 20, 2500000],
+  ['Tüm kıyı', 'Kırk tesisi de portföyüne kat.', (s) => s.owned.length, 40, 5000000],
+]
+export function mission(s) {
+  if (s.goal < goals.length) return goals[s.goal]
+  const target = (s.goal - goals.length + 1) * 365
+  return ['Bir yıl daha', 'İşletmeni ' + target + ' gün açık tut.', (s) => s.day - 1, target, 1000000]
+}
+export function fresh() {
+  return {
+    v: 1,
+    day: 1,
+    minute: 540,
+    cash: 1250000,
+    rates: base.slice(),
+    staff: [3, 5, 5, 2],
+    level: amenities.map(() => 0),
+    rating: 8.6,
+    condition: 94,
+    morale: 84,
+    training: 0,
+    decision: 0,
+    boost: 0,
+    contracts: [],
+    closed: [],
+    talk: {},
+    signed: 0,
+    goal: 0,
+    best: 0,
+    full: 0,
+    green: 0,
+    history: [],
+    notes: [],
+    owned: [],
+    owners: {},
+    debt: 0,
+    term: 0,
+    service: 1,
+    menu: 1,
+    pool: 1,
+    ledger: [],
+    auto: false,
+    maintenance: false,
+    seen: 0,
+    over: false,
+    total: 0,
+    yearProfit: 0,
+  }
+}
+export function book(s, desc, value) {
+  s.cash += value
+  s.ledger.push([desc, value])
+}
+export function note(s, desc) {
+  s.notes.unshift([s.day, desc])
+  s.notes.length = Math.min(40, s.notes.length)
+}
+export function reward(s) {
+  const out = []
+  while (true) {
+    const [name, , get, target, prize] = mission(s)
+    if (get(s) + 1e-8 < target) break
+    s.goal++
+    book(s, name, prize)
+    out.push(name + ' · +' + money(prize))
+    note(s, out.at(-1))
+  }
+  return out
+}
+export function market(s, d = s.day) {
+  const m = date(d).getUTCMonth(),
+    weekend = [5, 6].includes(date(d).getUTCDay())
+  const rain =
+    d !== 1 && rand(d, 34) < [0.38, 0.35, 0.24, 0.18, 0.13, 0.05, 0.01, 0.025, 0.08, 0.16, 0.29, 0.42][m]
+  const temperature =
+    [14, 15, 18, 22, 25, 29, 33, 34, 29, 24, 19, 15][m] + Math.floor(rand(d, 98) * 5) - 2 - (rain ? 3 : 0)
+  const fest =
+    d % 27 >= 23
+      ? 'Yelken haftası'
+      : d % 19 === 8
+        ? 'Gastronomi festivali'
+        : d % 39 === 16
+          ? 'Marina konseri'
+          : ''
+  const season = [0.49, 0.5, 0.58, 0.7, 0.84, 1, 1.13, 1.16, 0.99, 0.78, 0.6, 0.56][m]
+  const demand =
+    season +
+    (weekend ? 0.105 : 0) +
+    (fest ? 0.21 : 0) -
+    (rain ? 0.08 : 0) +
+    (d === 1 ? 0 : (rand(d, 13) - 0.5) * 0.13)
+  const index = 0.53 + season * 0.47 + (weekend ? 0.09 : 0) + (fest ? 0.15 : 0) + (rand(d, 16) - 0.5) * 0.06
+  const competitors = rivals.map(
+    (_, i) => round((4600 * (index + (i - 1.5) * 0.058 + (rand(d, 54 + i) - 0.5) * 0.085)) / 50) * 50,
+  )
+  return { rain, temperature, fest, demand, competitors, index: sum(competitors) / 4 / 4600, weekend, season }
+}
+export const recommended = (s, d = s.day) =>
+  base.map((p) => round((p * market(s, d).index * (1 + s.level[4] * 0.06 + (s.rating - 8.5) * 0.03)) / 50) * 50)
+export function offers(s) {
+  return [0, 1, 2].map((i) => {
+    const d = s.day,
+      k = i + 32,
+      q = round(rand(d, k) * 3) + [4, 6, 8][i],
+      n = [7, 14, 3][i],
+      commission = [0.16, 0.2, 0.06][i]
+    const rack =
+      round((4600 * market(s).index * (1 + s.level[4] * 0.06) * (1 + 0.05 * rand(d, k + 3))) / 50) * 50
+    const eb = [0.1, 0.14, 0][i],
+      av = [0.3, 0.6, 0.15][i],
+      counter = s.talk[i] || 0
+    const net = round(rack * (1 - eb) * (1 - commission) * (1 + counter * 0.05))
+    return {
+      i,
+      agent: agencies[(d - 1 + i * 2) % 6],
+      q,
+      n,
+      rack,
+      eb,
+      av,
+      commission,
+      counter,
+      net,
+      amount: q * net * n,
+      advance: Math.floor(net * q * av) * n,
+      limit: 1 + Math.floor(rand(d, k + 10) * 3),
+    }
+  })
+}
+export function free(s) {
+  return inventory(s)[0] - sum(s.contracts.map((c) => c.q))
+}
+export function sign(s, i) {
+  const c = offers(s)[i]
+  if (!c || free(s) < c.q || s.closed.includes(i)) return false
+  s.contracts.push({ ...c, left: c.n })
+  s.signed++
+  s.closed.push(i)
+  book(s, c.agent + ' avansı', c.advance)
+  note(s, c.agent + ' ile ' + c.q + ' oda, ' + c.n + ' gece garantili satış.')
+  return true
+}
+export function counter(s, i) {
+  const c = offers(s)[i]
+  if (!c || s.closed.includes(i)) return false
+  if (c.counter >= c.limit) {
+    s.closed.push(i)
+    return false
+  }
+  s.talk[i] = c.counter + 1
+  return true
+}
+export function choose(s, i) {
+  if (s.decision || ![1, 2].includes(i)) return
+  const e = eventFor(s.day),
+    j = i === 1 ? 2 : 6
+  s.decision = i
+  book(s, e[j], e[j + 1])
+  s.rating = clamp(s.rating + e[j + 2], 4, 10)
+  s.morale = clamp(s.morale + e[j + 3], 15, 100)
+  note(s, e[0] + ' · ' + e[j])
+}
+export const loan = 1500000
+export const instalment = 28000
+export const packagePrice = (s, id) => round(properties[id].price * (s.owners[id] !== undefined ? 1.35 : 1))
+export function branchIncome(s, m) {
+  return sum(
+    s.owned.map((id) =>
+      round(
+        properties[id].rooms *
+          (Math.min(1, m.demand * 0.82 + (s.rating - 8.5) * 0.04) * (2180 + ((id / 10) | 0) * 360) - 852),
+      ),
+    ),
+  )
+}
+export function staffing(s, sold) {
+  const need = [
+    Math.ceil(sold / 12),
+    Math.ceil(sold / 6),
+    Math.ceil(sold * (s.menu === 2 ? 0.205 : 0.166)),
+    Math.ceil(capacity(s) / 22),
+  ]
+  const coverage = need.map((v, i) => clamp(s.staff[i] / Math.max(1, v), 0, 1.12))
+  return { need, coverage, eff: sum(coverage) / 4 }
+}
+export function quote(s, d = s.day) {
+  const m = market(s, d),
+    inv = inventory(s),
+    rooms = capacity(s),
+    due = s.contracts.filter((c) => c.left > d - s.day)
+  const guaranteed = sum(due.map((c) => c.q)),
+    deal = sum(due.map((c) => c.net * c.q)),
+    offset = sum(due.map((c) => c.advance / c.n))
+  const rates = s.auto && d > s.day ? recommended(s, d) : s.rates,
+    bench = recommended(s, d)
+  const sold = inv.map((num, i) => {
+    const appeal =
+      0.78 * m.demand +
+      (s.rating - 8.6) * 0.055 +
+      (s.condition - 90) * 0.0025 +
+      (s.service - 1) * 0.034 +
+      Math.max(0, s.boost - (d - s.day)) * 0.025 +
+      s.level[1] * 0.013 +
+      s.level[3] * (m.season < 0.86 ? 0.052 : 0.009) +
+      (s.pool ? 0 : -0.042)
+    const ratio = rates[i] / bench[i]
+    const demand = appeal * Math.exp(-1.72 * (ratio - 1)) * (0.97 + rand(d, 9 + i) * 0.07)
+    return clamp(round(num * demand), 0, num - (i ? 0 : guaranteed))
+  })
+  const count = sum(sold) + guaranteed,
+    occ = count / rooms
+  const individual = sum(sold.map((q, i) => q * rates[i])),
+    revenue = individual + deal
+  const direct = clamp(
+    0.32 + 0.1 * s.level[6] + (s.rating - 8.5) * 0.035 + (s.boost > d - s.day ? 0.17 : 0),
+    0,
+    0.94,
+  )
+  const fee = round(individual * (1 - direct) * 0.18)
+  const extra =
+    count *
+    ([400, 820, 1420][s.menu] +
+      320 * s.level[1] +
+      (s.pool ? (m.rain ? 80 : 420) * s.level[2] + 175 : 0) +
+      380 * s.level[3])
+  const serviceCost =
+    count *
+    ([590, 780, 1020][s.service] +
+      [230, 450, 850][s.menu] +
+      s.level[1] * 125 +
+      s.level[3] * 125 +
+      s.level[2] * 88)
+  const payroll = sum(s.staff.map((v, i) => v * wages[i]))
+  const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
+  const branch = branchIncome(s, m)
+  const installment = s.term > d - s.day ? instalment : 0
+  const profit = revenue + extra - fee - serviceCost - payroll - fixed + branch - (installment ? 3000 : 0)
+  const flow = profit - offset - (installment ? 25000 : 0)
+  const crew = staffing(s, count)
+  const value = count === guaranteed ? 1 : individual / Math.max(1, sum(sold.map((q, i) => q * bench[i])))
+  const satisfaction = clamp(
+    8.95 +
+      (crew.eff - 1) * 3.8 +
+      (s.condition - 90) * 0.022 +
+      (s.morale - 80) * 0.018 +
+      (s.service - 1) * 0.38 +
+      (s.menu - 1) * 0.18 +
+      s.training * 0.11 +
+      s.level[4] * 0.035 -
+      (s.pool ? 0 : 0.36) -
+      Math.max(0, value - 1.02) * 2.6,
+    4,
+    10,
+  )
+  return {
+    m,
+    inv,
+    rooms,
+    sold,
+    count,
+    guaranteed,
+    occ,
+    deal,
+    individual,
+    fee,
+    direct,
+    extra,
+    serviceCost,
+    payroll,
+    fixed,
+    revenue,
+    profit,
+    branch,
+    flow,
+    offset,
+    crew,
+    satisfaction,
+    installment,
+    adr: round(revenue / Math.max(1, count)),
+    revpar: round(revenue / rooms),
+  }
+}
+export function purchase(s, key, index) {
+  const price =
+    key === 'buy'
+      ? packagePrice(s, index)
+      : key === 'build'
+        ? cost(s, index)
+        : { care: 34000, teach: 60000, boost: 24000, rest: 18000 }[key]
+  if (!price || price > s.cash) return 'Bu işlem için kasada yeterli para yok.'
+  let label
+  if (key === 'build') {
+    if (s.level[index] >= amenities[index][4]) return 'Son aşamaya ulaştın.'
+    label = amenities[index][0]
+    s.level[index]++
+  } else if (key === 'buy') {
+    if (s.owned.includes(index)) return 'Bu tesis zaten sana ait.'
+    label = properties[index].name
+    s.owned.push(index)
+    delete s.owners[index]
+  } else if (key === 'care') {
+    if (s.condition >= 100 || s.maintenance) return 'Bakım tamamlandı.'
+    label = 'Genel bakım'
+    s.condition = Math.min(100, s.condition + 28)
+    s.maintenance = true
+  } else if (key === 'teach') {
+    if (s.training >= 5) return 'Tüm eğitimleri tamamladın.'
+    label = 'Ekip eğitimi'
+    s.training++
+    s.morale = clamp(s.morale + 8, 15, 100)
+  } else if (key === 'boost') {
+    if (s.boost) return 'Kampanya hâlâ aktif.'
+    label = 'Dijital kampanya'
+    s.boost = 4
+  } else if (key === 'rest') {
+    if (s.morale >= 100) return 'Ekip morali tam.'
+    label = 'Ekip primi'
+    s.morale = Math.min(100, s.morale + 18)
+  } else return 'Geçersiz işlem.'
+  book(s, label, -price)
+  note(s, label + ' · ' + money(-price))
+  return ''
+}
+export function forecast(s) {
+  return Array.from({ length: 7 }, (_, i) => quote(s, s.day + i))
+}
+export function advance(s) {
+  if (s.over) return
+  if (!s.decision) choose(s, 2)
+  const q = quote(s),
+    start = s.cash - sum(s.ledger.map((item) => item[1]))
+  s.cash += q.flow
+  s.total += q.profit
+  s.yearProfit += q.profit
+  if (s.debt) {
+    s.term--
+    s.debt -= 25000
+  }
+  s.rating = clamp(s.rating + (q.satisfaction - s.rating) * 0.16, 4, 10)
+  s.morale = clamp(s.morale + clamp((q.crew.eff - 1) * 16, -8, 2) + s.training * 0.18 - 0.65, 15, 100)
+  s.condition = clamp(s.condition - (0.65 + 0.8 * q.occ) / q.crew.coverage[3], 10, 100)
+  s.contracts = s.contracts.filter((c) => {
+    if (--c.left === 0) {
+      note(s, c.agent + ' anlaşması tamamlandı. ' + c.q + ' oda serbest.')
+      return false
+    }
+    return true
+  })
+  if (q.profit > 0) s.green++
+  if (q.occ >= 0.85) s.full++
+  s.best = Math.max(s.best, s.rating)
+  const earned = reward(s)
+  if (s.day % 6 === 0) {
+    const list = properties.filter((p) => !s.owned.includes(p.id) && s.owners[p.id] === undefined)
+    if (list.length) {
+      const p = list[Math.floor(rand(s.day, 8) * list.length)],
+        who = Math.floor(rand(s.day, 10) * rivals.length)
+      s.owners[p.id] = who
+      note(s, rivals[who] + ', ' + p.name + ' tesisini satın aldı.')
+    }
+  }
+  const review =
+    s.condition < 67
+      ? 'Konum güzel ama odanın bakıma ihtiyacı var.'
+      : q.crew.eff < 0.9
+        ? 'Manzara harika, servisi epey bekledik.'
+        : q.satisfaction > 9.15
+          ? [
+              'Kahvaltıda herkes bizi ismimizle karşıladı. Yine geleceğiz!',
+              'Gün batımında iskelede olmak unutulmazdı.',
+              'Ekibin ilgisine hayran kaldık.',
+            ][s.day % 3]
+          : q.satisfaction > 8.3
+            ? 'Havuz ve odamız çok güzeldi. Tekrar gelmek isteriz.'
+            : 'Fiyatına göre hizmeti biraz zayıf bulduk.'
+  const report = {
+    day: s.day,
+    profit: q.profit,
+    flow: s.cash - start,
+    occ: q.occ,
+    rating: s.rating,
+    adr: q.adr,
+    revpar: q.revpar,
+    revenue: q.revenue + q.extra,
+    review,
+  }
+  s.history.push(report)
+  if (s.history.length > 365) s.history.shift()
+  let yearly
+  if (date(s.day).getUTCMonth() === 4 && date(s.day).getUTCDate() === 31) {
+    yearly = s.yearProfit
+    note(s, 'Yıl sonu faaliyet sonucu · ' + money(yearly))
+    s.yearProfit = 0
+  }
+  const changes = s.ledger
+  s.decision = 0
+  s.maintenance = false
+  s.talk = {}
+  s.closed = []
+  s.ledger = []
+  s.boost = Math.max(0, s.boost - 1)
+  s.day++
+  s.minute = 480
+  if (s.auto) s.rates = recommended(s)
+  if (s.cash < -500000) s.over = true
+  return { ...report, q, earned, changes, yearly }
+}
+export function borrow(s) {
+  if (s.debt || s.over) return false
+  s.term = 60
+  s.debt = loan
+  book(s, 'İşletme kredisi', loan)
+  return true
+}
+export function validSave(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.contracts)) return false
+  // No markup or non-finite values from a portable save are ever accepted.
+  const safe = (node) => {
+    if (typeof node === 'number') return Number.isFinite(node) && Math.abs(node) < 1e15
+    if (typeof node === 'string') return node.length < 400 && !/[<>]/.test(node)
+    if (typeof node === 'boolean') return true
+    if (node === null || typeof node !== 'object') return false
+    return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
+  }
+  if (!safe(s)) return false
+  const validArray = (arr, len, min, max) =>
+    Array.isArray(arr) && arr.length === len && arr.every((n) => Number.isInteger(n) && n >= min && n <= max)
+  if (
+    !Object.keys(fresh()).every((k) =>
+      Array.isArray(fresh()[k]) ? Array.isArray(s[k]) : typeof s[k] === typeof fresh()[k],
+    )
+  )
+    return false
+  if (
+    !validArray(s.owned, s.owned.length, 0, 39) ||
+    new Set(s.owned).size !== s.owned.length ||
+    s.history.length > 365
+  )
+    return false
+  if (
+    !s.contracts.every(
+      (c) =>
+        c &&
+        agencies.includes(c.agent) &&
+        validArray([c.q, c.n, c.left, c.net, c.advance], 5, 1, 1e8) &&
+        c.left <= c.n &&
+        c.advance % c.n === 0,
+    )
+  )
+    return false
+  if (
+    !s.history.every(
+      (h) => h && [h.day, h.profit, h.occ, h.rating].every(Number.isFinite) && typeof h.review === 'string',
+    )
+  )
+    return false
+  if (
+    !s.notes.every((r) => Array.isArray(r) && Number.isInteger(r[0]) && typeof r[1] === 'string') ||
+    !s.ledger.every((r) => Array.isArray(r) && typeof r[0] === 'string' && Number.isFinite(r[1]))
+  )
+    return false
+  if (
+    !validArray([s.service, s.menu, s.decision], 3, 0, 2) ||
+    ![0, 1].includes(s.pool) ||
+    !Number.isInteger(s.goal) ||
+    s.goal < 0 ||
+    s.goal > 10000 ||
+    s.term * 25000 !== s.debt
+  )
+    return false
+  if (
+    !s.level.every((v, i) => v <= amenities[i]?.[4]) ||
+    !Object.keys(s.owners).every((i) => properties[i] && rivals[s.owners[i]] && !s.owned.includes(+i))
+  )
+    return false
+  return (
+    s.v === 1 &&
+    free(s) >= 0 &&
+    Number.isInteger(s.day) &&
+    s.day >= 1 &&
+    s.day < 1e6 &&
+    Number.isFinite(s.cash) &&
+    Number.isFinite(s.rating) &&
+    Number.isFinite(s.minute) &&
+    validArray(s.staff, 4, 1, 25) &&
+    validArray(s.rates, 3, 1000, 42000) &&
+    validArray(s.level, 7, 0, 4) &&
+    Array.isArray(s.history) &&
+    Array.isArray(s.ledger) &&
+    Array.isArray(s.notes) &&
+    Array.isArray(s.contracts) &&
+    Array.isArray(s.owned) &&
+    Object.keys(fresh()).every((k) => typeof s[k] === typeof fresh()[k])
+  )
+}
+
+// Delegating time is an explicit transaction. No progress happens while the tab is closed.
+export const gmFee = 6500
+export function delegate(s, days, mode = 0) {
+  if (![7, 30].includes(days) || s.over || s.day < 4 || s.cash < 100000) return null
+  const before = s.cash,
+    rating = s.rating,
+    rows = [],
+    first = s.day
+  let maintenance = 0,
+    bonus = 0
+  for (let n = 0; n < days && !s.over && s.cash >= 100000; n++) {
+    if (!s.decision) {
+      const ev = eventFor(s.day)
+      const value = (j) =>
+        ev[j + 1] + ev[j + 2] * [145000, 35000, 370000][mode] + ev[j + 3] * (s.morale < 60 ? 2200 : 690)
+      choose(s, value(2) > value(6) ? 1 : 2)
+    }
+    if (s.condition < 73 && !s.maintenance && !purchase(s, 'care')) maintenance++
+    if (s.morale < 54 && !purchase(s, 'rest')) bonus++
+    book(s, 'Genel müdür ücreti', -gmFee)
+    rows.push(advance(s))
+  }
+  const res = {
+    first,
+    last: s.day - 1,
+    count: rows.length,
+    net: s.cash - before,
+    rating,
+    profit: sum(rows.map((x) => x.profit)),
+    occ: sum(rows.map((x) => x.occ)) / rows.length,
+    maintenance,
+    bonus,
+  }
+  note(s, 'Genel müdür · ' + res.count + ' gün, net nakit değişimi ' + money(res.net))
+  return res
+}
+export function standings(s) {
+  const scores = rivals.map((name, i) => {
+    const ids = Object.keys(s.owners)
+      .filter((id) => s.owners[id] === i)
+      .map(Number)
+    return { name, rooms: 36 + i * 5 + sum(ids.map((id) => properties[id].rooms)), count: 1 + ids.length }
+  })
+  scores.push({
+    name: 'Marea',
+    rooms: capacity(s) + sum(s.owned.map((i) => properties[i].rooms)),
+    count: s.owned.length + 1,
+  })
+  return scores.sort((a, b) => b.rooms - a.rooms)
+}
