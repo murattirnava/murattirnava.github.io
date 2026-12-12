@@ -1584,3 +1584,926 @@ hr {
     max-width: 70%;
   }
 }
+
+/* Marea Collection */
+#panel.portfolio {
+  width: min(100%, 1080px);
+  height: 100%;
+  margin: auto;
+  background: radial-gradient(ellipse at 85% -10%, #234d56, transparent 54%), #0a222d;
+}
+.portfolio #body {
+  padding: 0;
+  overflow-x: hidden;
+}
+.portfolio .panelhead {
+  padding: 11px 20px;
+}
+.portfolio h1 {
+  font-size: 15px;
+}
+.shelf {
+  padding: 17px 24px 30px;
+}
+.shelfTop,
+.sortRow,
+.filterRow,
+.cardBase,
+.totals,
+.heroInfo,
+.heroActions,
+.priceControl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shelfTop,
+.sortRow,
+.cardBase,
+.priceControl {
+  justify-content: space-between;
+}
+.shelfTop h2 {
+  margin-top: 1px;
+  font-size: 38px;
+}
+.shelfTop small,
+.cover small,
+.overline,
+.handover small {
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.shelf .options {
+  margin: 17px 0 12px;
+}
+.totals {
+  margin: 10px 0;
+  color: #d5e4e7;
+  font-size: 13px;
+  gap: 10px;
+}
+.totals svg {
+  color: var(--gold);
+}
+.totals i,
+.heroInfo i {
+  height: 12px;
+  border-right: 1px solid #fff4;
+}
+.rankLink {
+  font-size: 12px;
+  gap: 7px;
+  border: 1px solid #e3d8a647;
+  background: #fbd6960c;
+  border-radius: 30px;
+  padding: 11px 14px;
+  color: var(--gold);
+}
+.filterRow {
+  gap: 6px;
+}
+.filterRow button {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 22px;
+  padding: 9px 17px;
+  background: #ffffff0c;
+  border: 1px solid #c4e6ee21;
+  color: #d4e3e6;
+}
+.filterRow .on {
+  background: var(--gold);
+  color: #1b2b32;
+}
+.sortRow {
+  margin: 10px 0;
+}
+.sortRow button {
+  font-size: 12px;
+  padding: 7px 4px;
+  color: var(--gold);
+}
+.shelfCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.propertyCard {
+  display: block;
+  border: 1px solid #ffffff1f;
+  border-radius: 19px;
+  text-align: left;
+  overflow: hidden;
+  background: #16333d;
+  padding: 0;
+  min-width: 0;
+  box-shadow: 0 7px 20px #04191f33;
+}
+.propertyCard.active,
+.propertyCard:hover {
+  border-color: var(--gold);
+}
+.propertyCard:focus-visible {
+  outline-offset: -2px;
+}
+.postcard {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(45deg, #0c2934, #29525d);
+  aspect-ratio: 1.63;
+}
+.facade,
+.originalHotel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+.originalHotel {
+  background: url(assets/day.webp) center/cover;
+}
+.facade i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100cqw, 133.365cqh);
+  aspect-ratio: 4/3;
+  background-size: 202% 202%;
+  transform: translate(-50%, -50%);
+  transition: transform 0.65s ease;
+}
+@supports not (width: 100cqw) {
+  .facade i {
+    width: 100%;
+    height: 100%;
+  }
+}
+@media (hover: hover) {
+  .propertyCard:hover .facade i {
+    transform: translate(-50%, -50%) scale(1.055);
+  }
+}
+.postcard:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0015201c, transparent 32%, #031b24ed);
+  z-index: 1;
+}
+.stamp,
+.cardName {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+}
+.stamp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  top: 12px;
+  color: #fff;
+  background: #0d2733d9;
+  backdrop-filter: blur(12px);
+  padding: 6px 10px;
+  border-radius: 18px;
+  font-size: 10px;
+  border: 1px solid #edf8ee33;
+}
+.stamp svg,
+.cardBase span svg {
+  color: var(--gold);
+}
+.cardName {
+  bottom: 14px;
+  text-shadow: 0 2px 7px #0006;
+}
+.cardName h2 {
+  font-size: 30px;
+  line-height: 1.04;
+  margin-bottom: 4px;
+}
+.cardName > span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f1f7f9;
+}
+.cardBase {
+  padding: 13px 15px;
+  gap: 4px;
+}
+.cardBase small,
+.cardBase b {
+  display: block;
+}
+.cardBase small {
+  font-size: 10px;
+}
+.cardBase b {
+  font-size: 14px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.cardBase span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #f7d19012;
+  color: var(--gold);
+  font-size: 12px;
+}
+.cover {
+  border-radius: 18px;
+  aspect-ratio: 1.7;
+  margin-bottom: 15px;
+}
+.cover .cardName {
+  left: 18px;
+  bottom: 15px;
+}
+.cover h2 {
+  font-size: 34px;
+}
+.siteRow {
+  width: 100%;
+  padding: 16px 1px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  gap: 14px;
+  justify-content: start;
+}
+.siteRow svg:first-child {
+  color: var(--gold);
+}
+.siteRow svg:last-child {
+  margin-left: auto;
+}
+.siteRow:hover {
+  color: var(--gold);
+}
+.priceControl {
+  margin: 12px 0;
+}
+.priceControl h2 {
+  margin: 0;
+}
+.priceControl .icon {
+  background: #ffffff14;
+}
+#coast.selectedHotel {
+  background: #0e2931;
+}
+#coast #estate {
+  background: none;
+  opacity: 1;
+}
+#estate:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#06265af2 0%, #06152d70 66%, #051e3eab);
+  opacity: var(--twilight);
+  mix-blend-mode: multiply;
+}
+.branch:not(.walk) .wash {
+  background: linear-gradient(
+    180deg,
+    #061825cc,
+    transparent 30%,
+    transparent 44%,
+    #03182087 70%,
+    #02151eef 100%
+  );
+}
+#hotelHud {
+  position: absolute;
+  bottom: calc(var(--b) + 118px);
+  left: var(--l);
+  text-shadow: 0 2px 14px #00101899;
+  pointer-events: none;
+}
+#hotelHud h2 {
+  font-size: clamp(49px, 5.5vw, 85px);
+  margin: 6px 0;
+  line-height: 1;
+}
+.overline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.heroInfo {
+  font-size: 14px;
+  font-weight: 700;
+}
+.heroInfo button {
+  gap: 5px;
+  color: #ddffec;
+  text-shadow: 0 1px 7px #0008;
+}
+.heroActions {
+  margin-top: 18px;
+  gap: 9px;
+}
+#hotelHud button {
+  pointer-events: auto;
+}
+.heroActions button {
+  padding: 12px 19px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+.heroActions button:first-child {
+  color: var(--gold);
+  border-color: #ffe0aa85;
+}
+.clean #hotelHud,
+.preview nav,
+.preview #clock,
+.preview header {
+  display: none;
+}
+.branch .brand small {
+  letter-spacing: 2px;
+  color: #fff7e9;
+}
+.brand > svg {
+  color: var(--gold);
+}
+#welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #09202a70;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: welcome 2.45s both;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.handover {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  text-shadow: 0 2px 20px #0009;
+}
+.handover svg {
+  color: var(--gold);
+  margin-bottom: 22px;
+}
+.handover h2 {
+  font-size: clamp(44px, 7vw, 96px);
+}
+.handover p {
+  color: white;
+  font-size: 15px;
+}
+@keyframes welcome {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  22%,
+  78% {
+    opacity: 1;
+  }
+}
+@media (max-width: 970px) {
+  .shelfCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brand > svg {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  .shelf {
+    padding: 13px 14px 24px;
+  }
+  .portfolio .panelhead {
+    padding: 8px 14px;
+  }
+  .shelfTop h2 {
+    font-size: 29px;
+  }
+  .shelfTop small {
+    font-size: 8.5px;
+  }
+  .rankLink {
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+  .filterRow {
+    gap: 5px;
+  }
+  .filterRow button {
+    padding: 9px 0;
+    font-size: 11px;
+    flex: 1;
+  }
+  .totals {
+    font-size: 11.5px;
+    gap: 7px;
+  }
+  .sortRow,
+  .sortRow small {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .sortRow button {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .shelfCards {
+    gap: 10px;
+  }
+  .propertyCard {
+    border-radius: 15px;
+  }
+  .propertyCard .postcard {
+    aspect-ratio: 0.95;
+  }
+  .propertyCard .cardName {
+    bottom: 10px;
+    left: 10px;
+  }
+  .cardName h2 {
+    font-size: clamp(20px, 5.7vw, 27px);
+  }
+  .cardName > span {
+    font-size: 10px;
+  }
+  .cardBase {
+    padding: 10px;
+    gap: 3px;
+  }
+  .cardBase small {
+    font-size: 9px;
+  }
+  .cardBase b {
+    font-size: 11px;
+  }
+  .cardBase span {
+    font-size: 10px;
+    gap: 3px;
+    padding: 7px 5px;
+  }
+  .cardBase span svg {
+    width: 11px;
+  }
+  .stamp {
+    font-size: 9px;
+    top: 9px;
+    left: 9px;
+    padding: 5px 8px;
+  }
+  #hotelHud {
+    bottom: calc(var(--b) + 210px);
+  }
+  #hotelHud h2 {
+    font-size: clamp(38px, 11vw, 60px);
+  }
+  .heroActions {
+    margin-top: 11px;
+  }
+  .heroActions button {
+    font-size: 12px;
+    padding: 12px 14px;
+  }
+  .heroInfo {
+    font-size: 12px;
+  }
+  .overline {
+    font-size: 9px;
+  }
+  .branch .brand small {
+    font-size: 8px;
+    letter-spacing: 1.4px;
+  }
+}
+@media (max-width: 380px) {
+  .cardBase span {
+    font-size: 0;
+    padding: 5px;
+  }
+  .cardBase span svg {
+    width: 16px;
+  }
+  .cardName h2 {
+    font-size: 19px;
+  }
+  .shelfTop h2 {
+    font-size: 25px;
+  }
+  .rankLink {
+    padding: 8px;
+  }
+  .cardName > span {
+    font-size: 9px;
+  }
+}
+@media (max-height: 530px) {
+  #hotelHud {
+    bottom: calc(var(--b) + 79px);
+  }
+  #hotelHud h2 {
+    font-size: 37px;
+  }
+  .heroActions {
+    margin-top: 9px;
+  }
+  .heroActions button {
+    font-size: 11px;
+    padding: 8px 12px;
+    border-radius: 12px;
+  }
+  .heroInfo {
+    font-size: 11px;
+  }
+  .portfolio .panelhead {
+    padding: 4px 18px;
+  }
+  .shelf {
+    padding: 10px 14px;
+  }
+  .shelfTop h2 {
+    font-size: 24px;
+  }
+  .totals {
+    margin: 6px 0;
+  }
+  .shelf .options {
+    margin: 6px 0;
+  }
+  .shelf .options button {
+    min-height: 30px;
+  }
+  .sortRow {
+    margin: 2px 0;
+  }
+  .filterRow button {
+    padding: 7px;
+  }
+  .shelfCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .propertyCard .postcard {
+    aspect-ratio: 1.52;
+  }
+  .cardName h2 {
+    font-size: 20px;
+  }
+  .cardBase {
+    padding: 9px;
+  }
+  .cardBase span {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .cardBase b {
+    font-size: 11px;
+  }
+}
+
+/* The walking view keeps the scene and the directions clear of management controls. */
+.walk #head,
+.walk footer {
+  display: none;
+}
+.walk .wash {
+  background: linear-gradient(#071c2d77, transparent 24%, transparent 69%, #06192377);
+}
+.walk #camera {
+  right: var(--r);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.walk .camgroup {
+  flex-direction: column;
+}
+.tourTop {
+  position: absolute;
+  left: var(--l);
+  right: var(--r);
+  top: var(--t);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tourTop button,
+.minimap,
+.walk #walktip,
+#nowWalking {
+  pointer-events: auto;
+}
+.tourTop button {
+  font-size: 13px;
+  height: 48px;
+  padding: 0 15px;
+  gap: 11px;
+  border-radius: 18px;
+}
+.tourTop .tourTitle {
+  text-align: left;
+}
+.tourTitle small {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+.walk #walktip {
+  top: calc(var(--t) + 57px);
+  font-size: 12px;
+  max-width: calc(100% - var(--l) - var(--r));
+  padding: 10px 14px;
+  line-height: 1.45;
+  gap: 4px;
+  text-align: left;
+}
+.walk #walktip:disabled {
+  opacity: 1;
+}
+.walk #walktip span {
+  flex-shrink: 0;
+}
+.walk #stick {
+  bottom: calc(var(--b) + 18px);
+  width: 99px;
+  height: 99px;
+}
+.minimap {
+  position: absolute;
+  bottom: var(--b);
+  right: var(--r);
+  padding: 7px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 21px;
+  gap: 3px;
+}
+.minimap b {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.minimap b svg,
+.tourTop svg,
+.planRows svg {
+  color: var(--gold);
+}
+.tourMap {
+  width: 132px;
+}
+.walk .interact {
+  bottom: calc(var(--b) + 38px);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 14px 21px;
+  font-size: 14px;
+  min-height: 46px;
+  border-color: #fde5ba75;
+}
+.walk #walkhelp {
+  bottom: calc(var(--b) + 4px);
+  display: block;
+  white-space: nowrap;
+  text-align: center;
+}
+#nowWalking {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--b) + 98px);
+  color: var(--gold);
+  font-size: 12px;
+  padding: 10px 13px;
+  border-radius: 15px;
+}
+.planRows {
+  margin: 14px 0;
+}
+.planRows > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+  font-size: 13px;
+}
+.planRows b {
+  flex: 1;
+}
+.planRows button {
+  font-size: 12px;
+  padding: 10px 12px;
+  background: #ffffff0c;
+  border-radius: 12px;
+  gap: 6px;
+  min-height: 40px;
+}
+.planRows button:first-of-type {
+  background: #f7d19020;
+  color: var(--gold);
+}
+@media (max-width: 750px) {
+  .tourMap {
+    width: 98px;
+  }
+  .tourTop button {
+    height: 43px;
+    font-size: 12px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .walk #walktip {
+    top: calc(var(--t) + 52px);
+    font-size: 11px;
+    padding: 9px 11px;
+  }
+  .walk #stick {
+    left: var(--l);
+    width: 88px;
+    height: 88px;
+  }
+  .walk .interact {
+    font-size: 12px;
+    padding: 12px 15px;
+  }
+  .walk #walkhelp {
+    font-size: 11px;
+  }
+  .planRows > div {
+    font-size: 12px;
+    gap: 6px;
+  }
+}
+@media (max-width: 530px) {
+  .walk #stick {
+    bottom: calc(var(--b) + 75px);
+  }
+  .minimap {
+    bottom: calc(var(--b) + 65px);
+  }
+  .walk .interact {
+    bottom: var(--b);
+    min-width: 47%;
+    font-size: 13px;
+  }
+  .walk #walkhelp {
+    bottom: calc(var(--b) + 187px);
+    width: 96%;
+    white-space: normal;
+  }
+  #nowWalking {
+    bottom: calc(var(--b) + 213px);
+  }
+  .walk .camgroup button {
+    width: 38px;
+    height: 39px;
+  }
+}
+@media (max-height: 530px) {
+  .tourMap {
+    width: 83px;
+  }
+  .walk #stick {
+    width: 76px;
+    height: 76px;
+    bottom: calc(var(--b) + 6px);
+  }
+  .walk #walktip {
+    top: calc(var(--t) + 49px);
+    font-size: 11px;
+    padding: 7px 11px;
+  }
+  .tourTop button {
+    height: 41px;
+  }
+  .walk .interact {
+    bottom: calc(var(--b) + 21px);
+    padding: 10px 14px;
+    min-height: 40px;
+  }
+  .walk #walkhelp {
+    bottom: var(--b);
+    font-size: 10px;
+  }
+  #nowWalking {
+    bottom: calc(var(--b) + 68px);
+  }
+  .walk .camgroup button {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-height: 540px) {
+  .walk .minimap {
+    bottom: var(--b);
+    right: var(--r);
+    padding: 6px 6px 8px;
+  }
+  .walk .camgroup {
+    flex-direction: row;
+  }
+  .walk #camera {
+    top: calc(var(--t) + 52px);
+    transform: none;
+  }
+  .walk #walktip {
+    max-width: calc(100% - var(--l) - var(--r) - 123px);
+  }
+  .walk .interact {
+    min-width: 0;
+  }
+  .walk #walkhelp {
+    display: none;
+  }
+}
+@media (max-width: 370px) and (min-height: 541px) {
+  .tourTop button {
+    gap: 5px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .walk #walktip {
+    font-size: 10px;
+    padding: 8px 10px;
+  }
+}
+
+#liftDoors {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#liftDoors div {
+  background:
+    repeating-linear-gradient(90deg, #ffffff02 0 1px, transparent 1px 3px),
+    linear-gradient(100deg, #403328 2%, #866d4a 42%, #544632);
+  border: 1px solid #e7cc89;
+  animation: doorClose 1s ease-in-out both;
+}
+#liftDoors div + div {
+  animation-name: doorRight;
+}
+#liftDoors b {
+  position: absolute;
+  place-self: center;
+  background: #0c2029;
+  color: var(--gold);
+  padding: 15px 26px;
+  border: 1px solid #f6d19377;
+  border-radius: 14px;
+  font-size: 13px;
+  letter-spacing: 2px;
+  animation: liftLabel 1s both;
+}
+@keyframes doorClose {
+  0%,
+  100% {
+    transform: translateX(-101%);
+  }
+  34%,
+  64% {
+    transform: none;
+  }
+}
+@keyframes doorRight {
+  0%,
+  100% {
+    transform: translateX(101%);
+  }
+  34%,
+  64% {
+    transform: none;
+  }
+}
+@keyframes liftLabel {
+  0%,
+  16%,
+  86%,
+  100% {
+    opacity: 0;
+  }
+  33%,
+  64% {
+    opacity: 1;
+  }
+}

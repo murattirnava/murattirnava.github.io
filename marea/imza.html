@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d242e" />
+    <title>Marea • İmza</title>
+    <link rel="icon" href="assets/sun.svg" />
+    <style>
+      body {
+        min-height: 100svh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        background: radial-gradient(ellipse at top, #235362, #081e29);
+        color: #fff0ce;
+        font:
+          32px Georgia,
+          serif;
+        letter-spacing: 0.22em;
+      }
+      img {
+        display: block;
+        margin: 0 auto 18px;
+      }
+      small,
+      a {
+        font: 14px system-ui;
+        letter-spacing: 0;
+        display: block;
+        margin: 14px 0;
+        color: #d0e1e0;
+      }
+      a {
+        color: #efc685;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="assets/sun.svg" width="60" alt="" />MAREA<small>İmza sürümü açılıyor…</small
+      ><a href="./">Otele gir</a>
+    </main>
+    <script>
+      // Enter through a URL unknown to the original offline cache, then let its replacement
+      // take control before opening the game. Local career data stays in the same origin.
+      async function upgrade() {
+        if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return
+        const reg = await navigator.serviceWorker.register('./offline.js', {
+          scope: './',
+          updateViaCache: 'none',
+        })
+        if (!reg.installing && !reg.waiting) await reg.update()
+        const worker = reg.installing || reg.waiting || reg.active
+        if (!worker) return
+        await new Promise((resolve) => {
+          const check = () => {
+            if (worker.state === 'activated' || worker.state === 'redundant') resolve()
+            if (worker.state === 'installed') worker.postMessage('upgrade')
+          }
+          worker.addEventListener('statechange', check)
+          check()
+        })
+      }
+      Promise.race([upgrade(), new Promise((r) => setTimeout(r, 35000))])
+        .catch(() => {})
+        .finally(() => location.replace('./'))
+    </script>
+  </body>
+</html>

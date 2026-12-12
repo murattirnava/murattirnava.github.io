@@ -1,3 +1,4 @@
+import { facade } from './collection.js'
 // Photographic management map. The walkable scene in world.js is a separate 3D space.
 const $ = (q) => document.querySelector(q)
 export function setupMap() {
@@ -19,6 +20,23 @@ export function setupMap() {
     H = 1,
     active = true,
     orig = 0
+  let property = -1
+  const hotel = document.createElement('div')
+  hotel.id = 'estate'
+  hotel.hidden = true
+  bg.append(hotel)
+  function select(id) {
+    if (property === id) return
+    property = id
+    zoom = 1
+    orig = 0
+    y = 0
+    hotel.hidden = id < 0
+    night.hidden = id >= 0
+    bg.classList.toggle('selectedHotel', id >= 0)
+    hotel.innerHTML = id >= 0 ? facade(id) : ''
+    layout()
+  }
   let portrait = false
   let touches = new Map(),
     moved = 0,
@@ -28,7 +46,7 @@ export function setupMap() {
     W = innerWidth
     H = innerHeight
     portrait = W / H < 1.11
-    const ratio = portrait ? 911 / 1727 : 1672 / 941
+    const ratio = property >= 0 ? 4 / 3 : portrait ? 911 / 1727 : 1672 / 941
     bg.classList.toggle('tall', portrait)
     w = Math.max(W, H * ratio) * zoom
     h = w / ratio
@@ -114,6 +132,7 @@ export function setupMap() {
     prev = t
     const dusk = Math.max(0, Math.min(1, (minute - 1060) / 170))
     night.style.opacity = dusk
+    if (property >= 0) hotel.style.setProperty('--twilight', dusk)
     bg.style.filter = rain ? 'saturate(.65) brightness(.8)' : ''
     ctx.clearRect(0, 0, W, H)
     if (reduce) return
@@ -129,7 +148,7 @@ export function setupMap() {
         ctx.lineTo(u + 2, v + 11)
       }
       ctx.stroke()
-    } else {
+    } else if (property < 0) {
       // Small wave highlights over the sea and swimming pool.
       const top = (H - h) / 2 + y
       for (let i = 1; i < 480; i++) {
@@ -170,6 +189,7 @@ export function setupMap() {
   window.addEventListener('resize', layout)
   layout()
   return {
+    property: select,
     paint,
     position,
     scale,

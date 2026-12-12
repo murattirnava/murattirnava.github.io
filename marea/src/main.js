@@ -1,3 +1,4 @@
+import { collection, branchNav, facade } from './collection.js'
 import * as E from './engine.js'
 import { money as tl, pct, number as num, calendar, clamp, sum } from './engine.js'
 import { icon as I } from './icons.js'
@@ -6,6 +7,8 @@ import { createWorld } from './world.js'
 const $ = (id) => document.getElementById(id),
   map = setupMap(),
   key = 'marea.hotel.v1'
+let preview = -1,
+  acquisition = 0
 let gmMode = 0,
   gmReport,
   imported,
@@ -132,14 +135,34 @@ const cash = (n) => (Math.abs(n) < 1e7 ? tl(n) : num(n / 1e6, 2) + ' Mn ₺')
 const metric = (act, icon, label, v, color = '') =>
   btn(act, `${I(icon, 23)}<span><small>${label}</small><b class="${color}">${v}</b></span>`, 'metric')
 const timeStr = (n) => [Math.floor(n / 60), Math.floor(n % 60)].map((v) => String(v).padStart(2, '0')).join(':')
+function activeSite() {
+  return preview >= 0 ? preview : E.current(s)
+}
 function draw() {
+  const id = activeSite(),
+    isBranch = id >= 0
   const q = E.quote(s),
-    unread = !s.decision || s.seen !== s.day
+    shown = isBranch ? E.branchQuote(s, id) : q
+  map.property(id)
+  $('hotelHud').innerHTML = isBranch && !walk ? hotels.hud(s, id, shown) : ''
+  $('hotelHud').hidden = !isBranch || walk
+
+  const unread = !s.decision || s.seen !== s.day
   rainToday = q.m.rain
-  $('app').className = (walk ? 'walk ' : '') + (clean ? 'clean ' : '') + (panel ? 'open ' : '')
-  $('head').innerHTML =
-    btn('open:home', `<span class="emblem"></span><span>MAREA<small>HOTEL EMPIRE</small></span>`, 'brand') +
-    `<div class="stats glass">${metric('open:finance', 'Wallet', 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric('open:rates', 'BedDouble', 'Doluluk', pct(q.occ) + '<em>' + q.count + '/' + q.rooms + '</em>')}${metric('open:team', 'Star', 'Puan', num(s.rating) + '<em>/ 10</em>')}</div>
+  $('app').className =
+    (walk ? 'walk ' : '') +
+    (clean ? 'clean ' : '') +
+    (panel ? 'open ' : '') +
+    (isBranch ? 'branch ' : '') +
+    (preview >= 0 ? 'preview ' : '')
+  $('head').innerHTML = walk
+    ? ''
+    : btn(
+        'portfolio',
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · İMZA'}</small></span>${I('ChevronDown', 14)}`,
+        'brand',
+      ) +
+      `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
  <div class="tools">${iconBtn('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Sesi aç' : 'Sesi kapat', 'glass sound')}${btn('open:news', I('Bell') + (unread ? dot : ''), 'glass icon', 'aria-label="Bildirimler" title="Bildirimler"')}${iconBtn('open:settings', 'Settings', 'Ayarlar', 'glass')}</div>`
   const goal = E.mission(s)
   $('mission').innerHTML = btn(
@@ -147,54 +170,149 @@ function draw() {
     `<span class="medal">${I('Flag', 19)}</span><span><small>HEDEF ${String(s.goal + 1).padStart(2, '0')}</small><b>${goal[0]}</b></span>${I('ChevronRight', 16)}`,
     'goal glass',
   )
-  $('pins').innerHTML = walk
-    ? ''
-    : areas
-        .map(([act, ic, label, x, y], i) =>
-          btn(
-            'open:' + act,
-            `${I(ic, 18)}<b>${label}</b>${i === 0 && !s.decision ? dot : ''}<i></i>`,
-            'pin',
-            `data-x="${x}" data-y="${y}" data-i="${i}" aria-label="${label}"`,
-          ),
-        )
-        .join('')
+  $('pins').innerHTML =
+    walk || isBranch
+      ? ''
+      : areas
+          .map(([act, ic, label, x, y], i) =>
+            btn(
+              'open:' + act,
+              `${I(ic, 18)}<b>${label}</b>${i === 0 && !s.decision ? dot : ''}<i></i>`,
+              'pin',
+              `data-x="${x}" data-y="${y}" data-i="${i}" aria-label="${label}"`,
+            ),
+          )
+          .join('')
   map.position()
-  $('camera').innerHTML = clean
-    ? iconBtn('clean', 'Eye', 'Kontrolleri göster', 'glass')
-    : `<div class="glass camgroup">${walk ? iconBtn('open:spots', 'MapPin', 'Hızlı geçiş') : iconBtn('zoom:1', 'Plus', 'Yakınlaş') + iconBtn('zoom:0', 'Minus', 'Uzaklaş')}${iconBtn('center', 'Focus', 'Kamerayı ortala')}${iconBtn('clean', 'EyeOff', 'Kontrolleri gizle')}</div>`
+  $('camera').innerHTML = walk
+    ? ''
+    : clean
+      ? iconBtn('clean', 'Eye', 'Kontrolleri göster', 'glass')
+      : `<div class="glass camgroup">${iconBtn('zoom:1', 'Plus', 'Yakınlaş') + iconBtn('zoom:0', 'Minus', 'Uzaklaş')}${iconBtn('center', 'Focus', 'Kamerayı ortala')}${iconBtn('clean', 'EyeOff', 'Kontrolleri gizle')}</div>`
   $('clock').innerHTML =
     `<div class="clockcard glass">${btn('open:forecast', `<span class="weather">${I(q.m.rain ? 'CloudRain' : s.minute >= 1140 ? 'Moon' : 'Sun', 22)}<span>${q.m.temperature}°</span></span><span class="when"><b id="date">${calendar(s.day, { day: 'numeric', month: 'short' })} · ${calendar(s.day, { weekday: 'short' })}</b><span id="hour">${timeStr(s.minute)}</span></span>`, 'time')}<div class="time-tools">${[0, 1, 3, 8].map((v, i) => btn('speed:' + v, i > 1 ? v + '×' : I(i ? 'Play' : 'Pause', 15), speed === v ? 'selected' : '', `aria-label="${['Duraklat', 'Oynat', '3 kat hız', '8 kat hız'][i]}"`)).join('')}</div></div>`
-  $('end').innerHTML =
-    btn(
-      walk ? 'leave' : 'walk',
-      I(walk ? 'Map' : 'Footprints', 18) + (walk ? 'Otele dön' : '3B Gezinti'),
-      'tour glass',
-    ) + btn('open:close', 'Günü bitir' + I('ChevronsRight', 21), 'finish')
-  document.querySelector('nav').innerHTML = views
+  $('end').innerHTML = walk
+    ? ''
+    : btn('walk', I('Footprints', 18) + '3B Gezinti', 'tour glass') +
+      btn('open:close', 'Günü bitir' + I('ChevronsRight', 21), 'finish')
+
+  if (isBranch && !walk)
+    $('mission').innerHTML = btn(
+      'portfolio',
+      I('Building2', 16) + ' Otellerim ' + I('ChevronDown', 14),
+      'goal glass',
+    )
+  document.querySelector('nav').innerHTML = (isBranch ? branchNav : views)
     .map(([id, ic, name]) =>
       btn('open:' + id, I(ic, 22) + '<span>' + name + '</span>', panel === id ? 'current' : ''),
     )
     .join('')
   if (walk && world) {
+    $('camera').innerHTML = clean
+      ? iconBtn('clean', 'Eye', 'Kontrolleri göster', 'glass')
+      : `<div class="glass camgroup">${iconBtn('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Sesi aç' : 'Sesi kapat')}${iconBtn('center', 'Focus', 'Havuz terası')}${iconBtn('clean', 'EyeOff', 'Kontrolleri gizle')}</div>`
     world.joy(0, 0)
-    world.update(s, q)
+    const b = isBranch ? E.branchState(s, id) : null
+    const terrain = isBranch ? { ...s, level: [0, 0, b.projects[1], 0, b.projects[0], b.projects[2], 0] } : s
+    world.update(terrain, shown, id, preview >= 0)
     tourInfo(world.nearest())
   }
+}
+function miniMap() {
+  if (world.upstairs())
+    return btn(
+      'open:spots',
+      `<svg viewBox="-24 -15 18.4 14" class="tourMap" aria-hidden="true">
+   <rect x="-22.48" y="-13.65" width="15.36" height="11.32" rx=".44" fill="#538284"/>
+   <path d="M-22.4 -4.4H-7.2M-17.4 -13.5V-9.5M-17.4 -6.7V-4.4" fill="none" stroke="#153747" stroke-width=".24"/>
+   <g fill="#b2c7b8">
+   <rect x="-21.45" y="-13.25" width="2.92" height="2.65"/><rect x="-16.71" y="-12.97" width="3.78" height="1.23"/>
+   <circle cx="-14.82" cy="-10.37" r=".8"/>
+   <rect x="-8.61" y="-9.67" width=".99" height="3.16"/>
+   </g>
+   <path d="M-10.32 -13.37h1.94" stroke="#ffcf78" stroke-width=".29"/>
+   <polyline id="trace" stroke="#ffe2a8" stroke-width=".28" fill="none"/>
+   <g id="here"><circle r=".97" fill="#132c36"/><path fill="#ffe2a8" d="M0 -.96L.712 .72L0 .39L-.712 .72Z"/></g>
+ </svg><b>${I('Layers', 13)} 1. kat</b>`,
+      'minimap glass',
+      'aria-label="Kat planı ve yürüyüş rotaları"',
+    )
+  return btn(
+    'open:spots',
+    `<svg viewBox="-34 -17 68 56" class="tourMap" aria-hidden="true">
+ <rect x="-32.8" y="-14" width="65.6" height="33.4" rx="2" fill="#376168"/>
+ <path d="M0 19V37" stroke="#c9a982" stroke-width="3.4"/>
+ <g fill="#92aa9f"><rect x="-27.5" y="-14" width="55" height="11" rx=".8"/><rect x="17" y=".8" width="14" height="13" rx="1"/></g>
+ <path d="M-12 -14V-3M-7 -14V-3M7 -14V-3M12.2 -14V-3M17.4 -14V-3M22.6 -14V-3" stroke="#163b41" stroke-width=".85"/>
+ <rect x="-13" y="6" width="26" height="10" rx=".9" fill="#62cadd"/>
+ <path d="M-10 -6.3H20M0 -6V2H14.1V17.4H0V19.5" fill="none" stroke="#ffedcb" stroke-width=".58" opacity=".61"/>
+ <polyline id="trace" stroke="#ffe1a6" stroke-width="1.2" fill="none" stroke-linejoin="round"/>
+ <g id="here"><circle r="4.1" fill="#132c36"/><path fill="#ffe2a8" d="M0 -4L3 3L0 1.65L-3 3Z"/></g>
+ </svg><b>${I('MapPin', 13)} Kat planı</b>`,
+    'minimap glass',
+    'aria-label="Kat planı ve yürüyüş rotaları"',
+  )
+}
+function planPanel() {
+  const up = world.upstairs(),
+    order = up ? [10, 13, 11, 12] : [1, 4, 7, 9, 8, 3, 0, 2, 5, 14]
+  const label = activeSite() === -1 ? 'Marea Bodrum' : E.properties[activeSite()].name
+  return (
+    section(label) +
+    p(
+      'Bir bölüme yürüyebilir veya doğrudan geçebilirsin. Serbest gezmek için zemine dokun, bakmak için sürükle.',
+    ) +
+    action('lift', up ? 'Asansör · Lobiye in' : 'Asansör · İmza süitine çık', 'Layers') +
+    (!up && preview < 0 && s.served !== s.day
+      ? action('go:-1', 'Göreve yürü', 'Navigation', 'secondary')
+      : '') +
+    `<div class="planRows">${order
+      .map((i) => {
+        const loc = world.spots[i]
+        return `<div>${I(loc.icon, 18)}<b>${loc.title}</b>${btn('go:' + i, I('Footprints', 15) + ' Yürü')}${btn('spot:' + i, 'Geç ' + I('ArrowRight', 14))}</div>`
+      })
+      .join('')}</div>` +
+    action('spot:6', 'Havadan bakış', 'Camera', 'secondary') +
+    action('leave', preview >= 0 ? 'Pazara dön' : 'Yönetime dön', 'ArrowLeft', 'secondary')
+  )
 }
 function tourInfo(location) {
   if (!walk) return
   const [thing, from, to] = world.order(),
-    done = s.served === s.day,
-    found = s.found === s.day
+    found = s.found === s.day,
+    done = s.served === s.day
   const prompt = done
     ? 'Günün görevleri tamam'
     : found
       ? thing + ' · ' + (s.picked === s.day ? to : from)
-      : `Kayıp anahtar · ${world.clue()}`
+      : 'Anahtar · ' + world.clue()
+  const id = activeSite(),
+    title = id >= 0 ? E.properties[id].name : 'Marea Bodrum'
+  const aerial = location === world.spots[6],
+    up = world.upstairs()
   $('tourHud').innerHTML =
-    `<div id="walktip" class="glass">${I(done ? 'Check' : found ? 'ConciergeBell' : 'KeyRound', 16)} ${prompt}${done ? '' : '<span id="guideArrow">' + I('Navigation', 15) + '</span><span id="distance"></span>'}</div><div id="stick"><span></span></div><div id="walkhelp">W A S D &nbsp; · &nbsp; Sürükle ve etrafa bak</div>` +
-    btn('interact', I(location.icon, 19) + location.title + '<kbd>E</kbd>', 'interact glass')
+    `<div class="tourTop">${btn('open:spots', I('Map', 19) + '<span><small>' + (preview >= 0 ? 'ÖN İZLEME' : 'TESİS TURU') + '</small>' + title + '</span>' + I('ChevronDown', 14), 'tourTitle glass')}${btn('leave', I('ArrowLeft', 16) + (preview >= 0 ? 'Pazara dön' : 'Otele dön'), 'tourBack glass')}</div>` +
+    (up
+      ? btn('lift', I('Layers', 16) + ' 1. kat · Lobiye in', 'glass', 'id="walktip"')
+      : preview >= 0
+        ? ''
+        : btn(
+            'go:-1',
+            I(done ? 'Check' : found ? 'ConciergeBell' : 'KeyRound', 16) +
+              prompt +
+              (done
+                ? ''
+                : '<span id="guideArrow">' + I('Navigation', 15) + '</span><span id="distance"></span>'),
+            'glass',
+            'id="walktip"' + (done ? ' disabled' : ''),
+          )) +
+    `<div id="stick"><span></span></div><div id="walkhelp">${aerial ? 'Sürükle ve tesisi incele' : 'Zemine dokun ve yürü  ·  Sürükle ve etrafa bak'}</div>` +
+    btn('halt', '<span></span>' + I('X', 15), 'glass', 'id="nowWalking" hidden') +
+    miniMap() +
+    btn('interact', '', 'interact glass')
+  moveButton(location)
+  world.renderPlan()
+
   const stick = $('stick')
   function move(e) {
     const box = stick.getBoundingClientRect(),
@@ -218,7 +336,13 @@ function tourInfo(location) {
 }
 function moveButton(location) {
   const el = $('tourHud').querySelector('.interact')
-  if (el) el.innerHTML = I(location.icon, 19) + location.title + '<kbd>E</kbd>'
+  if (el)
+    el.innerHTML =
+      location.act === 'lift'
+        ? I('Layers', 17) + (world.upstairs() ? 'Lobiye in' : 'Süite çık')
+        : preview >= 0
+          ? I('MapPin', 17) + location.title + I('ChevronRight', 15)
+          : I(location.icon, 19) + location.title + '<kbd>E</kbd>'
 }
 const section = (title, aside = '') => `<div class="section"><h3>${title}</h3><span>${aside}</span></div>`
 const p = (txt) => '<p>' + txt + '</p>'
@@ -228,7 +352,10 @@ const tile = (label, value, cls = '') =>
   `<div><small>${label}</small><strong class="${cls}">${value}</strong></div>`
 const tiles = (...a) => '<div class="tiles">' + a.join('') + '</div>'
 const box = (content, cls = '') => `<article class="${cls}">${content}</article>`
-const pic = (id, title, sub) => `<div class="pic pic${id}"><small>${sub}</small><h2>${title}</h2></div>`
+const pic = (id, title, sub) =>
+  id === 5 && E.current(s) >= 0
+    ? `<div class="postcard cover">${facade(E.current(s))}<div class="cardName"><small>${sub}</small><h2>${title}</h2></div></div>`
+    : `<div class="pic pic${id}"><small>${sub}</small><h2>${title}</h2></div>`
 const row = (title, sub, inner) => `<div class="row"><div><b>${title}</b><p>${sub}</p></div>${inner}</div>`
 const step = (act, value, down = false, up = false) =>
   `<div class="step">${btn(act + ':-1', I('Minus', 16), 'icon', 'aria-label="Azalt" ' + (down ? 'disabled' : ''))}<b>${value}</b>${btn(act + ':1', I('Plus', 16), 'icon', 'aria-label="Artır" ' + (up ? 'disabled' : ''))}</div>`
@@ -304,11 +431,21 @@ function breakdown(q) {
       line('Kapanışta kasaya yansıyacak', signed(q.flow), positive(q.flow)),
   )
 }
-function summary(q) {
+function summary(q, site) {
+  if (site)
+    return (
+      section(E.properties[site.id].name) +
+      tiles(
+        tile('Doluluk', pct(site.occ)),
+        tile('Gecelik', tl(site.rate)),
+        tile('Şube kârı', signed(site.profit), positive(site.profit)),
+      ) +
+      box(line('Grup kârı', signed(q.profit), positive(q.profit)))
+    )
   return tiles(
     tile('Doluluk', pct(q.occ)),
     tile('Ort. fiyat', tl(q.adr)),
-    tile('Kâr', signed(q.profit), positive(q.profit)),
+    tile(s.owned.length ? 'Grup kârı' : 'Kâr', signed(q.profit), positive(q.profit)),
   )
 }
 function trend() {
@@ -321,7 +458,9 @@ function trend() {
       line('Ortalama doluluk', pct(sum(a.map((x) => x.occ)) / a.length)),
   )
 }
+const hotels = collection({ btn, action, box, section, line, tiles, tile, bar, p, positive, cash, signed })
 function content(id) {
+  if (branchNav.slice(0, 6).some((item) => item[0] === id)) return hotels.sitePanel(s, E.current(s), id)
   const q = E.quote(s),
     m = q.m
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
@@ -357,6 +496,8 @@ function content(id) {
             line('Garantili satış', q.guaranteed + ' oda') +
             line('Tahmini misafir', Math.round(q.count * 1.84) + ' kişi'),
         ) +
+        action(walk ? 'lift' : 'walk:10', 'Asansör · İmza süiti', 'Layers', 'secondary') +
+        action(walk ? 'go:1' : 'walk:1', 'Lobiyi gez', 'Footprints', 'secondary') +
         action('open:team', 'Ön büroyu yönet', 'Users', 'secondary')
       )
     case 'tasks':
@@ -376,6 +517,7 @@ function content(id) {
     case 'rates':
       return (
         pic(0, 'Oda fiyatları', 'GELİR YÖNETİMİ') +
+        action(walk ? 'go:4' : 'walk:4', 'Deniz süitini gez', 'Footprints', 'secondary') +
         summary(q) +
         section('Gecelik fiyatlar', q.count + ' / ' + q.rooms + ' oda') +
         E.categories
@@ -515,6 +657,7 @@ function content(id) {
             line('Günlük menü geliri', tl(q.count * ([400, 820, 1420][s.menu] + 320 * s.level[1]))) +
             line('Mutfak seviyesi', s.level[1] + ' / 3'),
         ) +
+        action(walk ? 'go:3' : 'walk:3', 'Restoranı gez', 'Footprints', 'secondary') +
         action('open:invest', 'Mutfağı geliştir', 'Utensils', 'secondary') +
         action('open:team', 'Vardiya planı', 'Users', 'secondary')
       )
@@ -533,12 +676,15 @@ function content(id) {
             line('Spa seviyesi', s.level[3] + ' / 3'),
         ) +
         action('open:invest', 'Sahile yatırım yap', 'Waves', 'secondary') +
-        action(walk ? 'spot:2' : 'walk:2', 'Havuz başına git', 'Footprints')
+        actions([
+          action(walk ? 'go:2' : 'walk:2', 'Havuza git', 'Waves', 'secondary'),
+          action(walk ? 'go:7' : 'walk:7', 'Spaya git', 'Footprints', 'secondary'),
+        ])
       )
     case 'finance':
       return (
         tiles(tile('Kasa', cash(s.cash)), tile('Yıllık sonuç', cash(s.yearProfit), positive(s.yearProfit))) +
-        section('Gün sonu tahmini', calendar(s.day)) +
+        section(s.owned.length ? 'Grup tahmini' : 'Gün sonu tahmini', calendar(s.day)) +
         breakdown(q) +
         (s.ledger.length
           ? section('Kasaya işlenenler') +
@@ -568,7 +714,10 @@ function content(id) {
       )
     case 'forecast':
       return (
-        section('7 günlük görünüm', calendar(s.day, { year: 'numeric' })) +
+        section(
+          s.owned.length ? 'Bodrum doluluğu ve grup kârı' : '7 günlük görünüm',
+          calendar(s.day, { year: 'numeric' }),
+        ) +
         p(
           'Mevcut fiyat, personel ve kontratlarınla tahmin. Otomatik fiyat açıksa her gün için önerilen tarife kullanılır.',
         ) +
@@ -652,63 +801,10 @@ function content(id) {
         trend() +
         action('dismiss', 'Otele dön', 'Hotel')
       )
-    case 'chain': {
-      const list = E.properties.filter((o) =>
-        tab === 1
-          ? s.owned.includes(o.id)
-          : tab === 2
-            ? s.owners[o.id] != null
-            : !s.owned.includes(o.id) && s.owners[o.id] == null,
-      )
-      return (
-        tiles(
-          tile('Oteller', 1 + s.owned.length),
-          tile('Şube kârı', cash(q.branch)),
-          tile('Odalar', q.rooms + sum(s.owned.map((i) => E.properties[i].rooms))),
-        ) +
-        action('open:rank', 'Rakip zincirlerin sıralaması', 'Award', 'secondary') +
-        section('Ege portföyü', '40 tesis') +
-        p(
-          'Şubelerini yerel müdürler yönetir. Gelirleri talebe ve ana otelin puanına bağlıdır. Rakiplerden alımda %35 devir payı ödersin.',
-        ) +
-        '<div class="options">' +
-        ['Pazar', 'Bize ait', 'Rakipler'].map((t, i) => btn('tab:' + i, t, tab === i ? 'on' : '')).join('') +
-        '</div>' +
-        (tab === 1 ? row('Marea Bodrum', 'Ana tesis', q.rooms + ' oda') : '') +
-        (list.length
-          ? list
-              .sort((a, b) => a.price - b.price)
-              .map((o) =>
-                row(
-                  o.name,
-                  o.rooms +
-                    ' oda · ' +
-                    (E.rivals[s.owners[o.id]] || 'Şube') +
-                    '<br>Bugün ' +
-                    signed(E.branchIncome({ owned: [o.id], rating: s.rating }, m)),
-                  tab === 1
-                    ? I('Check')
-                    : action('property:' + o.id, cash(E.packagePrice(s, o.id)), '', 'secondary'),
-                ),
-              )
-              .join('')
-          : p('Bu grupta henüz başka tesis yok.'))
-      )
-    }
-    case 'property': {
-      const o = E.properties[propertyId],
-        price = E.packagePrice(s, o.id)
-      return (
-        pic(4, o.name, 'TESİS DEVRİ') +
-        box(
-          line('Kapasite', o.rooms + ' oda') +
-            line('Satın alma', tl(price)) +
-            line('Kalan bütçe', tl(s.cash - price), positive(s.cash - price)) +
-            action('buy:buy:' + propertyId, 'Satın al', 'KeyRound', 'primary', price > s.cash) +
-            action('open:chain', 'Pazara dön', '', 'secondary'),
-        )
-      )
-    }
+    case 'chain':
+      return hotels.gallery(s, tab)
+    case 'property':
+      return hotels.sitePanel(s, propertyId, id)
     case 'news':
       return (
         (!s.decision ? decision() : '') +
@@ -741,7 +837,7 @@ function content(id) {
           'Günü bitir',
           calendar(s.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
-        summary(q) +
+        summary(q, E.current(s) < 0 ? null : E.branchQuote(s, E.current(s))) +
         (!s.decision ? decision() : '') +
         box(
           line('Mevcut kasa', cash(s.cash)) +
@@ -759,12 +855,12 @@ function content(id) {
           report.yearly != null ? 'Yıl sonu' : 'Gece denetimi',
           calendar(report.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
-        summary(report.q) +
+        summary(report.q, report.site) +
         (report.yearly != null ? box(line('Yıllık faaliyet sonucu', signed(report.yearly))) : '') +
         box(
           line('Günlük nakit değişimi', signed(report.flow), positive(report.flow)) +
             line('Yeni bakiye', cash(s.cash)) +
-            line('Misafir puanı', num(report.rating, 2) + ' / 10') +
+            line(s.owned.length ? 'Marea Bodrum puanı' : 'Misafir puanı', num(report.rating, 2) + ' / 10') +
             p('“' + report.review + '”'),
         ) +
         report.earned.map((t) => p(t)).join('') +
@@ -781,12 +877,71 @@ function content(id) {
         line('Kasa', tl(s.cash)) +
         action('reset', 'Yeni kariyer başlat', 'RotateCcw')
       )
-    case 'spots':
+    case 'exclusive': {
+      const result = E.invitation(s, id)
+      const prop = E.current(s)
       return (
-        section('Hızlı geçiş') +
-        world.spots.map((v, i) => action('spot:' + i, v.title, v.icon, 'secondary')).join('') +
-        action('leave', 'Yönetime dön', 'Map')
+        section('İmza süiti', prop === -1 ? 'Marea Bodrum' : E.properties[prop].name) +
+        box(
+          result.done
+            ? p('Bugünün misafirini ağırladın. Yeni talepler yarın açılacak.')
+            : !result.count
+              ? p('Bugün süit talebi yok.')
+              : p(
+                  'Balayı çifti deniz manzaralı süite geçmek istiyor. Odayı ek ücretle verebilir veya sürpriz bir ikram yapabilirsin.',
+                ) +
+                result.choices
+                  .map(
+                    ([label, cash, bonus], i) =>
+                      action(
+                        'host:exclusive:' + i,
+                        label + ' · ' + signed(cash),
+                        i ? 'Heart' : 'Gem',
+                        i ? 'secondary' : 'primary',
+                        cash < 0 && s.cash + cash < 0,
+                      ) + p('Misafir puanı +' + num(bonus, 3)),
+                  )
+                  .join(''),
+        ) +
+        action('go:12', 'Balkona yürü', 'Sunset', 'secondary') +
+        action('lift', 'Lobiye in', 'Layers', 'secondary')
       )
+    }
+    case 'spa':
+    case 'salon': {
+      const { count, choices, done } = E.invitation(s, id)
+      const name = E.current(s) < 0 ? 'Marea Bodrum' : E.properties[E.current(s)].name
+      return (
+        section(name, 'Gün ' + s.day) +
+        box(
+          done
+            ? p('Bugünkü etkinliği tamamladın. Yarın yeni misafirler gelecek.')
+            : count < 1
+              ? p('Bugün etkinlik için yeterli talep yok.')
+              : p(
+                  id === 'spa'
+                    ? count +
+                        ' misafir hamam için rezervasyon istedi. Özel seans açabilir veya konaklamaya dahil edebilirsin.'
+                    : count + ' misafir salonda vakit geçirmek istiyor. Bugünkü programı sen belirle.',
+                ) +
+                choices
+                  .map(
+                    ([title, cost, bonus], i) =>
+                      action(
+                        'host:' + id + ':' + i,
+                        title + ' · ' + signed(cost),
+                        i ? 'Heart' : 'Star',
+                        i ? 'secondary' : 'primary',
+                        cost < 0 && s.cash + cost < 0,
+                      ) + p('Misafir puanı +' + num(bonus, 3)),
+                  )
+                  .join(''),
+        ) +
+        action('dismiss', 'Gezintiye dön', 'Footprints', 'secondary')
+      )
+    }
+    case 'spots':
+      return planPanel()
     case 'guide':
       return (
         pic(3, 'Marea’ya hoş geldin', 'YÖNETİCİ EL KİTABI') +
@@ -796,7 +951,9 @@ function content(id) {
           'Kontrat masasında garantili gece sat. Acente avansı nakit sağlar, toplam gelirini ikiye katlamaz.',
           'Günü bitir ile hesabı kapat veya sol alttan zamanı başlat. Saat 23.00’te kapanış açılır. Menü açıkken saat durur.',
           'Yaz kârını bakıma, eğitime ve yeni otellere yatır. Kışın fiyatları mevsime uyarla.',
-          '3B Gezinti’de sürükleyerek bak, W A S D veya ekran çubuğuyla yürü. Altın anahtara yaklaşıp dokun. Her gün yeni bir yerde. Ardından oku izle ve günün teslimatını yap.',
+          'Zincir’de tesisi seç ve satın almadan önce 3B ön izlemeyi aç. Devirden sonra Otellerim’den şubeler arasında geçiş yap.',
+          '3B Gezinti’de zemine dokunarak, W A S D veya ekran çubuğuyla yürü. Bakmak için sürükle. Kat planında Yürü rotayı izler, Geç doğrudan seçtiğin alana götürür.',
+          'Asansörle üst kattaki İmza süitine ve balkona çık. Giriş katında görev kartına dokunarak hedefe yürü. Anahtarı al, ardından günün teslimatını yap. Spa ve okuma salonunda misafirler için etkinlik düzenleyebilirsin.',
         ]
           .map((t, i) => row('0' + (i + 1), t, ''))
           .join('') +
@@ -842,7 +999,7 @@ function content(id) {
         action('download', 'Kayıt dosyasını indir', 'Download', 'secondary') +
         action('loadfile', 'Dosyadan geri yükle', 'RotateCcw', 'secondary') +
         action('open:reset', 'Yeni kariyer', 'RotateCcw', 'secondary') +
-        p('MAREA · HOTEL EMPIRE  1.0   /   Three.js')
+        p('MAREA · SIGNATURE  1.1   /   Three.js')
       )
     case 'reset':
       return box(
@@ -855,6 +1012,15 @@ function content(id) {
   return ''
 }
 const titles = {
+  exclusive: 'Süit yönetimi',
+  spa: 'Spa ve hamam',
+  salon: 'Okuma salonu',
+  site: 'Otel yönetimi',
+  priceDesk: 'Oda fiyatları',
+  serviceDesk: 'Hizmet standardı',
+  local: 'Yerel deneyim',
+  works: 'Şube yatırımları',
+  siteCash: 'Şube finansı',
   import: 'Kariyeri yükle',
   gm: 'Genel müdür',
   gmReport: 'Devir raporu',
@@ -874,22 +1040,27 @@ const titles = {
   property: 'Yeni şube',
   loan: 'Kredi',
   news: 'Bildirimler',
-  close: 'Gün sonu',
+  close: 'Grup kapanışı',
   report: 'Günlük rapor',
   over: 'Kariyer özeti',
   settings: 'Ayarlar',
   reset: 'Yeni kariyer',
   guide: 'Oyun rehberi',
-  spots: 'Tesisi gez',
+  spots: 'Kat planı',
 }
 let propertyId = 0
 function show(id = '', preserve = false) {
   if (s.over) id = 'over'
+  if (id === 'chain' && panel !== 'chain' && panel !== 'property' && panel !== 'rank' && !preserve) {
+    hotels.init('reset')
+    tab = panel === 'site' ? 1 : 0
+  }
   const scroll = preserve ? $('body')?.scrollTop || 0 : 0
   panel = id
   if (id === 'news') s.seen = s.day
   $('overlay').hidden = !id
   $('panel').className = ['close', 'report', 'reset', 'loan', 'over', 'property'].includes(id) ? 'center' : ''
+  if (id === 'chain') $('panel').className = 'portfolio'
   if (id) {
     world?.stop()
     $('panel').innerHTML =
@@ -898,16 +1069,18 @@ function show(id = '', preserve = false) {
   }
   draw()
 }
-function enter(i = 0) {
+function enter(i = 0, inspect = -1) {
   if (!world) {
     try {
-      world = createWorld($('world'), { quality, moveButton })
+      world = createWorld($('world'), { quality, moveButton, toast })
     } catch (error) {
       console.error(error)
       toast('3B gezinti için WebGL 2 destekli tarayıcı gerekiyor.')
       return
     }
   }
+  $('welcome').hidden = true
+  preview = inspect
   walk = true
   clean = false
   map.setActive(false)
@@ -915,7 +1088,35 @@ function enter(i = 0) {
   world.spot(i)
   show()
 }
+function stopWalk() {
+  preview = -1
+  world?.stop()
+  clean = false
+  walk = false
+  map.setActive(true)
+}
+function changeSite(id, acquired = false) {
+  if (id !== -1 && !s.owned.includes(id)) return
+  stopWalk()
+  s.selected = id
+  speed = 0
+  map.reset()
+  save()
+  show()
+  clearTimeout(acquisition)
+  const layer = $('welcome')
+  layer.hidden = !acquired
+  if (acquired) {
+    layer.innerHTML = hotels.welcome(id)
+    acquisition = setTimeout(() => (layer.hidden = true), 2450)
+  }
+}
 function leave() {
+  if (preview >= 0) {
+    stopWalk()
+    show('property')
+    return
+  }
   if (world) world.stop()
   walk = false
   clean = false
@@ -923,7 +1124,9 @@ function leave() {
   show()
 }
 function finish() {
+  const site = E.current(s) < 0 ? null : E.branchQuote(s, E.current(s))
   report = E.advance(s)
+  report.site = site
   speed = 0
   save()
   chime(true)
@@ -934,10 +1137,67 @@ function command(value) {
     i = Number(b),
     j = Number(c)
   if (s.over && a !== 'reset') return
+  if ($('liftDoors')) return
+  if (a === 'lift' || (walk && a === 'interact' && world.nearest().act === 'lift')) {
+    if (!walk || $('liftDoors')) return
+    const up = !world.upstairs()
+    const go = () => {
+      if (walk) {
+        world.spot(up ? 10 : 1)
+        show()
+        chime()
+      }
+    }
+    if (reduce) {
+      go()
+      return
+    }
+    world.stop()
+    const doors = document.createElement('div')
+    doors.id = 'liftDoors'
+    doors.innerHTML = '<div></div><div></div><b>' + (up ? '01  /  İMZA SÜİTİ' : '00  /  LOBİ') + '</b>'
+    $('app').append(doors)
+    setTimeout(go, 360)
+    setTimeout(() => doors.remove(), 1040)
+    return
+  }
+  if (preview >= 0 && a === 'interact') {
+    show('spots')
+    return
+  }
+  if (
+    preview >= 0 &&
+    !['leave', 'spot', 'open', 'clean', 'center', 'dismiss', 'go', 'halt', 'sound'].includes(a)
+  )
+    return
+  if (preview >= 0 && a === 'open' && b !== 'spots') return
   let msg = '',
     next = panel,
     stay = true
   switch (a) {
+    case 'switch':
+      changeSite(i)
+      return
+    case 'portfolio':
+      tab = s.owned.length ? 1 : 0
+      hotels.init('reset')
+      show('chain', true)
+      $('body').scrollTop = 0
+      return
+    case 'inspect':
+      enter(0, i)
+      return
+    case 'filter':
+      hotels.init(b, j)
+      stay = false
+      break
+    case 'manage':
+      msg = E.manage(s, E.current(s), b, j)
+      if (!msg && b === 'project') {
+        chime(true)
+        msg = 'Yatırım tesise eklendi.'
+      }
+      break
     case 'open':
       show(b)
       return
@@ -960,6 +1220,20 @@ function command(value) {
     case 'leave':
       leave()
       return
+    case 'go':
+      if (panel) show()
+      world.navigate(i)
+      return
+    case 'halt':
+      world.stop()
+      world.renderPlan()
+      return
+    case 'host':
+      if (!walk || world.nearest().act !== b || !E.host(s, b, j)) return
+      chime(true)
+      msg = 'Misafir talebi karşılandı · ' + signed(s.ledger.at(-1)[1])
+      next = ''
+      break
     case 'spot':
       world.spot(i)
       show()
@@ -969,7 +1243,7 @@ function command(value) {
       if (n.act === 'key' && s.found !== s.day) {
         s.found = s.day
         E.book(s, 'Kayıp anahtar', 15500)
-        s.rating = Math.min(10, s.rating + 0.04)
+        E.reviewBonus(s, 0.04)
         msg = 'Anahtarı teslim ettin · +15.500 ₺'
         chime(true)
       } else if (n.act === 'pickup') {
@@ -979,11 +1253,12 @@ function command(value) {
       } else if (n.act === 'deliver' && s.served !== s.day && s.picked === s.day) {
         s.served = s.day
         E.book(s, world.order()[0], 9100)
-        s.rating = Math.min(10, s.rating + 0.075)
+        E.reviewBonus(s, 0.075)
         msg = 'Sipariş teslim edildi · +9.100 ₺'
         chime(true)
       } else {
-        show(n.act)
+        const localAct = { rates: 'priceDesk', lobby: 'site', pool: 'works', food: 'local', deal: 'siteCash' }
+        show(E.current(s) >= 0 ? localAct[n.act] || n.act : n.act)
         return
       }
       break
@@ -1099,14 +1374,18 @@ function command(value) {
         chime()
         msg = 'İşlem tamamlandı.'
         if (b === 'buy') {
-          next = 'chain'
-          tab = 1
-          stay = false
+          const rewards = E.reward(s)
+          if (rewards.length) toast(rewards.join(' / '))
+          chime(true)
+          changeSite(j, true)
+          return
         }
       }
       break
     case 'tab':
       tab = i
+      hotels.init('reset')
+      stay = false
       break
     case 'property':
       propertyId = i
@@ -1180,6 +1459,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (walk && e.code === 'KeyE') command('interact')
+  if (walk && e.code === 'KeyM') command('open:spots')
   if (e.code === 'Space' && !e.target.closest('button')) {
     e.preventDefault()
     command('speed:' + (speed ? 0 : 1))
@@ -1203,7 +1483,7 @@ function loop(t) {
   const dt = Math.min(0.25, (t - last) / 1000)
   last = t
   if (document.hidden) return
-  if (!panel && speed && !s.over) {
+  if (!panel && speed && preview < 0 && !s.over) {
     s.minute += dt * speed * 4
     if (s.minute >= 1380) {
       s.minute = 1380
@@ -1231,6 +1511,6 @@ if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 window.addEventListener('load', () => $('load').classList.add('ready'))
 setTimeout(() => $('load').classList.add('ready'), 3500)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./offline.js', { scope: './' }).catch(() => {})
+  navigator.serviceWorker.register('./offline.js', { scope: './', updateViaCache: 'none' }).catch(() => {})
 }
 requestAnimationFrame(loop)

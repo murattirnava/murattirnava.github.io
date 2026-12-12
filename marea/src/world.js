@@ -1,32 +1,83 @@
 import * as T from 'three'
 import { makeResort } from './resort.js'
 import { scenery } from './water.js'
-import { clamp } from './engine.js'
+import { navigatorFor } from './navigation.js'
+import { clamp, properties } from './engine.js'
 
-const spots = [
+export const spots = [
   { x: -14.2, z: 16.9, yaw: -0.596, pitch: 0.12, title: 'Havuz terası', icon: 'Waves', act: 'pool' },
-  { x: 1.45, z: -4.16, yaw: 0.17, pitch: 0.115, title: 'Lobi', icon: 'ConciergeBell', act: 'lobby' },
+  { x: 1.45, z: -4.16, yaw: 0.205, pitch: 0.115, title: 'Lobi', icon: 'ConciergeBell', act: 'lobby' },
   { x: 12.94, z: 17.69, yaw: 0.635, pitch: 0.025, title: 'Havuz başı', icon: 'Waves', act: 'pool' },
   { x: 18.48, z: 1.67, yaw: -2.37, pitch: -0.07, title: 'Teras restoran', icon: 'Utensils', act: 'food' },
   { x: -10.39, z: -6.42, yaw: -0.145, pitch: -0.09, title: 'Deniz süiti', icon: 'BedDouble', act: 'rates' },
   { x: 0.04, z: 34.7, yaw: 0, pitch: 0.11, title: 'İskele', icon: 'Anchor', act: 'deal' },
   { x: 0, z: 0, yaw: 0.48, pitch: -0.42, title: 'Havadan bakış', icon: 'Camera', act: 'spots' },
+  { x: 14.82, z: -6.14, yaw: 0, pitch: -0.078, title: 'Mermer spa', icon: 'Leaf', act: 'spa' },
+  { x: 19.97, z: -6.18, yaw: 0, pitch: -0.09, title: 'Okuma salonu', icon: 'BookOpen', act: 'salon' },
+  { x: 9.69, z: -6.19, yaw: 0, pitch: -0.105, title: 'Masaj odası', icon: 'Heart', act: 'spa' },
+  {
+    x: -9.49,
+    z: -10.48,
+    yaw: 1.96,
+    pitch: -0.14,
+    title: 'Asansör holü',
+    icon: 'Layers',
+    act: 'lift',
+    upper: true,
+  },
+  {
+    x: -19.99,
+    z: -6.56,
+    yaw: 0,
+    pitch: -0.1,
+    title: 'İmza süiti',
+    icon: 'BedDouble',
+    act: 'exclusive',
+    upper: true,
+  },
+  {
+    x: -14.82,
+    z: -3.31,
+    yaw: -2.58,
+    pitch: -0.235,
+    title: 'Manzara balkonu',
+    icon: 'Sunset',
+    act: 'exclusive',
+    upper: true,
+  },
+  {
+    x: -13.76,
+    z: -6.65,
+    yaw: 0.25,
+    pitch: -0.07,
+    title: 'Özel salon',
+    icon: 'Armchair',
+    act: 'exclusive',
+    upper: true,
+  },
+  { x: -5.75, z: -11.1, yaw: 0, pitch: -0.07, title: 'Asansör', icon: 'Layers', act: 'lift' },
 ]
-const hiding = [
+export const hiding = [
   [-1, 30, 'İskelenin ucunda'],
   [0.9, -9.31, 'Lobideki bankonun önünde'],
   [23.23, 6.07, 'Teras restoranın ortasında'],
   [-10.22, -9.16, 'Süitte, yatağın yanında'],
   [-13.95, 10, 'Havuzun batısında'],
   [7.55, 1.96, 'Güneş şemsiyelerinin arkasında'],
+  [14.78, -8.15, 'Spada, mermer taşın yanında'],
+  [19.9, -8.64, 'Okuma salonunda'],
+  [9.58, -8.42, 'Masaj odasında'],
 ]
-const services = [
+export const services = [
   ['Kahvaltı tepsisi', 'Restoran', 'Süit', 18.98, 2.48, -10.39, -6.42],
   ['Karşılama çiçekleri', 'Lobi', 'İskele', 1.45, -4.16, 0, 34.7],
   ['Soğuk limonata', 'Restoran', 'Havuz', 18.98, 2.48, 12.94, 17.69],
   ['Oda kartı', 'Lobi', 'Süit', 1.45, -4.16, -10.39, -6.42],
   ['Piknik sepeti', 'Restoran', 'İskele', 18.98, 2.48, 0, 34.7],
   ['Unutulan gözlük', 'Süit', 'Lobi', -10.39, -6.42, 1.45, -4.16],
+  ['Sıcak havlu', 'Masaj odası', 'Spa', 9.67, -7.04, 14.82, -7.06],
+  ['Bitki çayı', 'Okuma salonu', 'Süit', 19.98, -7.26, -10.39, -6.42],
+  ['Misafir kitabı', 'Lobi', 'Okuma salonu', 1.45, -4.16, 19.98, -7.26],
 ]
 function makeKey(scene) {
   const group = new T.Group(),
@@ -172,7 +223,11 @@ export function createWorld(canvas, opts) {
     [23, 3, 6],
     [-9.7, 2.15, -10],
     [-11, 2.5, 2],
-    [9, 3, 1],
+    [14.82, 2.89, -9.88],
+    [9.65, 2.5, -9.68],
+    [19.98, 2.32, -10.21],
+    [-14.85, 6.25, -10.36],
+    [-19.99, 6.16, -10.73],
   ]) {
     const l = new T.PointLight(0xffb25e, 0, 14, 1.48)
     l.position.set(x, y, z)
@@ -194,8 +249,7 @@ export function createWorld(canvas, opts) {
   )
   atlas.colorSpace = T.SRGBColorSpace
   atlas.anisotropy = 4
-  const resort = makeResort(scene, atlas),
-    water = scenery(scene, atlas),
+  const water = scenery(scene, atlas),
     key = makeKey(scene),
     tourists = guests(scene)
   const marker = new T.Group(),
@@ -207,6 +261,187 @@ export function createWorld(canvas, opts) {
   arrow.position.y = 1.16
   marker.add(circle, arrow)
   scene.add(marker)
+  const target = new T.Mesh(new T.RingGeometry(0.205, 0.264, 36), gold)
+  target.rotation.x = -Math.PI / 2
+  target.visible = false
+  scene.add(target)
+  let upper = false,
+    baseY = 0
+  let layer,
+    resort,
+    siteId,
+    planner,
+    route = [],
+    destination,
+    routeTitle = '',
+    drag,
+    manualLook = false,
+    following = false,
+    arrival = null
+  function build(id) {
+    if (layer) {
+      const garbage = new Set()
+      layer.traverse((child) => {
+        if (!child.isMesh) return
+        if (child.isInstancedMesh) child.dispose()
+        garbage.add(child.geometry)
+        garbage.add(child.material)
+        for (const key of ['map', 'emissiveMap']) {
+          const tx = child.material[key]
+          if (tx && tx !== atlas) garbage.add(tx)
+        }
+      })
+      scene.remove(layer)
+      for (const resource of garbage) resource.dispose()
+    }
+    layer = new T.Group()
+    let print
+    if (id >= 0) {
+      print = new T.TextureLoader().load('assets/coast/' + (id % 10) + '.webp', () => {
+        dirty = true
+      })
+      print.colorSpace = T.SRGBColorSpace
+      print.repeat.set(0.489, 0.385)
+      print.offset.set((Math.floor(id / 10) % 2) * 0.5 + 0.0055, (id >= 20 ? 0 : 0.5) + 0.0575)
+      print.anisotropy = 4
+    }
+    resort = makeResort(layer, atlas, properties[id], print)
+    siteId = id
+    scene.add(layer)
+    resort.floor(upper)
+    planner = null
+    cancelPath()
+    renderer.shadowMap.needsUpdate = true
+  }
+  function cancelPath() {
+    route = []
+    destination = null
+    routeTitle = ''
+    following = false
+    manualLook = false
+    arrival = null
+    target.visible = false
+  }
+  function destinationFor(i) {
+    if (i === -1) {
+      const point = key.visible ? key : marker.visible ? marker : null
+      return point
+        ? {
+            x: point.position.x,
+            z: point.position.z,
+            title: key.visible ? 'Altın anahtar' : s.picked === s.day ? order[2] : order[1],
+          }
+        : null
+    }
+    return spots[i]
+  }
+  function navigate(i, point) {
+    const dest = point || destinationFor(i)
+    if (!dest) return
+    if (fly) spot(0)
+    if (!point && !!dest.upper !== upper) return
+    stop()
+    planner ??= navigatorFor(resort.canWalk, resort.visible)
+    const steps = planner(cam.position, dest)
+    if (!steps.length) {
+      opts.toast('Uygun bir zemin seç.')
+      return
+    }
+    // Stop within arm's reach, leaving the key or delivery marker in view.
+    if (i === -1) {
+      const end = steps.at(-1),
+        prev = steps.at(-2) || cam.position
+      const length = Math.hypot(prev.x - end.x, prev.z - end.z)
+      if (length > 1.5 && Math.hypot(end.x - dest.x, end.z - dest.z) < 0.42) {
+        steps[steps.length - 1] = {
+          x: end.x + ((prev.x - end.x) * 1.33) / length,
+          z: end.z + ((prev.z - end.z) * 1.33) / length,
+        }
+      }
+    }
+    route = steps
+    destination = dest
+    routeTitle = dest.title || 'Seçilen nokta'
+    following = true
+    const end = steps.at(-1)
+    target.position.set(end.x, baseY + 0.095, end.z)
+    target.visible = true
+    renderPlan()
+    dirty = true
+  }
+  const floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0),
+    ray = new T.Raycaster()
+  function walkTo(e) {
+    if (fly || !drag || drag.id !== e.pointerId || drag.diff > 7) return
+    const p = new T.Vector3()
+    floorPlane.constant = -baseY
+    ray.setFromCamera(new T.Vector2((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight), cam)
+    if (ray.ray.intersectPlane(floorPlane, p) && Math.abs(p.x) < 34 && p.z >= -14 && p.z < 38) {
+      navigate(null, p)
+    }
+  }
+  function steer(dt, reduce) {
+    const p = cam.position,
+      goal = route[0]
+    if (!goal) return
+    const dx = goal.x - p.x,
+      dz = goal.z - p.z,
+      d = Math.hypot(dx, dz)
+    const desired = Math.atan2(-dx, -dz)
+    const angle = Math.atan2(Math.sin(desired - yaw), Math.cos(desired - yaw))
+    if (!manualLook && !reduce) {
+      yaw += clamp(angle, -dt * 3.1, dt * 3.1)
+      pitch += (-0.075 - pitch) * Math.min(1, dt * 4)
+    }
+    if (d > 0.05 && !manualLook && !reduce && Math.abs(angle) > 1.12) return
+    const k = Math.min(1, (dt * 4.6) / Math.max(d, 0.001))
+    const x = p.x + dx * k,
+      z = p.z + dz * k
+    if (!resort.canWalk(x, z)) {
+      cancelPath()
+      return
+    }
+    p.x = x
+    p.z = z
+    step += dt * 8.3
+    p.y = baseY + 1.64 + (reduce ? 0 : Math.sin(step) * 0.013)
+    if (k === 1) {
+      route.shift()
+      if (!route.length) {
+        const face = !manualLook && destination.yaw != null ? destination : null
+        p.y = baseY + 1.64
+        cancelPath()
+        if (face) {
+          if (reduce) {
+            yaw = face.yaw
+            pitch = face.pitch
+          } else arrival = face
+        }
+      }
+    }
+  }
+  function renderPlan() {
+    const dot = document.getElementById('here')
+    if (!dot) return
+    const p = cam.position
+    dot.setAttribute('transform', 'translate(' + p.x + ' ' + p.z + ') rotate(' + (-yaw * 180) / Math.PI + ')')
+    dot.style.display = fly ? 'none' : ''
+    const trace = document.getElementById('trace')
+    trace.setAttribute('points', following ? [p, ...route].map((v) => v.x + ',' + v.z).join(' ') : '')
+    const nav = document.getElementById('nowWalking')
+    if (nav) {
+      nav.hidden = !following
+      if (following) {
+        const dist = route.reduce((sum, v, i) => {
+          const u = route[i - 1] || p
+          return sum + Math.hypot(u.x - v.x, u.z - v.z)
+        }, 0)
+        const label = routeTitle + ' · ' + Math.ceil(dist) + ' m'
+        if (nav.firstElementChild.textContent !== label) nav.firstElementChild.textContent = label
+      }
+    }
+  }
+
   let order,
     high = opts.quality,
     s,
@@ -256,6 +491,8 @@ export function createWorld(canvas, opts) {
     resize()
   }
   function stop() {
+    cancelPath()
+    drag = null
     held.clear()
     move = [0, 0]
     pointer = null
@@ -270,43 +507,59 @@ export function createWorld(canvas, opts) {
   })
   addEventListener('keyup', (e) => held.delete(e.code))
   canvas.onpointerdown = (e) => {
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, diff: 0 }
     pointer = [e.clientX, e.clientY, e.pointerId]
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove = (e) => {
     if (!pointer || pointer[2] !== e.pointerId) return
+    if (drag) {
+      drag.diff = Math.max(drag.diff, Math.hypot(e.clientX - drag.x, e.clientY - drag.y))
+      if (drag.diff > 7 && following) manualLook = true
+    }
     yaw -= (e.clientX - pointer[0]) * 0.005
     pitch = clamp(pitch - (e.clientY - pointer[1]) * 0.0045, fly ? -1.29 : -1.27, fly ? -0.12 : 1.3)
     pointer = [e.clientX, e.clientY, e.pointerId]
     dirty = true
   }
+  canvas.onpointerup = walkTo
   canvas.onlostpointercapture = () => {
+    drag = null
     pointer = null
   }
   function spot(i) {
     const loc = spots[i] || spots[0]
     stop()
+    prevMirror = -1
     fly = i === 6
+    upper = Boolean(loc.upper)
+    baseY = upper ? 3.7 : 0
+    resort?.floor(upper)
+    planner = null
     yaw = loc.yaw
     pitch = loc.pitch
-    cam.position.set(loc.x, 1.64, loc.z)
+    cam.position.set(loc.x, baseY + 1.64, loc.z)
     cam.rotation.set(pitch, yaw, 0)
     dirty = true
   }
-  function update(state, q) {
+  function update(state, q, id = -1, preview = false) {
+    if (id !== siteId) build(id)
     s = state
     rain = q.m.rain
     guestsNow = 1 + Math.round(q.occ * 10)
     hide = hiding[(s.day - 1) % hiding.length]
-    key.visible = s.found !== s.day
+    key.visible = !preview && s.found !== s.day
     key.position.set(hide[0], 1.12, hide[1])
     order = services[(s.day - 1) % services.length]
-    marker.visible = !key.visible && s.served !== s.day
+    marker.visible = !preview && !key.visible && s.served !== s.day
     const slot = s.picked === s.day ? 5 : 3
     marker.position.set(order[slot], 0.12, order[slot + 1])
     const version = s.level.join('-')
     if (resort.last !== version) {
+      cancelPath()
+      planner = null
       resort.update(s)
+      if (!fly && !resort.canWalk(cam.position.x, cam.position.z)) spot(0)
       resort.last = version
       renderer.shadowMap.needsUpdate = true
     }
@@ -315,6 +568,13 @@ export function createWorld(canvas, opts) {
   function nearest() {
     const { x, z } = cam.position
     if (fly) return spots[6]
+    if (upper) {
+      if (z > -4.36) return spots[12]
+      if (x < -17.4) return spots[11]
+      if (x > -11.66 && z < -8.3) return spots[10]
+      return spots[13]
+    }
+    if (x < -4.18 && x > -6.85 && z < -10.24) return spots[14]
     if (key.visible && Math.hypot(x - hide[0], z - hide[1]) < 2.7)
       return { act: 'key', title: 'Anahtarı al', icon: 'KeyRound' }
     if (marker.visible && Math.hypot(x - marker.position.x, z - marker.position.z) < 2.16) {
@@ -322,9 +582,10 @@ export function createWorld(canvas, opts) {
         ? { act: 'deliver', title: 'Teslim et', icon: 'Gift' }
         : { act: 'pickup', title: 'Teslim al', icon: 'ConciergeBell' }
     }
+    if (z < -0.3 && x > 7 && x < 22.6) return spots[x < 12.24 ? 9 : x < 17.4 ? 7 : 8]
     if (z > 19) return spots[5]
     if (x > 16 && z > 0) return spots[3]
-    if (z < 0.8 && Math.abs(x) > 7) return spots[4]
+    if (z < 0.8 && x < -7) return spots[4]
     if (z < 2.4) return spots[1]
     return spots[2]
   }
@@ -332,12 +593,23 @@ export function createWorld(canvas, opts) {
   function frame(dt, now, minute, paused, reduce) {
     if (!s || !ready) return
     if (paused && !dirty) return
-    dt = Math.min(0.085, dt)
+    dt = Math.min(0.13, dt)
     const x = move[0] + press('KeyD', 'ArrowRight') - press('KeyA', 'ArrowLeft')
     const z = move[1] + press('KeyS', 'ArrowDown') - press('KeyW', 'ArrowUp')
     const mag = Math.hypot(x, z)
     if (!paused) {
       t += dt
+      if (arrival) {
+        if (mag || pointer) arrival = null
+        else {
+          const a = Math.atan2(Math.sin(arrival.yaw - yaw), Math.cos(arrival.yaw - yaw))
+          const k = 1 - Math.exp(-dt * 7)
+          yaw += a * k
+          pitch += (arrival.pitch - pitch) * k
+          if (Math.abs(a) + Math.abs(arrival.pitch - pitch) < 0.003) arrival = null
+          dirty = true
+        }
+      }
       if (fly) {
         yaw += dt * (x * 0.68 + (reduce || pointer ? 0 : 0.027))
         pitch = clamp(pitch + dt * z * 0.5, -1.29, -0.12)
@@ -347,15 +619,19 @@ export function createWorld(canvas, opts) {
           Math.cos(yaw) * Math.cos(pitch) * 57 + 3,
         )
         dirty = true
+      } else if (following && !mag) {
+        steer(dt, reduce)
+        dirty = true
       } else if (mag) {
-        const d = (dt * 4.42) / Math.max(1, mag)
+        if (following) cancelPath()
+        const d = (Math.min(dt, 0.083) * 4.42) / Math.max(1, mag)
         const dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * d,
           dz = (Math.cos(yaw) * z - Math.sin(yaw) * x) * d
         const p = cam.position
-        if (resort.canWalk(p.x + dx, p.z, s)) p.x += dx
-        if (resort.canWalk(p.x, p.z + dz, s)) p.z += dz
+        if (resort.canWalk(p.x + dx, p.z)) p.x += dx
+        if (resort.canWalk(p.x, p.z + dz)) p.z += dz
         step += dt * 9
-        cam.position.y = 1.64 + (reduce ? 0 : Math.sin(step) * 0.018)
+        cam.position.y = baseY + 1.64 + (reduce ? 0 : Math.sin(step) * 0.018)
         dirty = true
       }
     }
@@ -366,7 +642,9 @@ export function createWorld(canvas, opts) {
     sun.color.copy(warm).lerp(moon, night)
     sun.intensity = (rain ? 1.38 : 2.22) * (1 - night * 0.81)
     scene.fog.color.copy(fogDay).lerp(fogNight, night)
-    lights.forEach((light, i) => (light.intensity = (i === 0 || i === 2 ? 5 : 0.15) + night * 28))
+    lights.forEach(
+      (light, i) => (light.intensity = (i >= 4 ? 7.8 : i === 0 || i === 2 ? 5 : 0.15) + night * 28),
+    )
     cam.rotation.set(pitch, yaw, 0)
     arrow.position.y = 0.91 + 0.105 * Math.sin(t * 2.85)
     const loc = nearest()
@@ -380,15 +658,16 @@ export function createWorld(canvas, opts) {
         el = document.getElementById('distance')
       if (el.textContent !== dist) el.textContent = dist
     }
-    if (lastLocation !== loc.act) {
+    if (lastLocation !== loc.title) {
       opts.moveButton(loc)
-      lastLocation = loc.act
+      lastLocation = loc.title
     }
+    renderPlan()
     resort.tint(night)
     key.rotation.y = t * 1.65
     key.position.y = 1.19 + Math.sin(t * 2.1) * 0.08
     tourists(t, guestsNow, cam)
-    const refresh = dirty || now - prevMirror > (high ? 150 : 350)
+    const refresh = prevMirror < 0 || now - prevMirror > (dirty ? (high ? 32 : 78) : high ? 150 : 350)
     if (refresh) prevMirror = now
     water(reduce ? 0 : t, night, rain, refresh)
     renderer.render(scene, cam)
@@ -396,6 +675,9 @@ export function createWorld(canvas, opts) {
     prevDraw = now
   }
   return {
+    navigate,
+    renderPlan,
+    upstairs: () => upper,
     resize,
     quality,
     spot,

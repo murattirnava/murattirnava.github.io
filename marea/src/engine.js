@@ -457,14 +457,158 @@ export function choose(s, i) {
 export const loan = 1500000
 export const instalment = 28000
 export const packagePrice = (s, id) => round(properties[id].price * (s.owners[id] !== undefined ? 1.35 : 1))
-export function branchIncome(s, m) {
-  return sum(
-    s.owned.map((id) =>
-      round(
-        properties[id].rooms *
-          (Math.min(1, m.demand * 0.82 + (s.rating - 8.5) * 0.04) * (2180 + ((id / 10) | 0) * 360) - 852),
-      ),
-    ),
+// Branch decisions belong to a single property. Legacy saves have no portfolio object.
+export const experiences = [
+  ['Koyda gün batımı', 'Yelken turu', 'Sailboat'],
+  ['Badem bahçesi', 'Bahçede tadım', 'Leaf'],
+  ['Rüzgâr kulübü', 'Sörf dersi', 'Waves'],
+  ['Sualtı keşfi', 'Dalış turu', 'Anchor'],
+  ['Ölüdeniz rotası', 'Lagün turu', 'Sun'],
+  ['Plaj kulübü', 'Cabana servisi', 'PalmTree'],
+  ['Marina geceleri', 'Teras konseri', 'Music'],
+  ['Çam ormanı', 'Orman yürüyüşü', 'Leaf'],
+  ['Zeytin hasadı', 'Zeytinyağı tadımı', 'Utensils'],
+  ['Toros rotası', 'Kanyon gezisi', 'Compass'],
+]
+export const styles = ['Butik otel', 'Yat oteli', 'Saray oteli', 'Büyük resort']
+export const branchProjects = [
+  ['Tasarım odalar', 'Piyasa fiyatını her seviyede %7 yükseltir.', 'Armchair'],
+  ['Özel cabana', 'Her dolu oda için 240 ₺ net ek satış sağlar.', 'PalmTree'],
+  ['Güneş enerjisi', 'Sabit gideri her seviyede %12 düşürür.', 'Sun'],
+]
+export const tier = (id) => Math.floor(id / 10)
+export const current = (s) => (s.owned.includes(s.selected) ? s.selected : -1)
+export const branchState = (s, id) =>
+  s.portfolio?.[id] || {
+    rate: 0,
+    service: 1,
+    projects: [0, 0, 0],
+    rating: 8.2 + rand(id, 50) * 0.63,
+    open: 0,
+    experience: false,
+    nights: 0,
+    earned: 0,
+    paid: 0,
+  }
+export function branchQuote(s, id, d = s.day, marketData = market(s, d)) {
+  const hotel = properties[id],
+    state = branchState(s, id),
+    star = tier(id),
+    region = id % 10
+  const { rooms } = hotel,
+    { projects, service, rating } = state,
+    m = marketData
+  const local = m.demand + (rand(d, 236 + region) - 0.5) * 0.135 + (region === 9 && m.season < 0.8 ? 0.19 : 0)
+  const guide =
+    50 *
+    round(
+      ((4050 + star * 680 + region * 48) * m.index * (1 + 0.07 * projects[0] + 0.028 * (rating - 8.5))) / 50,
+    )
+  const rate = state.rate || guide
+  const demand =
+    (local * 0.815 + 0.052 * (rating - 8.4) + 0.014 * (s.rating - 8) + 0.034 * (service - 1)) *
+    Math.exp(-1.63 * (rate / guide - 1))
+  const sold = clamp(round(rooms * demand), 0, rooms)
+  const occ = sold / rooms,
+    roomRevenue = sold * rate
+  const extra = sold * (projects[1] * 240 + [190, 410, 735][service])
+  const guests = round(sold * (state.experience ? (m.rain ? 0.11 : 0.35) + rand(id, d + 152) * 0.26 : 0))
+  const tours = guests * (820 + 30 * region)
+  const overhead =
+    round(rooms * (920 + star * 115) * (1 - 0.12 * projects[2])) +
+    (state.experience ? 200 * round(rooms * 0.7) : 0)
+  const costs = round(roomRevenue * 0.137) + overhead + sold * (1240 + star * 145 + [0, 395, 886][service])
+  const profit = roomRevenue + extra + tours - costs
+  const target = clamp(
+    8.55 +
+      0.56 * (service - 1) +
+      projects[0] * 0.13 +
+      projects[1] * 0.08 +
+      (state.experience ? 0.21 : 0) -
+      Math.max(0, rate / guide - 1) * 2.3 -
+      Math.max(0, occ - 0.93) * 2.2,
+    4,
+    10,
+  )
+  return {
+    id,
+    rooms,
+    guide,
+    rate,
+    sold,
+    occ,
+    profit,
+    roomRevenue,
+    extra,
+    tours,
+    costs,
+    guests,
+    target,
+    rating,
+    m,
+  }
+}
+export function branchIncome(s, m, d = s.day) {
+  return sum(s.owned.map((id) => branchQuote(s, id, d, m).profit))
+}
+export function siteCost(s, id, i) {
+  const b = branchState(s, id)
+  return 1000 * round(properties[id].rooms * [19, 12, 15][i] * (1 + b.projects[i] * 0.7))
+}
+export function manage(s, id, key, n) {
+  if (!s.owned.includes(id) || s.over) return 'Önce tesisi devral.'
+  const b = branchState(s, id)
+  if (key === 'service' && [0, 1, 2].includes(n)) b.service = n
+  else if (key === 'experience') b.experience = !b.experience
+  else if (key === 'auto') b.rate = 0
+  else if (key === 'price' && [-1, 1].includes(n))
+    b.rate = clamp(branchQuote(s, id).rate + n * 250, 1500, 21500)
+  else if (key === 'project' && [0, 1, 2].includes(n)) {
+    if (b.projects[n] >= 3) return 'Bu yatırım tamamlandı.'
+    const price = siteCost(s, id, n)
+    if (s.cash < price) return 'Ortak kasada yeterli para yok.'
+    const label = properties[id].name + ' · ' + branchProjects[n][0]
+    book(s, label, -price)
+    note(s, label)
+    b.projects[n]++
+    b.paid += price
+  } else return 'Geçersiz seçim.'
+  s.portfolio ??= {}
+  s.portfolio[id] = b
+  return ''
+}
+function settleBranches(s, m) {
+  if (!s.owned.length) return
+  s.portfolio ??= {}
+  for (const id of s.owned) {
+    const b = branchState(s, id),
+      q = branchQuote(s, id, s.day, m)
+    b.earned += q.profit
+    b.nights++
+    b.rating = clamp(b.rating + (q.target - b.rating) * 0.19, 4, 10)
+    s.portfolio[id] = b
+  }
+}
+function validPortfolio(s) {
+  if (s.selected !== undefined && s.selected !== -1 && !s.owned.includes(s.selected)) return false
+  if (!s.portfolio) return s.portfolio === undefined
+  if (Array.isArray(s.portfolio) || typeof s.portfolio !== 'object') return false
+  return Object.entries(s.portfolio).every(
+    ([id, b]) =>
+      String(+id) === id &&
+      s.owned.includes(Number(id)) &&
+      b &&
+      typeof b === 'object' &&
+      Number.isInteger(b.rate) &&
+      (b.rate === 0 || (b.rate >= 1500 && b.rate <= 21500)) &&
+      [0, 1, 2].includes(b.service) &&
+      Array.isArray(b.projects) &&
+      b.projects.length === 3 &&
+      b.projects.every((n) => Number.isInteger(n) && n >= 0 && n <= 3) &&
+      typeof b.experience === 'boolean' &&
+      [b.rating, b.nights, b.paid, b.earned, b.open].every(Number.isFinite) &&
+      b.rating >= 4 &&
+      b.rating <= 10,
   )
 }
 export function staffing(s, sold) {
@@ -526,7 +670,7 @@ export function quote(s, d = s.day) {
       s.level[2] * 88)
   const payroll = sum(s.staff.map((v, i) => v * wages[i]))
   const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
-  const branch = branchIncome(s, m)
+  const branch = branchIncome(s, m, d)
   const installment = s.term > d - s.day ? instalment : 0
   const profit = revenue + extra - fee - serviceCost - payroll - fixed + branch - (installment ? 3000 : 0)
   const flow = profit - offset - (installment ? 25000 : 0)
@@ -591,6 +735,9 @@ export function purchase(s, key, index) {
     if (s.owned.includes(index)) return 'Bu tesis zaten sana ait.'
     label = properties[index].name
     s.owned.push(index)
+    s.selected = index
+    s.portfolio ??= {}
+    s.portfolio[index] = { ...branchState(s, index), paid: price, open: s.day }
     delete s.owners[index]
   } else if (key === 'care') {
     if (s.condition >= 100 || s.maintenance) return 'Bakım tamamlandı.'
@@ -623,6 +770,7 @@ export function advance(s) {
   if (!s.decision) choose(s, 2)
   const q = quote(s),
     start = s.cash - sum(s.ledger.map((item) => item[1]))
+  settleBranches(s, q.m)
   s.cash += q.flow
   s.total += q.profit
   s.yearProfit += q.profit
@@ -768,6 +916,7 @@ export function validSave(s) {
   )
     return false
   return (
+    validPortfolio(s) &&
     s.v === 1 &&
     free(s) >= 0 &&
     Number.isInteger(s.day) &&
@@ -837,4 +986,60 @@ export function standings(s) {
     count: s.owned.length + 1,
   })
   return scores.sort((a, b) => b.rooms - a.rooms)
+}
+
+// Each hotel hosts one event per venue and day. Cash is posted once when the player agrees.
+export function reviewBonus(s, amount) {
+  const id = current(s),
+    b = id === -1 ? s : branchState(s, id)
+  b.rating = clamp(b.rating + amount, 4, 10)
+  if (id !== -1) {
+    s.portfolio ??= {}
+    s.portfolio[id] = b
+  }
+}
+export function invitation(s, room) {
+  const id = current(s),
+    site = id < 0 ? s : branchState(s, id)
+  const q = id < 0 ? quote(s) : branchQuote(s, id)
+  const count = Math.min(
+    room === 'spa' ? 8 : 12,
+    Math.floor((id < 0 ? q.count : q.sold) * (0.24 + rand(s.day, id + 98) * 0.16)),
+  )
+  if (room === 'exclusive') {
+    const rate = id < 0 ? q.adr : q.rate
+    return {
+      count: count ? 1 : 0,
+      choices: [
+        ['Ücretli yükseltme', round((rate * 0.68) / 50) * 50, 0.016],
+        ['Balayı ikramı', -920, 0.1],
+      ],
+      done: site[room] === s.day,
+    }
+  }
+  const spa = room === 'spa'
+  const choices = spa
+    ? [
+        ['Özel hamam seansı', count * 950, 0.015],
+        ['Misafirlere ikram et', -count * 180, 0.085],
+      ]
+    : [
+        ['Çay ve kitap saati', count * 380, 0.03],
+        ['Yerel yazar buluşması', -count * 145, 0.07],
+      ]
+  return { count, choices, done: site[room] === s.day }
+}
+export function host(s, room, index) {
+  if (s.over || !['spa', 'salon', 'exclusive'].includes(room) || ![0, 1].includes(index)) return false
+  const { count, choices, done } = invitation(s, room)
+  const [name, cash, bonus] = choices[index]
+  if (!count || done || (s.cash + cash < 0 && cash < 0)) return false
+  reviewBonus(s, bonus)
+  const id = current(s),
+    site = id < 0 ? s : s.portfolio[id]
+  site[room] = s.day
+  const detail = (id < 0 ? 'Marea Bodrum' : properties[id].name) + ' · ' + name
+  book(s, detail, cash)
+  note(s, detail + ' · ' + count + ' kişi')
+  return true
 }

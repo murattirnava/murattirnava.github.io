@@ -1,8 +1,10 @@
 // Only the game is cached. This worker is registered below /marea/.
-const version = 'marea-1.0.0-r1'
+const version = 'marea-signature-11-r1'
 const files = [
   './',
   './index.html',
+  './imza.html',
+  ...Array.from({ length: 10 }, (_, i) => './assets/coast/' + i + '.webp'),
   './style.css',
   './game.js',
   './manifest.webmanifest',
@@ -23,7 +25,19 @@ const files = [
   ].map((name) => './assets/' + name),
 ]
 const urls = new Set(files.map((path) => new URL(path, self.registration.scope).href))
-self.addEventListener('install', (e) => e.waitUntil(caches.open(version).then((cache) => cache.addAll(files))))
+self.addEventListener('install', (e) =>
+  e.waitUntil(
+    caches
+      .open(version)
+      .then((cache) =>
+        cache.addAll(files.map((f) => new Request(new URL(f, self.registration.scope), { cache: 'reload' }))),
+      )
+      .then(() => self.skipWaiting()),
+  ),
+)
+self.addEventListener('message', (e) => {
+  if (e.data === 'upgrade') self.skipWaiting()
+})
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     (async () => {
