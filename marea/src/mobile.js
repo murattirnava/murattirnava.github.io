@@ -40,10 +40,10 @@ export function measure(gl) {
   if(!o) return
   const now=performance.now(), ms=now-o.last
   o.last=now
-  if(ms>200 || ms<=0) return
+  if(ms>1800 || ms<=0) return
   o.count++
   o.time+=ms
-  if(o.time<2000 || o.count<20) return
+  if(o.time<2000 || o.count<6) return
   const next=adapt(o.scale,o.time/o.count,profile.fps)
   o.count=o.time=0
   if(next===o.scale) return

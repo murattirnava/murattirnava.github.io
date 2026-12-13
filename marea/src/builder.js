@@ -1,4 +1,4 @@
-import { schedule, review } from './shift.js'
+import { schedule, review, recover, visitEvents, kits } from './shift.js'
 import { cast } from './night.js'
 import { wings, location, levelName } from './interior.js'
 import { snapshot, card } from './postcard.js'
@@ -584,6 +584,7 @@ export function builder(s, initial, opts) {
       ['levels', 'sales', 'manager', 'finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)
     )
       return dialog(a)
+    if(a==='revenue')return quit('lab')
     if (a === 'dinner') return quit('dinner')
     if (a === 'duty') return quit('duty:' + lot)
     if (a === 'reef') return quit('reef:' + lot)
@@ -596,11 +597,20 @@ export function builder(s, initial, opts) {
       film = false
       move = -1
       const shift = active() && b.shift?.day === s.day ? schedule(p, s.day, lot) : null
-      visitors = shift ? review(shift, b.shift.moves).events : []
+      visitors = b.shift?.recovery ? visitEvents(b,s.day,lot) : shift ? review(shift, b.shift.moves).events : []
       sim.inside(floor, floor.office ? 1 : -1, active(), shift?.rooms, visitors)
       byId('cvMessage').hidden = true
       draw()
       return
+    }
+    if(a==='recover' && floor && active()){
+      const no=floor.places[location(floor,sim.pos)]
+      if(!recover(s,lot,no,E))return message('Telafi yapılamadı. Kasayı ve servisi kontrol et.')
+      visitors=visitEvents(b,s.day,lot)
+      lastStep=''
+      opts.save()
+      opts.chime(true)
+      return message(no+' · Misafir memnuniyeti +2 ★')
     }
     if (a === 'room') {
       sim.corridor(i)
@@ -729,12 +739,17 @@ export function builder(s, initial, opts) {
                 'cvGo',
               )
             : button('room:-1', 'Koridora dön', 'cvGo')
+      if(floor.office && j===0 && !sim.walking)
+        byId('cvGuide').insertAdjacentHTML('beforeend',button('revenue','Ana otel · 90 gün','cvGo cvDoor'))
       const staying = visitors.find((e) => e.room.no === floor.places[j])
       if (staying && !sim.walking)
         byId('cvGuide').insertAdjacentHTML(
           'beforeend',
           '<div class="duVisitor">' + cast[staying.g.id].name + ' · ' + staying.stars + ' ★</div>',
         )
+      if(staying && staying.stars<5 && !sim.walking && !site().shift.recovery && s.supper?.plan.day!==s.day &&
+          visitEvents(site(),s.day,lot).length)
+        byId('cvGuide').insertAdjacentHTML('beforeend',button('recover',(staying.match?'İkram':kits[staying.g.kit])+' · 1.200 ₺','cvGo cvDoor',s.cash<1200))
       if (floor.office && j === 1 && !sim.walking)
         byId('cvGuide').insertAdjacentHTML(
           'beforeend',
@@ -846,10 +861,16 @@ export function builder(s, initial, opts) {
     else pressed[e.code] = true
   })
   listen(window, 'keyup', (e) => delete pressed[e.code])
-  listen(window, 'blur', () => {
+  function stopTouch() {
+    pointers.clear()
+    touch=null
+    const pad=byId('cvPad')
+    if(pad)pad.firstChild.style.transform=''
     pressed = {}
     axes.x = axes.z = 0
-  })
+  }
+  listen(window,'blur',stopTouch)
+  listen(document,'visibilitychange',stopTouch)
   draw()
   if (opts.room && sim) {
     levels = wings(draft())

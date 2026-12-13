@@ -35,14 +35,14 @@ export function commit(s) {
   return true
 }
 export function stopForecast() { token++;worker?.terminate();worker=null }
-export function loadForecast(s) {
+export function loadForecast(s,scroll=0) {
   const n=token
   function show(data) {
     if(token!==n)return
     worker?.terminate()
     worker=null
     const target=document.getElementById('pkLab')
-    if(target) target.innerHTML=lab(data)
+    if(target){target.innerHTML=lab(data);target.parentElement.scrollTop=scroll}
   }
   const fallback=()=>{ if(token===n)show(R.advice(s,days)) }
   try{
@@ -110,7 +110,7 @@ function away(s) {
 }
 function home(s,q) {
   return '<div class="pkHome"><section><small class="pkOver">BODRUM &nbsp; / &nbsp; '+calendar(s.day,{day:'numeric',month:'long',weekday:'long'}).toLocaleUpperCase('tr')+'</small><h2>Marea</h2><div class="pkStats">'+stat('Grup kasası',tl(s.cash))+stat('Doluluk',pct(q.occ))+stat('Puan',E.number(s.rating))+'</div>'+
-  main('dismiss','Otele dön')+'</section><aside>'+title('ANA OTEL  /  '+q.count+' DOLU ODA','Günün akışı')+
+  main('dismiss','Otele gir')+'</section><aside>'+title('ANA OTEL  /  '+q.count+' DOLU ODA','Günün akışı')+
   route('open:partner','Handshake','Acente masası',s.contracts.some(c=>c.mandate)?'Aktif kontratın':E.agencies[Math.floor((s.day-1)/7)%6]+' · 28 gece')+
   route('duty','KeyRound','Misafirleri karşıla','Resepsiyon ve kat ekibi')+
   route('dinner','Utensils','Akşam servisi','Gün batımı sofrası')+
@@ -128,5 +128,5 @@ function apps() {
 export function pocket(s,q,id) {
   const body=id==='phone'?home(s,q):id==='lab'?'<div id="pkLab">Tahmin hesaplanıyor…</div>':id==='partner'?partner(s):id==='away'?away(s):apps()
   return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><i></i>'+
-    button('open:settings',profile.name+' '+I('Settings',17),'pkSet')+button('dismiss',I('X',20),'pkX')+'</div><div class="pkMain">'+body+'</div><div class="pkTabs">'+tabs.map(([k,ic,n])=>button('open:'+k,I(ic,18)+n,k===id?'here':'')).join('')+'</div>'
+    button('open:settings',profile.name+' '+I('Settings',17),'pkSet')+button('dismiss',I('X',20)+'<span class="pkClose">Kapat</span>','pkX')+'</div><div class="pkMain">'+body+'</div><div class="pkTabs">'+tabs.map(([k,ic,n])=>button('open:'+k,I(ic,18)+n,k===id?'here':'')).join('')+'</div>'
 }

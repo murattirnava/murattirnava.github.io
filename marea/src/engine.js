@@ -938,6 +938,10 @@ export function validSave(s) {
     return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
   }
   if (!safe(s)) return false
+  if (s.returnLog!==undefined && (!s.returnLog || typeof s.returnLog.stop!=='string' ||
+    ![s.returnLog.occ,s.returnLog.net,s.returnLog.profit,s.returnLog.count,s.returnLog.spend].every(Number.isFinite)))return false
+  if (s.lastClock!==undefined && !Number.isSafeInteger(s.lastClock))return false
+  if (s.away!==undefined && (!s.away || typeof s.away!=='object'||!Number.isSafeInteger(s.away.start)||s.away.day!==s.day))return false
   if (s.receipts !== undefined && (!Array.isArray(s.receipts) || !s.receipts.every(x=>typeof x==='string'))) return false
   if (s.contracts.length>100 || s.contracts.filter(c=>c?.mandate).length>1) return false
   const validArray = (arr, len, min, max) =>
@@ -964,7 +968,7 @@ export function validSave(s) {
         c.advance <= c.net * c.q * c.n &&
         c.left <= c.n &&
         c.advance % c.n === 0 &&
-        (c.mandate === undefined ? c.exclusive === undefined :
+        (c.mandate === undefined ? c.exclusive === undefined && c.n<=14 :
           c.mandate === true && c.start===undefined && c.n===28 &&
           [0,1].includes(c.exclusive) && (!c.exclusive || s.contracts.length===1) &&
           [6,10,16].includes(c.q) && c.amount===c.net*c.q*c.n &&

@@ -85,6 +85,11 @@ export const duration = (room, r, use) => Math.max(5, room.work - (r.double ? 10
 export function validShift(b, day, lot) {
   const a = b.shift
   if (a === undefined) return true
+  if(a?.recovery!==undefined) {
+    if(!b.live || !Array.isArray(a.moves)||a.moves.length>5 || !Number.isInteger(a.day))return false
+    const r=review(schedule(b.live,a.day,lot),a.moves)
+    if(r?.step!=='done'||!r.events.some(e=>e.room.no===a.recovery && e.stars<5))return false
+  }
   return (
     !!b.live &&
     Number.isSafeInteger(a?.day) &&
@@ -117,5 +122,25 @@ export function play(s, lot, k, E) {
     s.rating = E.clamp(s.rating + r.rating, 4, 10)
     E.note(s, 'Karşılama · ' + r.stars + '/' + r.events.length * 5 + ' yıldız · ' + E.money(r.amount))
   }
+  return true
+}
+
+// The desk's original score stays immutable. A single visit can recover two stars
+// for the dinner invitation without recalculating the completed check-in bonus.
+export function visitEvents(b,day,lot) {
+  if(!b?.live || b.shift?.day!==day)return []
+  const r=review(schedule(b.live,day,lot),b.shift.moves)
+  if(!r || r.step!=='done')return []
+  return r.events.map(e=>e.room.no===b.shift.recovery?{...e,stars:e.stars+2,recovered:true}:e)
+}
+export function recover(s,lot,no,E) {
+  const b=s.bays?.[lot]
+  if(s.over||s.cash<1200||b?.shift?.recovery||s.supper?.plan.day===s.day)return false
+  const e=visitEvents(b,s.day,lot).find(e=>e.room.no===no)
+  if(!e||e.stars>=5)return false
+  b.shift.recovery=no
+  E.book(s,'Oda '+no+' · Misafir telafisi',-1200)
+  s.rating=E.clamp(s.rating+.025,4,10)
+  E.note(s,'Oda '+no+' · '+(e.match?'Geç teslim için ikram':kits[e.g.kit])+' · Akşam değerlendirmesi '+(e.stars+2)+'/5')
   return true
 }

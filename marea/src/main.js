@@ -2,7 +2,7 @@ import * as Mobile from './mobile.js'
 import * as Phone from './pocket.js'
 import * as Away from './away.js'
 import { vault } from './vault.js'
-const nativeStore=!!globalThis.webkit?.messageHandlers?.store || location.protocol==='file:'
+const nativeStore=!!globalThis.webkit?.messageHandlers?.marea || location.protocol==='file:'
 const slot=nativeStore ? 1 : [1,2,3].find(n=>n===Number(Mobile.pref('slot',1))) || 1
 let journal, recovered=false, sprint=false
 function applySize(){
@@ -123,6 +123,7 @@ function audio() {
   }
 }
 function chime(full = false) {
+  if(full) globalThis.MareaAndroid?.pulse()
   if (muted || !ac) return
   ;(full ? [392, 493.88, 587.33, 783.99] : [523.25, 659.26]).forEach((n, i) => {
     const t = ac.currentTime + i * 0.108,
@@ -1405,6 +1406,7 @@ function show(id = '', preserve = false) {
     hotels.init('reset')
     tab = panel === 'site' ? 1 : 0
   }
+  const pkScroll = preserve ? document.querySelector('.pkMain')?.scrollTop || 0 : 0
   const scroll = preserve ? $('body')?.scrollTop || 0 : 0
   panel = id
   if (id === 'news') s.seen = s.day
@@ -1423,7 +1425,8 @@ function show(id = '', preserve = false) {
     $('panel').innerHTML =
       `<div class="panelhead"><h1 id="panel-title">${titles[id]}</h1>${id === 'over'||id==='waiting' ? '' : iconBtn('dismiss', 'X', 'Kapat')}</div><div id="body">${content(id)}</div>`
     $('body').scrollTop = scroll
-    if(id==='lab') Phone.loadForecast(s)
+    if(id==='lab') Phone.loadForecast(s,pkScroll)
+    else if(pkScroll && Phone.isPhone(id)) document.querySelector('.pkMain').scrollTop=pkScroll
   }
   draw()
 }
@@ -1967,7 +1970,7 @@ function command(value) {
       if(Phone.commit(s)) {save();chime();toast('Satış takvimi güncellendi.');show('lab')}
       return
     case 'acceptMandate':
-      if(Phone.sign(s)){save();chime(true);show('partner')}
+      if(Phone.sign(s)){E.reward(s);save();chime(true);show('partner')}
       return
     case 'armAway':
       if(broken || !Away.arm(s,Phone.mandate(),Date.now())) {toast('Kayıt, saat veya vardiya durumunu kontrol et.');return}
@@ -2025,6 +2028,7 @@ function command(value) {
       return
     case 'restore':
       if (imported) {
+        delete imported.away
         s = imported
         imported = null
         speed = 0
@@ -2035,6 +2039,7 @@ function command(value) {
       }
       return
     case 'download': {
+      if(globalThis.MareaAndroid){globalThis.MareaAndroid.backup(JSON.stringify(s));return}
       const url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' })),
         el = document.createElement('a')
       el.href = url
@@ -2068,6 +2073,7 @@ function command(value) {
       s[b] = j
       break
     case 'staff':
+      if(![0,1,2,3].includes(i)||![1,-1].includes(j)||s.staff[i]+j<1||s.staff[i]+j>25)return
       if (s.cash < 4000) {
         msg = 'Kasa yetersiz.'
         break
@@ -2146,7 +2152,7 @@ $('file').addEventListener('change', async (e) => {
   try {
     if (file.size > 2000000) throw Error()
     const data = JSON.parse(await file.text())
-    if (!E.validSave(data)) throw Error()
+    if (!E.validSave(data) || data.away) throw Error()
     E.quote(data)
     E.mission(data)
     E.offers(data)
@@ -2191,6 +2197,13 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyH') command('clean')
 })
+window.mareaBack=()=>{
+  if(s.away||s.over)return false
+  if(seaFrame) {document.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}));return true}
+  if(panel||walk||clean){command(panel?'dismiss':clean?'clean':'leave');return true}
+  save()
+  return false
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     save()
@@ -2240,7 +2253,7 @@ function loop(t) {
     }
   }
   if (walk) world.frame(dt, t, s.minute, !!panel, reduce)
-  else map.paint(t, s.minute, rainToday, reduce)
+  else if(!Phone.isPhone(panel)) map.paint(t, s.minute, rainToday, reduce)
 }
 show()
 if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
@@ -2253,7 +2266,7 @@ else if(!s.over) {
 }
 window.addEventListener('load', () => $('load').classList.add('ready'))
 setTimeout(() => $('load').classList.add('ready'), 3500)
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !globalThis.MareaAndroid) {
   navigator.serviceWorker.register(new URL('offline.js',location.href), { scope: new URL('./',location.href).href, updateViaCache: 'none' }).catch(() => {})
 }
 requestAnimationFrame(loop)

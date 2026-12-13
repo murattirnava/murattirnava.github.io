@@ -5920,3 +5920,4 @@ nav button[data-act='open:season'] {
   .pkPair:has([data-act="armAway"]) .pkOver{margin-bottom:3px}
   .pkPair:has([data-act="armAway"]) .pkRow button{min-height:38px}
 }
+.pkClose{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}

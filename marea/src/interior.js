@@ -1,3 +1,4 @@
+import { profile } from './mobile.js'
 import * as T from 'three'
 import { batch } from './bay.js'
 import { navigatorFor } from './navigation.js'
@@ -6,6 +7,7 @@ import { company } from './staff.js'
 import { center } from './floors.js'
 export { wings, levelName, stopAt, location } from './floors.js'
 export function interior(f, p, atlas, open, rooms = [], visitors = []) {
+  const doors=[]
   const group = new T.Group(),
     { part, flush } = batch(group),
     obstacles = [],
@@ -139,6 +141,22 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
       box(x + side * 3.08, 3.589, -3.64, 0.21, 0.25, 7, oak)
       pendant(x + side * 1.167, -3.57)
     }
+    if(!lobby){
+      const leaf=new T.Group()
+      leaf.position.set(x,0,-.022)
+      group.add(leaf)
+      const {part:panel,flush:join}=batch(leaf)
+      panel('block',oak,0,1.557,0,2.012,2.85,.082)
+      for(const sign of [-1,1]){
+        panel('block',brass,sign*.814,1.53,0,.019,2.55,.1)
+        panel('block',brass,0,1.53+sign*1.274,0,1.66,.019,.1)
+      }
+      panel('block',dark,.724,1.3,0,.164,.39,.125)
+      panel('block',brass,.593,1.23,0,.37,.047,.189)
+      panel('light',0x6cf9cf,.72,1.42,0,.063,.024,.134)
+      join()
+      doors.push({x,leaf})
+    }
     const text = f.places[j].toLocaleUpperCase('tr')
     label(text, x, 3.306, 0.123, lobby ? 3.38 : 1.99, 0.523)
     label(text, x + door + 0.59, 1.77, 0.134, 0.974, 0.269)
@@ -151,10 +169,16 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
     pendant(x, 1.94, 3.01)
     const light = new T.PointLight(0xffdb9c, 10, 8, 2)
     light.position.set(x, 2.93, -2.58)
-    group.add(light)
+    if(profile.shadow || lobby)group.add(light)
     if (lobby) {
       for (let k = -20; k <= 20; k++) box(x + k * 0.157, 1.92, -7.105, 0.109, 3.65, 0.2, oak)
       label('M A R E A', x, 2.47, -6.97, 4.51, 0.98)
+      for(let i=0;i<22;i++){
+        const theta=i*2*PI/22, radius=1.24
+        const y=3.04+.19*sin(theta*3)
+        part('pole',brass,x+cos(theta)*radius,(3.72+y)/2,-4.45+sin(theta)*radius,.014,3.72-y,.014)
+        part('light',0xffedbf,x+cos(theta)*radius,y,-4.45+sin(theta)*radius,.061,.32,.061)
+      }
       block(x, 0.785, -4.57, 4.48, 1.28, 1.11, oak)
       tile(4, x, 0.819, -4.005, 4.39, 1.058)
       box(x, 1.442, -4.57, 4.74, 0.116, 1.29, dark)
@@ -187,7 +211,11 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
         box(x - 2.05, 1.239, -6.823, 2.55, 0.116, 0.517, dark)
       } else {
         box(x - 2.1, 2.08, -7.18, 2.7, 1.97, 0.087, oak)
-        tile(2, x - 2.1, 2.08, -7.125, 2.55, 1.82)
+        box(x-2.1,2.08,-7.122,2.54,1.82,.038,fabric)
+        for(let k=-3;k<=3;k++){
+          const a=k*.32
+          part('oval',k%2?brass:cloth,x-2.1+a,2.09+.15*sin(k),-7.091,.21,.96+.4*sin(k*1.43),.034,0,0,-.24)
+        }
       }
       if (f.office) {
         block(x, 0.636, -4.38, 3.48, 0.93, 1.19, j === 0 ? fabric : oak)
@@ -219,6 +247,13 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
           part('oval', 0xfff6df, x - 3.17, 1.202, -4.29 + a * 0.551, 0.861, 0.314, 1.03)
           pendant(x - 3.277, -4.29 + a * 1.62, 2.01)
         }
+        for(let k=-4;k<=4;k++)box(x-3.671,1.615,-4.29+k*.312,.042,1.026,.016,brass)
+        for(const side of [-1,1]){
+          part('oval',cloth,x-2.87,1.309,-4.29+side*.49,.49,.574,.844,0,0,-.41)
+          box(x-1.41+side*.264,1.15,-4.29,.027,.009,2.397,brass)
+        }
+        box(x+1.58,1.91,-7.165,.049,3.21,.048,dark)
+        box(x+1.58,.913,-7.16,3.51,.055,.039,dark)
         chair(x + 2.18, -5.14, -1)
         pot(x + 3.18, -5.866)
         block(x + 3.45, 0.768, -3.22, 0.771, 1.22, 2.22, oak)
@@ -271,7 +306,20 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
     label(f.level ? '01' : 'G', a * (W - 0.22), 3.281, 1.96, 0.842, 0.389, (-a * PI) / 2)
   }
   flush()
-  const animate = company(group, f, open, visitors)
+  const guests=company(group,f,open,visitors)
+  let lastTime=0
+  function animate(t,cam,actors) {
+    const dt=Math.max(0,t-lastTime)
+    lastTime=t
+    for(const {x,leaf} of doors){
+      const distance=Math.hypot(cam.position.x-x,cam.position.z)
+      const near=distance<2.95 || actors?.some(a=>Math.hypot(a.x-x,a.z)<2.7)
+      const dest=near?x-2.08:x
+      const blend=dt===0||distance<1?1:1-Math.exp(-dt*11)
+      leaf.position.x+=(dest-leaf.position.x)*blend
+    }
+    guests(t,cam,actors)
+  }
   const clear = (x, z) =>
     Math.abs(x) < W - 0.43 &&
     z < 3.711 &&

@@ -1,4 +1,4 @@
-import { schedule, review } from './shift.js'
+import { schedule, review, visitEvents } from './shift.js'
 export const dishes = [
   ['Kekikli levrek', 0, 12, 7600],
   ['Limonlu risotto', 0, 9, 6800],
@@ -58,7 +58,8 @@ export function snapshot(s) {
   for (const [lot, b] of (s.bays || []).entries()) {
     if (b.shift?.day !== s.day || !b.live) continue
     const shift = review(schedule(b.live, s.day, lot), b.shift.moves)
-    for (const e of shift.events) {
+    const invited=b.shift.recovery?visitEvents(b,s.day,lot):shift.events
+    for (const e of invited) {
       if (!guests.some((g) => g.id === e.g.id) && guests.length < 3)
         guests.push({ id: e.g.id, room: +e.room.no, stars: e.stars })
     }

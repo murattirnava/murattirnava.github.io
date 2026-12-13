@@ -32,7 +32,10 @@ export function settle(source,now) {
   for(let i=0;i<count;i++){
     if(current.over || current.cash<p.reserve || busy(current)){ report.stop='Kasa veya vardiya sınırı';break }
     const v=JSON.parse(JSON.stringify(current))
+    const savedAuto=v.auto
+    v.auto=false
     if(p.strategy) v.rates=E.recommended(v)
+    else v.rates=source.rates.slice()
     const factor=1+S.shift(v,v.day)/100
     v.rates=v.rates.map(n=>Math.max(n,Math.ceil(p.floor/factor)))
     if(!v.decision) {
@@ -45,6 +48,8 @@ export function settle(source,now) {
     const spend=-E.sum(v.ledger.slice(current.ledger.length).map(x=>Math.min(x[1],0)))
     if(report.spend+spend>p.budget){report.stop='Harcama limiti';break}
     const day=E.advance(v)
+    v.auto=savedAuto
+    v.rates=savedAuto?E.recommended(v):source.rates.slice()
     if(v.cash<p.reserve || v.over){report.stop='Acil durum rezervi';break}
     current=v
     report.spend+=spend

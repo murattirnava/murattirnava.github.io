@@ -97,3 +97,21 @@ test('a moving car cannot shift. Reverse moves back and stops at segment boundar
   assert(gear(r))
   assert(!r.reverse)
 })
+import * as C from '../src/coast.js'
+import * as Desk from '../src/shift.js'
+import {snapshot} from '../src/supper.js'
+test('room recovery affects dinner, debits once and leaves the check-in ledger intact',()=>{
+  const s=E.fresh()
+  assert(C.build(s,0,false,E))
+  E.advance(s)
+  for(const n of [1,2,0,3,1])assert(Desk.play(s,0,n,E))
+  const no=Desk.visitEvents(s.bays[0],s.day,0)[0].room.no, before=s.cash
+  assert.equal(snapshot(s).guests[0].stars,3)
+  assert(Desk.recover(s,0,no,E))
+  assert(!Desk.recover(s,0,no,E))
+  assert.equal(s.cash,before-1200)
+  assert.equal(snapshot(s).guests[0].stars,5)
+  assert(E.validSave(s))
+  s.bays[0].shift.recovery='000'
+  assert(!E.validSave(s))
+})
