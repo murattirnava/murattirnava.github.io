@@ -1,6 +1,21 @@
-# Marea • Mavi Rota
+# Marea 2.2 • Bodrum Sokakları
 
-[Marinaya git](https://murattirnava.github.io/marea/deniz.html)
+[Bodrum Sokakları’nı oyna](https://murattirnava.github.io/marea/bodrum.html)
+
+<img src="preview/sahil.jpg" width="245" alt="Gün batımında otomobille sahil turu" /> <img src="preview/sehir.jpg" width="245" alt="Şehir haritası" /> <img src="preview/ihale.jpg" width="245" alt="Bodrum arsa ihalesi" />
+
+## İlk şehir gezisi
+
+Ana ekranda **Bodrum** düğmesine veya lobide **Otomobile bin** seçeneğine dokun. Bodrum’dan esinlenen bu kurgusal kıyı kasabasında 10 durak var. Gezi sırasında otel saati durur. Sağ üstteki güneşle sahne ışığını değiştirebilirsin. Sol üstten otele dönersin. Tamamlanan işlemler anında kaydolur. Yarım kalan sürüşler ve transferler kaydedilmez.
+
+- **VIP transferi** her oyun gününde farklı bir yolcuyu taşır. İşler beş günde bir döner. Kavşaklara 60 km/sa altında girersen 7.500 ₺ ek prim alırsın. İlk gün yeni evli çifti marinaya götür.
+- **Şehir haritası** ile bir hedef seç. Otomobil yolu ve şeridi takip eder. Sol oklar bir sonraki kavşakta yön değiştirir. Düz yol varsa aynı oka tekrar dokunmak dönüşü iptal eder. Sağda fren ve gaz var. Hız sabitlemeyi kapatınca ilerlemek için gazı basılı tut. Kamera simgesi takip, kaput ve havadan görünüm arasında geçiş yapar. Klavyede oklar veya WASD, C, boşluk ve Esc çalışır.
+- **Serbest sürüş** durakları geçerek devam eder. İstediğin konum üstte göründüğünde **Durakta in** düğmesine bas. On durağı da ziyaret ettikten sonra otomobil sonraki şehir gezinde bakır rengine bürünür.
+- **Luna ve Riva** dört geceliğine ek talep getirir. Fiyatlarını incele, anlaşmayı doğrudan imzala veya daha düşük teklifle pazarlık yap. **Kale meydanında** beş günlük alım anlaşmasıyla misafire bağlı gideri düşürebilirsin.
+- **Değirmenler** her üç günlük turda rakiplerin en yüksek teklifini gösterir. **Belediyede** her arsa için bir kapalı teklif hakkın var. Kazanırsan arsana git ve bir taş konak, teras oteli veya resort inşa et. İnşaat sırasıyla iki, dört veya altı oyun günü sürer. Açılıştan sonra tesiste tarifeyi, Finans ekranında doluluğu ve net kârı takip edebilirsin. Bu üç yatırım, zincir pazarındaki 40 tesisten ayrı tutulur.
+- **Yat limanında** Mercan 32 veya Safir 46’yı oyun parasıyla satın alabilirsin. Mavi Rota'daki yeni seferlerde aktif yatın kapasitesi ve kişi başına fiyatı geçerlidir. Önceden satın alınan yatlar arasında geçiş ücretsizdir.
+
+## Mavi Rota
 
 <img src="preview/fener.jpg" width="245" alt="Gün batımında Fener rotası" /> <img src="preview/resif.jpg" width="245" alt="Yunus resifinde fotoğraf çekimi" /> <img src="preview/yakamoz.jpg" width="245" alt="Gece havadan bakış" />
 
@@ -84,6 +99,7 @@ npm run build
 ```
 
 - `src/voyage.js`, `src/marina.js`, `src/bay.js` ve `src/postcard.js` tekne fiziği, görevler, sefer ekranları, deniz sahnesi ve fotoğraf albümünü çalıştırır.
+- `src/drive.js`, `src/streets.js`, `src/bodrum.js` ve `src/district.js` sürüşü, sokak ağını, şehir sahnesini ve yerel işletmeleri yönetir.
 - `src/engine.js` ekonomi, pazar, ödüller, anlaşmalar, kayıt denetimi ve gün kapanışını hesaplar.
 - `src/main.js` arayüzü, saat akışını, kayıtları ve sesleri yönetir.
 - `src/collection.js` şube galerisi ve saha yönetimini, `src/navigation.js` engeller arasındaki yürüyüş rotalarını oluşturur.

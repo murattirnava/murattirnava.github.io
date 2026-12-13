@@ -1,3 +1,4 @@
+import { earnings, closeTown, referrals, validCity } from './district.js'
 import { validSea } from './voyage.js'
 import { reserved, validWork } from './atelier.js'
 import * as S from './season.js'
@@ -647,6 +648,7 @@ export function quote(s, d = s.day) {
   const sold = inv.map((num, i) => {
     const appeal =
       0.78 * m.demand +
+      referrals(s, d) +
       (s.rating - 8.6) * 0.055 +
       (s.condition - 90) * 0.0025 +
       (s.service - 1) * 0.034 +
@@ -681,6 +683,7 @@ export function quote(s, d = s.day) {
       380 * s.level[3])
   const serviceCost = round(
     (1 - 0.04 * S.level(s, 1)) *
+      (s.city?.supply && d >= s.city.supply && d - s.city.supply < 5 ? 0.83 : 1) *
       count *
       ([590, 780, 1020][s.service] +
         [230, 450, 850][s.menu] +
@@ -690,9 +693,11 @@ export function quote(s, d = s.day) {
   )
   const payroll = sum(s.staff.map((v, i) => v * wages[i]))
   const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
-  const branch = branchIncome(s, m, d)
+  const branch = branchIncome(s, m, d),
+    district = earnings(s, m, d)
   const installment = s.term > d - s.day ? instalment : 0
-  const profit = revenue + extra - fee - serviceCost - payroll - fixed + branch - (installment ? 3000 : 0)
+  const profit =
+    revenue + extra - fee - serviceCost - payroll - fixed + branch + district - (installment ? 3000 : 0)
   const flow = profit - offset - (installment ? 25000 : 0)
   const crew = staffing(s, count)
   const value = count === guaranteed ? 1 : individual / Math.max(1, sum(sold.map((q, i) => q * bench[i])))
@@ -731,6 +736,7 @@ export function quote(s, d = s.day) {
     revenue,
     profit,
     branch,
+    district,
     flow,
     offset,
     crew,
@@ -794,6 +800,7 @@ export function advance(s) {
   const q = quote(s),
     start = s.cash - sum(s.ledger.map((item) => item[1]))
   settleBranches(s, q.m)
+  closeTown(s, q, note)
   s.cash += q.flow
   s.total += q.profit
   s.yearProfit += q.profit
@@ -947,6 +954,7 @@ export function validSave(s) {
   return (
     validPortfolio(s) &&
     s.v === 1 &&
+    validCity(s) &&
     validSea(s) &&
     validWork(s) &&
     S.valid(s) &&

@@ -1,4 +1,5 @@
 import {
+  CarFront,
   Settings,
   ChevronUp,
   ChevronDown,
@@ -100,6 +101,7 @@ import {
   Palmtree as PalmTree,
 } from 'lucide'
 const icons = {
+  CarFront,
   Settings,
   ChevronUp,
   ChevronDown,

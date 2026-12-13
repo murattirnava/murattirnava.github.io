@@ -23,12 +23,13 @@ float noise(vec2 v){
  vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
 }`
-function horizon(scene, mode) {
+export function horizon(scene, mode, city = false) {
   const tex = new T.TextureLoader().load('assets/materials.webp')
   tex.colorSpace = T.SRGBColorSpace
   const sunset = mode === 1,
     night = mode === 2
   const sun = new T.Vector3(sunset ? -0.19 : 0.24, sunset ? 0.155 : 0.38, -1).normalize()
+  if (city) sun.set(1, night ? 0.23 : sunset ? 0.13 : 0.375, 0.21).normalize()
   const uniforms = {
     sun: { value: sun },
     mode: { value: mode },
@@ -141,7 +142,7 @@ function horizon(scene, mode) {
     },
   })
   sea.rotation.x = -PI / 2
-  scene.add(sea)
+  if (!city) scene.add(sea)
   const l = new T.DirectionalLight(night ? 0xb6ceff : sunset ? 0xffbf83 : 0xffefd2, night ? 1.1 : 2.25)
   l.position.set(-0.5, 0.85, -0.45)
   scene.add(
@@ -163,7 +164,7 @@ function horizon(scene, mode) {
   }
 }
 // Batch static rocks, pines, houses and fittings by primitive type.
-function batch(parent) {
+export function batch(parent) {
   const geometries = {
     block: new T.BoxGeometry(),
     rock: new T.DodecahedronGeometry(0.5),
@@ -350,11 +351,11 @@ function coast(scene, index) {
   }
   flush()
 }
-function launch(scene, r) {
+export function launch(scene, r) {
   const boat = new T.Group(),
     { part, flush } = batch(boat)
   scene.add(boat)
-  const navy = r.index === 2 ? 0x0e474e : 0x102e44,
+  const navy = r.yacht?.color || 0x102e44,
     cream = 0xfff3d6,
     teak = 0xc78648,
     leather = 0xae5630
@@ -493,6 +494,17 @@ function launch(scene, r) {
   part('oval', 0xfff0cd, 1.26, 2.08, 3.63, 0.155, 0.155, 0.034, 0, -0.81)
   part('light', 0xfcaf52, 0, 0.79, 3.64, 2.33, 0.033, 0.035)
   if (r.mods[0]) for (let side of [-1, 1]) part('block', 0x1b797c, 0.8 * side, 1.24, 2.66, 0.62, 0.18, 0.52)
+  if (r.yacht?.premium) {
+    for (const side of [-1, 1])
+      for (const z of [-0.88, 1.06]) part('pole', 0xdddccc, side * 1.17, 1.84, z, 0.054, 1.96, 0.054)
+    part('block', navy, 0, 2.83, 0.1, 2.68, 0.12, 2.51)
+    part('block', cream, 0, 2.92, 0.1, 2.72, 0.08, 2.57)
+    if (r.yacht.premium > 1000) {
+      part('pole', cream, 0, 3.16, 0.62, 0.48, 0.52, 0.48)
+      part('block', navy, 0, 3.45, 0.62, 1.12, 0.16, 0.32)
+      part('light', 0xfaca64, 0, 3.58, 0.62, 0.21, 0.12, 0.21)
+    }
+  }
   const label = document.createElement('canvas')
   label.width = 512
   label.height = 92

@@ -20,6 +20,8 @@ export function marina(s, ui) {
     I('Sailboat', 24) +
     '<small>MAREA &nbsp; / &nbsp; BODRUM</small></div><h2>Mavi Rota</h2></div>' +
     p(intro) +
+    line('Aktif yat', V.createRun(s, 0, q).yacht.name) +
+    action('city:1', 'Yat pazarına git', 'Anchor', 'secondary') +
     V.routes
       .map((route, i) => {
         const run = V.createRun(s, i, q)
@@ -35,7 +37,7 @@ export function marina(s, ui) {
             (run
               ? (run.practice
                   ? ''
-                  : line(run.guests + ' misafir · Tur bedeli', E.money(run.guests * route.pay))) +
+                  : line(run.guests + ' misafir · Tur bedeli', E.money(run.guests * run.pay))) +
                 action(
                   'launch:' + i,
                   run.practice ? 'Serbest tur' : 'Denize açıl',
@@ -110,7 +112,7 @@ function hud(r) {
   )
 }
 // A low two-tone engine layer follows actual boat speed and fades at stops.
-function engineSound(ctx) {
+export function engineSound(ctx) {
   if (!ctx) return () => {}
   const gain = ctx.createGain()
   gain.gain.value = 0

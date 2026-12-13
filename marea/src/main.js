@@ -1,3 +1,5 @@
+import { parcels, projects, lotQuote } from './district.js'
+import { drive } from './drive.js'
 import { marina, sail } from './marina.js'
 import { createRun, refit } from './voyage.js'
 import * as A from './atelier.js'
@@ -166,7 +168,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · MAVİ ROTA'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · ŞEHİR'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -217,7 +219,8 @@ function draw() {
     `<div class="clockcard glass">${btn('open:forecast', `<span class="weather">${I(q.m.rain ? 'CloudRain' : s.minute >= 1140 ? 'Moon' : 'Sun', 22)}<span>${q.m.temperature}°</span></span><span class="when"><b id="date">${calendar(s.day, { day: 'numeric', month: 'short' })} · ${calendar(s.day, { weekday: 'short' })}</b><span id="hour">${timeStr(s.minute)}</span></span>`, 'time')}<div class="time-tools">${[0, 1, 3, 8].map((v, i) => btn('speed:' + v, i > 1 ? v + '×' : I(i ? 'Play' : 'Pause', 15), speed === v ? 'selected' : '', `aria-label="${['Duraklat', 'Oynat', '3 kat hız', '8 kat hız'][i]}"`)).join('')}</div></div>`
   $('end').innerHTML = walk
     ? ''
-    : btn('open:marina', I('Sailboat', 18) + 'Mavi Rota', 'tour glass charter') +
+    : btn('city', I('CarFront', 18) + 'Bodrum', 'tour glass cityGo') +
+      btn('open:marina', I('Sailboat', 18) + 'Mavi Rota', 'tour glass charter') +
       btn('walk', I('Footprints', 18) + '3B Gezinti', 'tour glass') +
       btn('open:close', 'Günü bitir' + I('ChevronsRight', 21), 'finish')
 
@@ -442,6 +445,34 @@ function decision() {
     'quest',
   )
 }
+function developments(q) {
+  if (!s.city?.plots.some((v) => v.paid)) return ''
+  return (
+    section('Bodrum yatırımları', tl(q.district) + ' / gün') +
+    s.city.plots
+      .map((lot, i) => {
+        if (!lot.paid) return ''
+        const name = parcels[i].name
+        const info = lotQuote(s, i, q.m)
+        return box(
+          line(name, lot.plan ? projects[lot.plan - 1].name : 'Boş arsa') +
+            line('Tapu ve inşaat', tl(lot.paid + (projects[lot.plan - 1]?.cost || 0))) +
+            (info.rooms
+              ? line('Satılan oda · ' + info.sold + ' / ' + info.rooms, tl(info.rate) + ' / gece') +
+                line('Bugünkü kâr', signed(info.profit), positive(info.profit))
+              : lot.plan
+                ? line('Açılış', calendar(lot.open))
+                : '') +
+            action('city:' + (5 + i), 'Tesise git', 'CarFront', 'secondary'),
+        )
+      })
+      .join('') +
+    line('Kapanan günler · toplam faaliyet kârı', signed(s.city.net), positive(s.city.net)) +
+    p(
+      'Şehir otellerinin net sonucu günlük kâra dahildir. Arsa ve inşaat bedelleri satın aldığın gün kasadan düşer.',
+    )
+  )
+}
 function breakdown(q) {
   return box(
     line('Bireysel satış', tl(q.individual)) +
@@ -452,6 +483,7 @@ function breakdown(q) {
       line('Maaşlar', tl(-q.payroll)) +
       line('Sabit giderler', tl(-q.fixed)) +
       (q.branch ? line('Diğer oteller · net', tl(q.branch)) : '') +
+      (q.district ? line('Şehir otelleri · net', tl(q.district)) : '') +
       (q.installment ? line('Kredi faizi', tl(-3000)) : '') +
       '<hr>' +
       line('Faaliyet sonucu', signed(q.profit), positive(q.profit)) +
@@ -545,6 +577,7 @@ function content(id) {
             line('Garantili satış', q.guaranteed + ' oda') +
             line('Tahmini misafir', Math.round(q.count * 1.84) + ' kişi'),
         ) +
+        action('city', 'Otomobile bin · Bodrum', 'CarFront', 'secondary') +
         action(walk ? 'lift' : 'walk:10', 'Asansör · İmza süiti', 'Layers', 'secondary') +
         action(walk ? 'go:1' : 'walk:1', 'Lobiyi gez', 'Footprints', 'secondary') +
         action('open:team', 'Ön büroyu yönet', 'Users', 'secondary')
@@ -759,6 +792,7 @@ function content(id) {
           ? section('Kasaya işlenenler') +
             box(s.ledger.map(([d, v]) => line(d, signed(v), positive(v))).join(''))
           : '') +
+        developments(q) +
         section('Faaliyet kârı') +
         trend() +
         section('İşletme kredisi') +
@@ -1320,6 +1354,29 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'city': {
+      speed = 0
+      if (walk) stopWalk()
+      save()
+      show()
+      try {
+        seaFrame = drive(s, {
+          chime,
+          save,
+          dest: [1, 5, 6, 7].includes(i) ? i : 0,
+          ac: muted ? null : ac,
+          leave(link) {
+            seaFrame = null
+            show(link)
+          },
+        })
+      } catch (e) {
+        console.error(e)
+        show()
+        toast('Şehir için WebGL 2 desteği gerekiyor.')
+      }
+      return
+    }
     case 'launch': {
       const r = createRun(s, i, E.quote(s))
       if (!r || seaFrame) return

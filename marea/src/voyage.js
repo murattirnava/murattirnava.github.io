@@ -1,3 +1,4 @@
+import { vessel } from './district.js'
 // Horizontal coordinates in metres, +X east, -Z north. All physics use simulation time.
 export const isles = [
   [59, 46, 27, 15],
@@ -62,7 +63,7 @@ export function chart(s) {
   return s.sea || { day: 0, trips: 0, net: 0, stamps: [0, 0, 0], best: [0, 0, 0], mods: [0, 0, 0], photos: 0 }
 }
 export const upgrades = [
-  ['Tik güverte', 'Armchair', 72000, 'İki yeni koltuk. Tur kapasitesi 10 yolcuya çıkar.'],
+  ['Tik güverte', 'Armchair', 72000, 'İki yeni koltuk. Aktif yatın kapasitesi iki kişi artar.'],
   ['Çift motor', 'FastForward', 94000, 'Sürat modunda 18 yerine 23 m/sn.'],
   ['Panoramik kamera', 'Camera', 68000, 'Başarılı yunus fotoğrafı başına 8.000 ₺ ek gelir.'],
 ]
@@ -103,10 +104,13 @@ export function unlocked(s, i) {
 export function createRun(s, i, q) {
   if (!unlocked(s, i) || s.over) return
   const l = chart(s)
-  const seats = 8 + 2 * l.mods[0]
+  const yacht = vessel(s)
+  const seats = yacht.capacity + 2 * l.mods[0]
   const guests = Math.min(seats, Math.ceil(q.count * (q.m.rain ? 0.15 : 0.28)))
   return {
     index: i,
+    yacht,
+    pay: routes[i].pay + yacht.premium,
     day: s.day,
     path: routes[i].path.slice(),
     next: 0,
@@ -206,7 +210,7 @@ export function shutter(r) {
 }
 export const deadline = (r) => [30, 37, 43][r.index] + (r.choice === 'photo' ? [5, 2, 9][r.index] : 0)
 export function reward(r) {
-  const base = r.guests * routes[r.index].pay
+  const base = r.guests * r.pay
   const souvenir = r.photo ? 14500 + 8000 * r.mods[2] : 0
   const tip = r.hits === 0 ? 4500 : 0
   const damage = Math.min(base + tip + souvenir, r.hits * 3500)
