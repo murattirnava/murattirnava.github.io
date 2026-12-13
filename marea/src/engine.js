@@ -1,3 +1,4 @@
+import * as Cove from './coast.js'
 import * as N from './night.js'
 import * as G from './galas.js'
 import { earnings, closeTown, referrals, validCity } from './district.js'
@@ -697,10 +698,20 @@ export function quote(s, d = s.day) {
   const payroll = sum(s.staff.map((v, i) => v * wages[i]))
   const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
   const branch = branchIncome(s, m, d),
-    district = earnings(s, m, d)
+    district = earnings(s, m, d),
+    coast = Cove.earnings(s, m, d)
   const installment = s.term > d - s.day ? instalment : 0
   const profit =
-    revenue + extra - fee - serviceCost - payroll - fixed + branch + district - (installment ? 3000 : 0)
+    revenue +
+    extra -
+    fee -
+    serviceCost -
+    payroll -
+    fixed +
+    branch +
+    district +
+    coast -
+    (installment ? 3000 : 0)
   const flow = profit - offset - (installment ? 25000 : 0)
   const crew = staffing(s, count)
   const value = count === guaranteed ? 1 : individual / Math.max(1, sum(sold.map((q, i) => q * bench[i])))
@@ -740,6 +751,7 @@ export function quote(s, d = s.day) {
     profit,
     branch,
     district,
+    coast,
     flow,
     offset,
     crew,
@@ -805,6 +817,7 @@ export function advance(s) {
   const night = N.settle(s, q, { book, note })
   settleBranches(s, q.m)
   closeTown(s, q, note)
+  Cove.close(s, q.m, note)
   s.cash += q.flow
   s.total += q.profit
   s.yearProfit += q.profit
@@ -961,6 +974,7 @@ export function validSave(s) {
     s.v === 1 &&
     G.valid(s) &&
     N.valid(s) &&
+    Cove.valid(s) &&
     validCity(s) &&
     validSea(s) &&
     validWork(s) &&
@@ -1029,10 +1043,14 @@ export function standings(s) {
       .map(Number)
     return { name, rooms: 36 + i * 5 + sum(ids.map((id) => properties[id].rooms)), count: 1 + ids.length }
   })
+  const custom = s.bays?.filter((v, i) => Cove.opened(s, i)) || []
   scores.push({
     name: 'Marea',
-    rooms: capacity(s) + sum(s.owned.map((i) => properties[i].rooms)),
-    count: s.owned.length + 1,
+    rooms:
+      capacity(s) +
+      sum(s.owned.map((i) => properties[i].rooms)) +
+      sum(custom.map((v) => Cove.design(v.live, 0).rooms)),
+    count: s.owned.length + 1 + custom.length,
   })
   return scores.sort((a, b) => b.rooms - a.rooms)
 }

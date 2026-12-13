@@ -1,3 +1,22 @@
+# Marea 2.6 • Kıyı Mimarı
+
+[Otelini tasarla](https://murattirnava.github.io/marea/koy.html)
+
+<img src="preview/kiyi.jpg" width="209" alt="Dokuz parselli Sedef Koyu" /> <img src="preview/villa.jpg" width="209" alt="Villadan iskeleye bakış" />
+
+Ana otelden **Kıyı Mimarı**’na gir. İlk taslak Sedef Koyu’nda 14 odalı bir yazlık otel. İnşaat ve tapu toplam 1.093.000 ₺ oyun parası tutuyor. Paranı harcamadan tasarla, gez ve kartpostal çek.
+
+- **Sıfırdan başlamak için** Planlar → Boş arsa’yı seç. Bir numaraya, ardından yapıya dokun. Lobi ve en az bir konaklama yapısı gerekir. Villa iki, otel bloğu altı oda sağlar. Taşı ile iki parselin içeriğini değiştir. İskele kıyıdaki yapının önüne eklenir. Taslak otomatik kaydolur. Geri al ve yinele geçmişi editörden çıkana kadar saklanır.
+- **Arsa seçmek için** sol üstteki koy adına dokun. Üç arsayı da satın alabilirsin. Sedef Koyu’nda iskele, Çam Burnu’nda spa ile bahçe, Ay Adası’nda en az iki villa ekstra talep yaratır. Arsa tek başına da alınabilir.
+- **Manzara ve komşuluklar** işletmenin gelirini değiştirir. 01, 02 ve 03 denize sıfırdır. Restoran havuzun yanında daha çok talep yaratır. Otel bloğunun yanında gürültü yapar. Villaları ve spayı bahçeye yaklaştır. İşletme sekmesinden tarife değiştir. Projeyi incele ekranında yedi günlük tahmini kontrol et.
+- **Açılış** büyüklüğe göre bir ila üç oyun günü sürer. Açık tesisin geliri grup kasasına, odaları sıralamaya eklenir. Sonraki taslakları onaylayana kadar eski tesis çalışır. Yenileme bir oyun günü sürer. Planlar menüsünden inşa edilen plana geri dönebilirsin.
+- **Denetim** için açık bir tesiste Tura başla’ya dokun. Lobiyi, bir konaklama birimini ve iskeleyi veya sahili sırayla denetle. Hedef düğmesi yürütür, Rota doğrudan götürür. Her tesis günde bir kez 12.500 ₺ prim ve 0,025 puan verir. Üst katlar dış cephe olarak görünür. Yürüyüş alanları zemin katlar, açık alanlar ve iskeledir.
+- **Fotoğraf** için İskele → 01 seç, ardından Yapılar’da 01 numaralı villaya dokun. Gez’e bas, güneş simgesiyle gün batımına geç, kamera ile kartpostalını çek. Yerleşim ekranında kamera havadan çekim yapar. Kareyi ayarlamak için sürükle.
+
+<img src="preview/havadan.jpg" width="245" alt="Havadan Sedef Koyu" /> <img src="preview/iskele.jpg" width="245" alt="Oyun içi gün batımı kartpostalı" />
+
+WebGL 2 devre dışıysa iki boyutlu planda tasarım ve işletme çalışır. Gezinti, fotoğraf ve denetim WebGL 2 kullanır. Önceki kayıtlar aynı tarayıcıda korunur. Kayıt yedeğini Ayarlar’dan alabilirsin.
+
 # Marea 2.4 • Gece Vardiyası
 
 [Resepsiyona geç](https://murattirnava.github.io/marea/gece.html)

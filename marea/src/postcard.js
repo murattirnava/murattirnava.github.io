@@ -24,7 +24,7 @@ export function snapshot(canvas, r, offset) {
   g.fillText('M A R E A    /    B O D R U M', 44, 598)
   g.fillStyle = '#fff9ea'
   g.font = 'italic 46px Georgia,serif'
-  g.fillText(routes[r.index].name, 42, 658)
+  g.fillText(r.name ?? routes[r.index].name, 42, 658)
   g.textAlign = 'right'
   g.font = 'bold 17px system-ui'
   g.fillText('GÜN  ' + r.day, 676, 656)
@@ -35,15 +35,15 @@ export function storePostcard(r, url) {
     localStorage.setItem(key(r.index), url)
   } catch {}
 }
-export function card(i, url) {
+export function card(i, url, name) {
   if (!url || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url)) return ''
   return (
     '<a class="seaCard" download="Marea-' +
-    (i + 1) +
+    (typeof i === 'number' ? i + 1 : i) +
     '.jpg" href="' +
     url +
     '"><img alt="' +
-    routes[i].name +
+    (name ?? routes[i].name) +
     ' kartpostalı" src="' +
     url +
     '"><span>Kartpostalı indir</span></a>'

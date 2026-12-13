@@ -1,0 +1,708 @@
+import { snapshot, card } from './postcard.js'
+import * as C from './coast.js'
+import * as E from './engine.js'
+import { icon as I } from './icons.js'
+import { coastView } from './cove-view.js'
+import { landing } from './cove-model.js'
+const tl = E.money
+const money = (n) => (n > 0 ? '+' : '') + tl(n)
+const button = (key, t, cls = '', disabled = false, label = '') =>
+  '<button data-cove="' +
+  key +
+  '" class="' +
+  cls +
+  '" ' +
+  (disabled ? 'disabled' : '') +
+  (label ? ' aria-label="' + label + '" title="' + label + '"' : '') +
+  '>' +
+  t +
+  '</button>'
+const tool = (a, icon, title, extra = '') => button(a, I(icon, 19), 'cvIcon ' + extra, false, title)
+const call = (k, t, disable = false) => button(k, t, 'cvCall primary', disable)
+const line = (t, v) => '<div class="cvLine"><span>' + t + '</span><b>' + v + '</b></div>'
+const gold = (t) => '<small class="cvCap">' + t + '</small>'
+const cellNo = (i) => String(i + 1).padStart(2, '0')
+const title = (p, i) =>
+  i === 9 ? (p.pier < 0 ? 'Sahil' : 'İskele') : C.pieces[p.cells[i]][0] + ' ' + cellNo(i)
+const byId = (x) => document.getElementById(x)
+export function builder(s, initial, opts) {
+  const root = document.createElement('div'),
+    ctrl = new AbortController(),
+    listen = (o, k, f, opt = {}) => o.addEventListener(k, f, { signal: ctrl.signal, ...opt })
+  root.id = 'builder'
+  root.innerHTML =
+    '<div id="cvHead"></div><section id="cvStage"><canvas id="cvWorld"></canvas><div id="cvPins"></div><div id="cvTools"></div><div id="cvStatus"></div><div id="cvMessage" hidden></div></section><div id="cvDeck"></div><div id="cvModal" hidden></div>'
+  document.body.append(root)
+  byId('app').inert = true
+  const canvas = byId('cvWorld'),
+    stage = byId('cvStage'),
+    pins = byId('cvPins'),
+    modal = byId('cvModal'),
+    deck = byId('cvDeck'),
+    status = byId('cvStatus')
+  const undo = [[], [], []],
+    redo = [[], [], []]
+  let lot = C.lots[initial] ? initial : 0,
+    slot = 7,
+    tab = 0,
+    move = -1,
+    walk = false,
+    film = false,
+    sim,
+    toastTime = 0,
+    lastStep = '',
+    sheet = '',
+    pressed = {},
+    touch = null
+  const site = () => C.get(s, lot)
+  const draft = () => site().draft
+  const active = () => C.opened(s, lot) && C.same(site().live, draft())
+  const count = () => C.progress(s, lot)
+  const target = () => C.stops(draft())[count()]
+  const axes = { x: 0, z: 0 }
+  function message(t) {
+    byId('cvMessage').textContent = t
+    byId('cvMessage').hidden = false
+    toastTime = 3.5
+  }
+  function fallback() {
+    sim?.dispose()
+    sim = null
+    root.classList.add('cvFlat')
+    walk = false
+  }
+  try {
+    sim = coastView(canvas, draft(), lot, opts.reduce)
+  } catch (e) {
+    fallback()
+  }
+  function rebuild() {
+    if (sim)
+      try {
+        sim.set(draft(), lot)
+      } catch (e) {
+        fallback()
+      }
+  }
+  function change(p, push = true) {
+    if (C.same(draft(), p)) return draw()
+    const before = C.copy(draft())
+    if (!C.edit(s, lot, p)) return
+    if (push) {
+      undo[lot].push(before)
+      if (undo[lot].length > 36) undo[lot].shift()
+      redo[lot] = []
+    }
+    opts.save()
+    opts.chime()
+    rebuild()
+    draw()
+  }
+  const picker = (key, arr, selected, cls = '') =>
+    '<div class="cvPick ' +
+    cls +
+    '">' +
+    arr.map((v, j) => button(key + ':' + j, v, selected === j ? 'on' : '')).join('') +
+    '</div>'
+  function planTools(p) {
+    const v = p.cells[slot]
+    const selected =
+      gold(cellNo(slot) + ' · ' + C.pieces[v][0]) +
+      '<div>' +
+      button('move', I('RefreshCw', 14) + (move >= 0 ? 'Vazgeç' : 'Taşı'), move >= 0 ? 'on' : '', !v) +
+      button('undo', I('RotateCcw', 16), '', !undo[lot].length, 'Geri al') +
+      button('redo', I('RotateCcw', 16), 'cvReverse', !redo[lot].length, 'Yinele') +
+      button('plans', I('LayoutGrid', 16) + ' Planlar') +
+      '</div>'
+    const items = C.pieces
+      .map(([name, ic, c], i) =>
+        button(
+          'part:' + i,
+          I(i ? ic : 'X', 18) +
+            '<span>' +
+            name +
+            '<small>' +
+            (c ? c / 1000 + ' bin ₺' : 'Kaldır') +
+            '</small></span>',
+          v === i ? 'on' : '',
+        ),
+      )
+      .join('')
+    if (tab === 0)
+      return '<div class="cvEdit">' + selected + '</div><div class="cvPieces">' + items + '</div>'
+    if (tab === 1)
+      return (
+        '<div class="cvLooks">' +
+        ['Mimari', 'Döşeme', 'Mobilya']
+          .map((v, i) => {
+            const k = ['style', 'fabric', 'decor'][i]
+            return (
+              '<div><span>' +
+              v +
+              '</span>' +
+              picker(k, [C.styles, C.fabrics, C.furniture][i], p[k]) +
+              '</div>'
+            )
+          })
+          .join('') +
+        '</div>'
+      )
+    if (tab === 2)
+      return (
+        '<div class="cvDock">' +
+        gold('İskele · 72.000 ₺') +
+        '<p>Bir kıyı parseli seç. İskele açık denize uzanır. Kara üzerindeki yapıyı korursun.</p>' +
+        picker('pier', ['01', '02', '03', 'Yok'], p.pier < 0 ? 3 : p.pier) +
+        '</div>'
+      )
+    const b = site()
+    const q = C.operate(s, lot, p, b.rate, E.market(s))
+    return (
+      '<div class="cvDock">' +
+      gold(
+        (active() ? 'Bugün' : 'Taslak') + ' · ' + q.sold + '/' + q.rooms + ' oda · ' + tl(q.adr) + '/gece',
+      ) +
+      '<p>' +
+      (b.live ? 'Tarife açık tesise de uygulanır.' : 'Açılış tarifeni seç.') +
+      ' ' +
+      (b.nights ? b.nights + ' gece · ' + money(b.net) : '') +
+      '</p>' +
+      picker('rate', ['−%19', 'Standart', '+%19'], b.rate + 1) +
+      button('finance', 'Hesap dökümü ' + I('ChevronRight', 15), 'cvLink') +
+      '</div>'
+    )
+  }
+  function locate() {
+    if (sim && !walk && !film)
+      Array.from(pins.children).forEach((el, i) => {
+        const pt = sim.point(i)
+        el.style.transform = 'translate(' + Math.round(pt.x - 15) + 'px,' + Math.round(pt.y - 15) + 'px)'
+      })
+  }
+  function draw() {
+    const p = draft(),
+      b = site(),
+      q = C.operate(s, lot, p, b.rate, E.market(s)),
+      cost = C.price(s, lot)
+    sim?.occupancy(active() ? 1 + Math.min(10, Math.ceil(q.sold * 0.65)) : 0)
+    root.classList.toggle('cvWalk', walk)
+    root.classList.toggle('cvFilm', film)
+    const tour = button('walk', I('Footprints', 18) + ' Gez', 'cvGo', !sim)
+    byId('cvHead').innerHTML =
+      tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', walk ? 'Tasarıma dön' : 'Otele dön') +
+      (walk
+        ? '<div>' +
+          gold(active() ? 'TESİS TURU' : 'ÖN İZLEME') +
+          '<strong>' +
+          C.lots[lot].name +
+          '</strong></div>'
+        : button(
+            'lots',
+            '<span>' +
+              gold('KIYI MİMARI') +
+              '<strong>' +
+              C.lots[lot].name +
+              '</strong></span>' +
+              I('ChevronDown', 16),
+            'cvTitle',
+          )) +
+      (walk
+        ? button('jump', I('Map', 17) + ' Rota', 'cvGo')
+        : tool('help', 'CircleHelp', 'Nasıl oynanır?') + tour)
+    byId('cvTools').innerHTML = sim
+      ? film
+        ? tool('film', 'ArrowLeft', 'Geri') +
+          tool('light', ['Sun', 'Sunset', 'Moon'][sim.mode], 'Işığı değiştir') +
+          button('shutter', I('Camera', 17) + ' Çek', 'cvGo')
+        : tool('light', ['Sun', 'Sunset', 'Moon'][sim.mode], 'Işığı değiştir') +
+          tool('film', 'Camera', 'Kartpostal çek') +
+          (walk
+            ? ''
+            : tool('zoom', 'Plus', 'Yaklaş') +
+              tool('out', 'Minus', 'Uzaklaş') +
+              tool('reset', 'Focus', 'Ortala'))
+      : ''
+    pins.innerHTML = walk
+      ? ''
+      : p.cells
+          .map((v, j) =>
+            button(
+              'slot:' + j,
+              sim
+                ? v
+                  ? cellNo(j)
+                  : I('Plus', 15)
+                : I(C.pieces[v][1], 16) + ' ' + cellNo(j) + ' ' + C.pieces[v][0],
+              (slot === j ? 'on ' : '') + (!v ? 'vacant' : ''),
+              false,
+              cellNo(j) + ' · ' + C.pieces[v][0],
+            ),
+          )
+          .join('')
+    locate()
+    if (walk) {
+      status.innerHTML =
+        '<div id="cvPad" aria-label="Yürümek için sürükle"><i></i></div><div id="cvAim"></div><div id="cvGuide"></div>'
+      lastStep = ''
+      deck.innerHTML = ''
+    } else {
+      status.innerHTML =
+        '<div id="cvRead">' +
+        (move >= 0
+          ? 'Hedefe dokun · Yapılar yer değiştirir'
+          : !sim
+            ? '2B plan · 3B tur için WebGL 2 gerekli'
+            : q.rooms +
+              ' oda &nbsp; · &nbsp; ' +
+              (C.playable(p) ? money(q.net) + ' / gün' : 'Lobi ve konaklama ekle')) +
+        '</div>'
+      deck.innerHTML =
+        picker('tab', ['Yapılar', 'Tasarım', 'İskele', 'İşletme'], tab, 'cvTabs') +
+        '<div class="cvDesign">' +
+        planTools(p) +
+        '</div>' +
+        '<div class="cvFoot"><span>' +
+        gold(C.same(b.live, p) ? 'YATIRIM' : 'PROJE BEDELİ') +
+        '<b>' +
+        tl(C.same(b.live, p) ? b.spent : cost.total) +
+        '</b></span>' +
+        (C.same(b.live, p)
+          ? active()
+            ? call('enter', count() < 3 ? 'Tura başla' : 'Tesise gir', !sim)
+            : call('close', 'Günü bitir')
+          : call('review', 'Projeyi incele ' + I('ArrowRight', 17))) +
+        '</div>'
+    }
+  }
+  function summary(p, b, finance) {
+    const quote = C.price(s, lot),
+      d = C.operate(s, lot, p, b.rate, E.market(s)),
+      now = C.same(b.live, p)
+    const ok = C.playable(p)
+    const bad = !p.cells.includes(1)
+      ? 'Bir lobi yerleştir.'
+      : !d.rooms
+        ? 'En az bir otel bloğu veya villa yerleştir.'
+        : b.opens > s.day
+          ? 'Yapım sürüyor. Açılış ' + E.calendar(b.opens) + '.'
+          : s.cash < quote.total
+            ? 'Kasada ' + tl(quote.total - s.cash) + ' eksik.'
+            : ''
+    const notes = [
+      d.front
+        ? d.front + ' odanın deniz manzarası fiyatı yükseltiyor.'
+        : 'Kıyıdaki ilk üç parsele oda koyarak fiyatı artır.',
+      d.combo
+        ? 'Bahçe ve havuz komşulukları talebe ' + E.number(Math.min(4, d.combo) * 3.2, 1) + ' puan ekliyor.'
+        : 'Restoranı havuza, spa veya villayı bahçeye komşu yap.',
+      d.noise ? 'Restoran yanındaki otel blokları gürültüden ' + d.noise * 4 + ' puan talep kaybediyor.' : '',
+      d.stretch ? 'Tesis kalabalık. Havuz, restoran, spa veya iskele ekle.' : '',
+      d.bonus ? 'Arsa avantajı etkin.' : C.lots[lot].special,
+    ]
+    return (
+      (finance
+        ? line('Toplam yatırım', tl(b.spent)) +
+          line('İşletilen gece', b.nights) +
+          line('Faaliyet sonucu', money(b.net)) +
+          line('Tamamlanan denetim', b.checks) +
+          (b.live && !now ? button('restore', 'İnşa edilen plana dön', 'cvWide') : '')
+        : '') +
+      (!now && !finance
+        ? line('Arsa', b.paid ? 'Tapu sende' : tl(quote.land)) +
+          line(b.live ? 'Yenileme' : 'Yapılar ve tasarım', tl(quote.work)) +
+          line('Ödenecek', tl(quote.total)) +
+          line('İşlem sonrası kasa', tl(s.cash - quote.total)) +
+          (bad
+            ? '<p class="cvWarn">' + bad + '</p>'
+            : '<p>' +
+              E.calendar(s.day + quote.wait) +
+              ' tarihinde açılır. ' +
+              (b.live ? 'Yenileme boyunca otel kapalı kalır.' : '') +
+              '</p>') +
+          call(
+            'build',
+            b.live ? 'Yenilemeyi başlat' : b.paid ? 'İnşaatı başlat' : 'Arsayı al ve inşa et',
+            !!bad,
+          )
+        : '') +
+      (ok
+        ? '<h3>' +
+          (now && active() ? 'Bugünkü işletme' : 'Bugünkü pazarda taslak') +
+          '</h3>' +
+          line('Doluluk', d.sold + ' / ' + d.rooms) +
+          line('Oda fiyatı', tl(d.adr)) +
+          line('Gelir', tl(d.income)) +
+          line('Gider', tl(d.expenses)) +
+          line('Net sonuç', money(d.net)) +
+          '<p>' +
+          notes.filter(Boolean).join(' ') +
+          '</p><h3>7 günlük tahmin</h3>' +
+          Array.from({ length: 7 }, (_, k) => {
+            const day = s.day + k,
+              op = C.operate(s, lot, p, b.rate, E.market(s, day))
+            return line(
+              E.calendar(day),
+              day < (now ? b.opens : s.day + quote.wait) ? 'Kapalı' : op.sold + ' oda · ' + money(op.net),
+            )
+          }).join('')
+        : '') +
+      button('cancel', 'Tasarıma dön', 'cvWide')
+    )
+  }
+  function dialog(k) {
+    sheet = k
+    for (const el of [byId('cvHead'), stage, deck]) el.inert = !!k
+    modal.hidden = !k
+    if (!k) {
+      modal.innerHTML = ''
+      return
+    }
+    const p = draft(),
+      b = site()
+    let titleText,
+      body = ''
+    if (k === 'help') {
+      titleText = 'Kıyı Mimarı'
+      body =
+        '<p>Numaraya dokun, ardından yapı seç. Lobi tektir. Yeni bir yere koyarsan eski yapıyla yer değiştirir. Taşı düğmesiyle diğer yapıları da değiştirebilirsin.</p>' +
+        '<p>Otel bloğu 6, villa 2 oda sağlar. Denize en yakın parseller 01, 02 ve 03. Bahçeye komşu villa veya spa, havuza komşu restoran daha fazla misafir çeker.</p>' +
+        '<p>Kamera ile havadan veya yürürken kartpostal çek. Görüntüyü sürükleyerek çevir, iki parmakla yakınlaş. Gez ile seçtiğin planın içinde dolaş. Yön düğmesini sürükle veya zemine dokun. Rota menüsünden bir yapıya geçebilirsin.</p>' +
+        '<p>Taslaklar otomatik kaydolur. Tapu ve inşaat için onay verdiğinde oyun kasandan ödeme alınır. Günleri otel ekranından ilerlet. Açılıştan sonra üç noktayı denetleyerek günlük 12.500 ₺ prim al.</p>' +
+        '<p>Yenilemede taşınan her yapı 7.500 ₺, yıkılan her yapı 4.000 ₺. Eski yatırım iade edilmez. İşlem öncesi toplamı kontrol et.</p>'
+    }
+    if (k === 'lots') {
+      titleText = 'Kıyı arsaları'
+      body =
+        line('Kasa', tl(s.cash)) +
+        C.lots
+          .map((x, i) => {
+            const v = C.get(s, i)
+            return button(
+              'lot:' + i,
+              gold(v.paid ? 'TAPU SENDE' : tl(x.land)) +
+                '<strong>' +
+                x.name +
+                '</strong><span>' +
+                x.special +
+                '</span><span>' +
+                (v.live
+                  ? C.opened(s, i)
+                    ? 'Açık · ' + money(C.operate(s, i, v.live, v.rate, E.market(s)).net) + ' / gün'
+                    : 'Açılış ' + E.calendar(v.opens)
+                  : 'Tasarla') +
+                '</span>',
+              'cvLand ' + (lot === i ? 'on' : ''),
+            )
+          })
+          .join('') +
+        (!b.paid ? button('deed', 'Yalnızca bu arsayı satın al', 'cvWide') : '')
+    }
+    if (k === 'deed') {
+      titleText = 'Tapu onayı'
+      body =
+        line(C.lots[lot].name, tl(C.lots[lot].land)) +
+        line('Kalan kasa', tl(s.cash - C.lots[lot].land)) +
+        '<p>Yalnızca arsa bedelini ödersin. Taslağı daha sonra inşa edebilirsin.</p>' +
+        call('buy', 'Tapuyu al', s.cash < C.lots[lot].land)
+    }
+    if (k === 'plans') {
+      titleText = 'Başlangıç planları'
+      body =
+        '<p>Seçim taslağı değiştirir. Geri al düğmesi önceki taslağı getirir.</p>' +
+        C.templates
+          .map((v, j) =>
+            button('preset:' + j, v + ' · ' + C.design(C.preset(j), lot).rooms + ' oda', 'cvWide'),
+          )
+          .join('') +
+        (b.live ? button('restore', 'İnşa edilen plana dön', 'cvWide') : '')
+    }
+    if (k === 'review' || k === 'finance') {
+      titleText = k === 'review' ? 'Proje onayı' : 'İşletme defteri'
+      body = summary(p, b, k === 'finance')
+    }
+    if (k === 'built') {
+      titleText = 'İnşaat başladı'
+      body =
+        line(C.lots[lot].name, C.design(p, lot).rooms + ' oda') +
+        line('Açılış', E.calendar(b.opens)) +
+        line('Kasa', tl(s.cash)) +
+        '<p>Açılış sabahına kadar gelir işlemez. İnşaat sürerken bitmiş tasarımını gezebilirsin.</p>' +
+        call('walk', '3B ön izleme', !sim) +
+        button('close', 'Gün kapanışına git', 'cvWide')
+    }
+    if (k === 'photo') {
+      titleText = 'Kıyıdan bir anı'
+      try {
+        sim.capture()
+        const name = C.lots[lot].name
+        const photo = snapshot(canvas, { name, day: s.day }, 0)
+        body =
+          '<div class="cvPhoto">' +
+          card('koy-' + (lot + 1) + '-gun-' + s.day, photo, name) +
+          '</div><p>Görsele dokunarak indirebilir veya basılı tutarak kaydedebilirsin.</p>'
+      } catch {
+        body = '<p>Kartpostal kaydedilemedi. Görüntüyü telefonunun ekran görüntüsü ile saklayabilirsin.</p>'
+      }
+      body += button('cancel', 'Kameraya dön', 'cvWide')
+    }
+    if (k === 'jump') {
+      titleText = 'Tesis rotası'
+      body =
+        '<p>Doğrudan bir noktaya geç veya ekranı sürükleyerek etrafa bak. Yürümek için zemine dokun.</p>' +
+        [...p.cells, 8]
+          .map((v, j) =>
+            v
+              ? button('jumpTo:' + j, I(j === 9 ? 'Anchor' : C.pieces[v][1], 18) + title(p, j), 'cvWide')
+              : '',
+          )
+          .join('')
+    }
+    modal.innerHTML =
+      '<article><div class="cvSheet">' +
+      gold(C.lots[lot].name) +
+      tool('cancel', 'X', 'Kapat') +
+      '</div><h2>' +
+      titleText +
+      '</h2>' +
+      body +
+      '</article>'
+    modal.firstChild.scrollTop = 0
+  }
+  function quit(next = '') {
+    ctrl.abort()
+    sim?.dispose()
+    root.remove()
+    byId('app').inert = false
+    opts.leave(next)
+  }
+  function tour(i) {
+    walk = i >= 0
+    film = false
+    move = -1
+    sim.view(i)
+    draw()
+    if (walk) message('Sürükle ve bak · Zemine dokun ve yürü')
+  }
+  function act(key) {
+    const [a, v] = key.split(':'),
+      i = Number(v),
+      p = C.copy(draft()),
+      b = site()
+    if (['finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)) return dialog(a)
+    if (a === 'cancel') return dialog('')
+    if (sheet) dialog('')
+    if (a === 'exit' || a === 'close') return quit(a === 'close' ? 'close' : '')
+    if (a === 'tab') {
+      move = -1
+      tab = i
+    }
+    if (a === 'slot') {
+      slot = i
+      if (move !== -1) {
+        const j = move
+        move = -1
+        ;[p.cells[i], p.cells[j]] = [p.cells[j], p.cells[i]]
+        return change(p)
+      }
+      tab = 0
+    }
+    if (a === 'move') move = move < 0 ? slot : -1
+    if (a === 'part') {
+      move = -1
+      C.place(p, slot, i)
+      return change(p)
+    }
+    if (a === 'pier') {
+      p.pier = i === 3 ? -1 : i
+      return change(p)
+    }
+    if (['style', 'fabric', 'decor'].includes(a)) {
+      p[a] = i
+      return change(p)
+    }
+    if (a === 'restore' || a === 'preset') {
+      move = -1
+      tab = 0
+      return change(a === 'restore' ? C.copy(b.live) : C.preset(i))
+    }
+    if (a === 'undo' || a === 'redo') {
+      const [from, to] = a === 'undo' ? [undo, redo] : [redo, undo]
+      move = -1
+      if (from[lot].length) {
+        to[lot].push(p)
+        return change(from[lot].pop(), false)
+      }
+    }
+    if (a === 'lot') {
+      lot = i
+      slot = 7
+      move = -1
+      tab = 0
+      sim?.reset()
+      rebuild()
+    }
+    if (a === 'rate') {
+      C.edit(s, lot, p)
+      site().rate = i - 1
+      opts.save()
+    }
+    if (a === 'buy' || a === 'build') {
+      if (C.build(s, lot, a === 'buy', E)) {
+        opts.save()
+        opts.chime(true)
+        draw()
+        if (a === 'build') return dialog('built')
+        message('Tapu sende')
+      } else message('İşlem yapılamadı. Kasa ve proje durumunu kontrol et.')
+      return
+    }
+    if (a === 'enter') return tour(target() ?? p.cells.indexOf(1))
+    if (a === 'walk')
+      return tour(tab === 2 ? 9 : p.cells[slot] ? slot : p.cells.includes(3) ? p.cells.indexOf(3) : 9)
+    if (a === 'back') return tour(-1)
+    if (a === 'jumpTo') return tour(i)
+    if (a === 'guide') {
+      if (!sim.go(target())) message('Rota menüsünden hedefe geçebilirsin.')
+      return
+    }
+    if (a === 'inspect') {
+      if (active() && distance() < 1.09 && C.inspect(s, lot, target(), E)) {
+        opts.chime(true)
+        opts.save()
+        message(count() === 3 ? 'Tur tamam · +12.500 ₺ ve +0,025 puan' : 'Kontrol tamam')
+      }
+      return
+    }
+    if (a === 'light') sim.light((sim.mode + 1) % 3)
+    if (a === 'zoom' || a === 'out') sim.scale(a === 'zoom' ? 1.22 : 1 / 1.22)
+    if (a === 'reset') sim.reset()
+    if (a === 'shutter') return dialog('photo')
+    if (a === 'film') {
+      film = !film
+      sim.camera(film)
+      byId('cvMessage').hidden = true
+    }
+    draw()
+  }
+  function distance() {
+    if (count() >= 3) return Infinity
+    const p = landing(target(), draft())
+    return Math.hypot(sim.pos.x - p.x, sim.pos.z - p.z)
+  }
+  function route() {
+    const arrived = active() && distance() < 1.09,
+      done = count() === 3
+    const key = active() && !done ? count() + ' ' + arrived + ' ' + sim.walking : 'idle'
+    if (lastStep === key) return
+    lastStep = key
+    byId('cvGuide').innerHTML =
+      active() && !done
+        ? button(
+            arrived ? 'inspect' : 'guide',
+            I(arrived ? 'Check' : 'Navigation', 15) +
+              (count() + 1) +
+              '/3 · ' +
+              title(draft(), target()) +
+              (arrived ? ' · Denetle' : sim.walking ? ' · Yürüyor' : ' · Yürü'),
+            'cvGo',
+          )
+        : gold(active() ? 'Bugünkü tur tamam' : 'ÜCRETSİZ ÖN İZLEME')
+  }
+  listen(root, 'click', (e) => {
+    e.stopPropagation()
+    const v = e.target.closest('[data-cove]')
+    if (v && !v.disabled) act(v.dataset.cove)
+    else if (e.target === modal) dialog('')
+  })
+  const pointers = new Map()
+  const gap = () => {
+    const [a, b] = pointers.values()
+    return Math.hypot(a.x - b.x, a.y - b.y)
+  }
+  function pad(e) {
+    const el = byId('cvPad')
+    if (!el) return
+    const r = el.getBoundingClientRect(),
+      x = e.clientX - r.left - r.width / 2,
+      z = e.clientY - r.top - r.height / 2,
+      l = Math.max(31, Math.hypot(x, z))
+    axes.x = x / l
+    axes.z = z / l
+    el.firstChild.style.transform = 'translate(' + axes.x * 31 + 'px,' + axes.z * 31 + 'px)'
+  }
+  listen(stage, 'pointerdown', (e) => {
+    if (!sim || e.target.closest('button')) return
+    if (e.target.closest('#cvPad')) {
+      touch = e.pointerId
+      pad(e)
+      stage.setPointerCapture(touch)
+      return
+    }
+    stage.setPointerCapture(e.pointerId)
+    const pt = { x: e.clientX, y: e.clientY, drag: 0 }
+    pointers.set(e.pointerId, pt)
+    if (pointers.size > 1) for (const v of pointers.values()) v.drag = 99
+  })
+  listen(stage, 'pointermove', (e) => {
+    if (touch === e.pointerId) return pad(e)
+    const v = pointers.get(e.pointerId)
+    if (!v) return
+    const dx = e.clientX - v.x,
+      dy = e.clientY - v.y,
+      g = pointers.size === 2 ? gap() : 0
+    v.x = e.clientX
+    v.y = e.clientY
+    v.drag += Math.hypot(dx, dy)
+    if (g > 1 && !walk) sim.scale(gap() / g)
+    else if (pointers.size === 1 && v.drag > 4) sim.steer(dx, dy)
+  })
+  function release(e) {
+    if (e.pointerId === touch) {
+      touch = null
+      axes.x = axes.z = 0
+      const el = byId('cvPad')
+      if (el) el.firstChild.style.transform = ''
+    }
+    const v = pointers.get(e.pointerId)
+    pointers.delete(e.pointerId)
+    if (e.type === 'pointerup' && v && v.drag <= 4 && !film) {
+      const r = canvas.getBoundingClientRect(),
+        slot = sim.tap(v.x - r.left, v.y - r.top)
+      if (!walk && slot >= 0) act('slot:' + slot)
+    }
+  }
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(stage, k, release)
+  listen(canvas, 'wheel', (e) => {
+    if (sim && !walk) sim.scale(Math.exp(-e.deltaY * 0.001))
+  })
+  listen(window, 'keydown', (e) => {
+    if (e.repeat) return
+    if (e.key === 'Escape') act(sheet ? 'cancel' : film ? 'film' : walk ? 'back' : 'exit')
+    else pressed[e.code] = true
+  })
+  listen(window, 'keyup', (e) => delete pressed[e.code])
+  listen(window, 'blur', () => {
+    pressed = {}
+    axes.x = axes.z = 0
+  })
+  draw()
+  return (dt) => {
+    if (toastTime > 0 && (toastTime -= dt) <= 0) byId('cvMessage').hidden = true
+    if (!sim || sheet) return
+    const keys = (a, b) => Number(!!pressed[a] || !!pressed[b])
+    try {
+      sim.frame(dt, {
+        x: axes.x + keys('KeyD', 'ArrowRight') - keys('KeyA', 'ArrowLeft'),
+        z: axes.z + keys('KeyS', 'ArrowDown') - keys('KeyW', 'ArrowUp'),
+      })
+    } catch (e) {
+      console.error(e)
+      fallback()
+      film = false
+      draw()
+      return
+    }
+    if (walk) route()
+    else locate()
+  }
+}

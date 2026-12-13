@@ -106,7 +106,7 @@ function makeKey(scene) {
   return group
 }
 // Articulated figures share one instance buffer, including shoes and shadows.
-function guests(scene) {
+export function guests(scene, itinerary) {
   const mesh = new T.InstancedMesh(new T.SphereGeometry(1, 13, 10), new T.MeshLambertMaterial(), 640)
   mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -138,37 +138,44 @@ function guests(scene) {
       const u = phase % (period / 2),
         sign = phase < period / 2 ? 1 : -1
       const pos = sign * (Math.min(length, u) - length / 2)
-      const x = vip
-        ? target.x - 1.82 * Math.sin(target.yaw)
-        : desk
-          ? 1.5
-          : lane === 0
-            ? -0.48
-            : lane === 1
-              ? pos
-              : lane === 2
-                ? 14.16
-                : pos
-      const z = vip
-        ? target.z - 1.82 * Math.cos(target.yaw)
-        : desk
-          ? -12.48
-          : lane === 0
-            ? -3.8 + pos
-            : lane === 1
-              ? 1.78
-              : lane === 2
-                ? 8.71 + pos
-                : 17.46
+      const custom = itinerary?.(i, t)
+      const x = custom
+        ? custom.x
+        : vip
+          ? target.x - 1.82 * Math.sin(target.yaw)
+          : desk
+            ? 1.5
+            : lane === 0
+              ? -0.48
+              : lane === 1
+                ? pos
+                : lane === 2
+                  ? 14.16
+                  : pos
+      const z = custom
+        ? custom.z
+        : vip
+          ? target.z - 1.82 * Math.cos(target.yaw)
+          : desk
+            ? -12.48
+            : lane === 0
+              ? -3.8 + pos
+              : lane === 1
+                ? 1.78
+                : lane === 2
+                  ? 8.71 + pos
+                  : 17.46
       if (Math.hypot(x - cam.position.x, z - cam.position.z) < 1.17) continue
-      const yaw = vip
-        ? Math.atan2(cam.position.x - x, cam.position.z - z)
-        : desk
-          ? 0
-          : (lane % 2 === 0 ? 0 : Math.PI / 2) +
-            (sign === 1 ? 0 : Math.PI) +
-            Math.PI * clamp((u - length) / 1.6, 0, 1)
-      const moving = u < length && !desk && !vip,
+      const yaw = custom
+        ? custom.yaw
+        : vip
+          ? Math.atan2(cam.position.x - x, cam.position.z - z)
+          : desk
+            ? 0
+            : (lane % 2 === 0 ? 0 : Math.PI / 2) +
+              (sign === 1 ? 0 : Math.PI) +
+              Math.PI * clamp((u - length) / 1.6, 0, 1)
+      const moving = custom ? custom.moving : u < length && !desk && !vip,
         phaseLeg = Math.sin(t * 5.3 + i) * 0.51 * (moving ? 1 : 0)
       const identity = vip ? visitor.id : i
       const skin = [0xe6b18a, 0xb57650, 0xecc3a2, 0x975e3c][identity % 4],
@@ -179,7 +186,11 @@ function guests(scene) {
             : colors[i % 8],
         pants = identity % 2 ? 0xe7d9bf : 0x344854
       basis.makeRotationY(yaw)
-      basis.setPosition(x, (target?.upper ? 3.7 : 0) + 0.012 + Math.abs(phaseLeg) * 0.044, z)
+      basis.setPosition(
+        x,
+        (custom?.height ?? (target?.upper ? 3.7 : 0)) + 0.012 + Math.abs(phaseLeg) * 0.044,
+        z,
+      )
       part(shirt, 0, 1.112, 0, 0.203, 0.309, 0.139)
       part(shirt, 0, 1.295, 0, 0.238, 0.115, 0.118)
       part(shirt, 0, 0.951, 0, 0.192, 0.142, 0.136)

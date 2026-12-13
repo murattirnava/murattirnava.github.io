@@ -4663,3 +4663,594 @@ nav button[data-act='open:season'] {
     font-size: 20px;
   }
 }
+/* Kıyı Mimarı */
+.gChip.cvHome {
+  background: linear-gradient(110deg, #084b4d, #13383bf5);
+  border-color: #88f0c778;
+  color: #bcffe8;
+}
+#builder {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  background: #0b212d;
+  --edge: max(13px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --bd: 1px solid #d8eeff29;
+  --pale: #a3e8d4;
+}
+#builder button {
+  gap: 6px;
+  touch-action: manipulation;
+}
+#cvHead,
+.cvEdit,
+.cvFoot,
+.cvSheet,
+.cvLine,
+.cvLooks > div,
+.cvEdit > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+}
+#cvHead {
+  padding: max(9px, env(safe-area-inset-top)) var(--edge) 10px;
+  background: #0a2430;
+  border-bottom: var(--bd);
+}
+#cvHead strong {
+  display: block;
+  font:
+    600 23px/1.13 'Cormorant Garamond',
+    Georgia,
+    serif;
+}
+.cvCap {
+  display: block;
+  font:
+    800 10px/1.5 Manrope,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 1.45px;
+  color: var(--gold);
+}
+.cvTitle,
+#cvHead > div {
+  margin-right: auto;
+  text-align: left;
+}
+.cvIcon,
+.cvGo {
+  border: var(--bd);
+  background: #082430dc;
+  box-shadow: 0 4px 10px #101f2817;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 14px;
+  padding: 0;
+}
+.cvGo {
+  background: #a8eed5;
+  color: #0c342f;
+  font-size: 13px;
+  padding: 0 13px;
+}
+#cvStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: linear-gradient(#1b8999, #0c4f69);
+}
+#cvWorld,
+#cvPins {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#cvPins {
+  pointer-events: none;
+}
+#cvPins button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #fff8;
+  background: #0d242bd9;
+  color: white;
+  box-shadow: 0 3px 6px #10252f55;
+  font-size: 11px;
+  pointer-events: auto;
+}
+#cvPins .vacant {
+  background: #f0ffebd6;
+  border: 1px dashed #0f4f49;
+  color: #1b3c38;
+}
+#cvPins .on {
+  background: #ffda8f;
+  color: #23201c;
+  border: 2px solid white;
+  outline: 5px solid #ffcf8180;
+}
+#cvTools {
+  position: absolute;
+  right: var(--edge);
+  top: 12px;
+  display: grid;
+  gap: 7px;
+}
+#cvTools .cvIcon {
+  height: 36px;
+  min-width: 36px;
+  width: 36px;
+  border-radius: 50%;
+}
+#cvStatus {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+#cvStatus > * {
+  pointer-events: auto;
+}
+#cvRead,
+#cvMessage,
+#cvGuide > .cvCap {
+  position: absolute;
+  border: var(--bd);
+  background: #061e2ade;
+  padding: 8px 13px;
+  border-radius: 16px;
+  left: 50%;
+  bottom: 11px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  color: #fff3db;
+}
+#cvMessage {
+  top: 15px;
+  bottom: auto;
+  white-space: normal;
+  width: max-content;
+  max-width: 76%;
+  text-align: center;
+  color: #fff3ce;
+}
+#cvDeck {
+  background: linear-gradient(#102f3a, #0b202b 86%);
+  padding: 9px var(--edge) max(12px, env(safe-area-inset-bottom));
+  border-top: var(--bd);
+}
+.cvPick,
+.cvPieces {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 5px;
+}
+.cvPieces {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: row;
+  gap: 6px;
+}
+.cvPieces button,
+.cvPick button,
+.cvWide,
+.cvEdit button {
+  height: 38px;
+  border-radius: 12px;
+  font-size: 12px;
+  border: var(--bd);
+  background: #c9edff09;
+  text-align: center;
+  padding: 1px;
+}
+.cvTabs button {
+  border: none;
+  background: none;
+  color: #b2ccd6;
+  height: 34px;
+  letter-spacing: 0.15px;
+}
+#builder button.on:not(#cvPins button) {
+  background: #a4f9db17;
+  border: 1px solid #89e8c5bb;
+  color: #b1ffe4;
+}
+.cvEdit {
+  height: 42px;
+}
+.cvEdit button {
+  font-size: 11px;
+  padding: 2px 7px;
+  height: 31px;
+  border-radius: 10px;
+}
+.cvReverse svg {
+  transform: scaleX(-1);
+}
+.cvPieces button {
+  height: 57px;
+  flex-direction: column;
+  font-size: 11.5px;
+  line-height: 1.15;
+}
+#builder .cvPieces button {
+  gap: 3px;
+}
+.cvPieces small {
+  display: block;
+  color: #c3d7de;
+  margin-top: 3px;
+  letter-spacing: 0;
+  font-size: 9px;
+  line-height: 1.1;
+}
+.cvPieces svg {
+  color: var(--gold);
+}
+.cvDesign {
+  min-height: 162px;
+}
+.cvFoot {
+  margin-top: 12px;
+}
+.cvFoot b {
+  font-size: 15px;
+}
+.cvCall,
+.cvWide {
+  height: 46px;
+  width: 100%;
+  font-size: 14px;
+  border-radius: 15px;
+  margin-top: 12px;
+}
+.cvFoot button {
+  margin: 0;
+  width: 53%;
+  font-size: 13px;
+}
+.cvLooks,
+.cvDock {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  min-height: 162px;
+}
+.cvLooks > div > span {
+  font-size: 12px;
+  width: 70px;
+}
+.cvLooks .cvPick {
+  flex: 1;
+}
+.cvLooks button {
+  font-size: 11px;
+}
+.cvDock p,
+#cvModal p {
+  font-size: 13px;
+  color: #cadae0;
+  line-height: 1.5;
+  margin: 4px 0;
+}
+.cvLink {
+  font-size: 12px;
+  color: var(--pale);
+}
+#cvModal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: #020e19a3;
+  backdrop-filter: blur(6px);
+}
+#cvModal article {
+  width: min(100%, 485px);
+  border-radius: 25px 25px 0 0;
+  max-height: 91%;
+  background: #0d2734;
+  border: 1px solid #f7e7b936;
+  margin: 0;
+  padding: 12px 20px max(env(safe-area-inset-bottom), 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#cvModal h2 {
+  font:
+    600 32px/1.07 'Cormorant Garamond',
+    Georgia,
+    serif;
+  margin: 5px 0 13px;
+  color: var(--cream);
+}
+#cvModal h3 {
+  font-size: 17px;
+  color: var(--gold);
+  margin: 23px 0 6px;
+}
+#cvModal p {
+  margin: 13px 0;
+}
+#cvModal .cvWarn {
+  color: #ffca93;
+}
+.cvLine {
+  padding: 10px 0;
+  border-bottom: var(--bd);
+  font-size: 13px;
+}
+.cvLine b {
+  color: #fff1cf;
+  text-align: right;
+}
+.cvLand {
+  display: grid;
+  justify-items: start;
+  justify-content: start;
+  border: var(--bd);
+  border-radius: 17px;
+  width: 100%;
+  padding: 15px;
+  text-align: left;
+  margin-top: 12px;
+  background: #ffffff06;
+}
+.cvLand strong {
+  font:
+    600 24px Georgia,
+    serif;
+  color: var(--cream);
+}
+.cvLand span {
+  font-size: 12px;
+}
+.cvWalk #cvDeck,
+.cvFilm :is(#cvDeck, #cvHead, #cvStatus, #cvPins) {
+  display: none;
+}
+.cvFilm #cvTools {
+  top: var(--t);
+  opacity: 0.45;
+}
+#cvPad {
+  position: absolute;
+  bottom: var(--b);
+  left: var(--l);
+  border-radius: 50%;
+  background: #0a192d66;
+  border: 1px solid #fff9;
+  width: 106px;
+  height: 106px;
+  display: grid;
+  place-items: center;
+}
+#cvPad i {
+  width: 42px;
+  height: 42px;
+  background: #ffffffc9;
+  border-radius: 50%;
+  box-shadow: 0 2px 17px #0003;
+  pointer-events: none;
+}
+#cvGuide {
+  position: absolute;
+  bottom: calc(var(--b) + 23px);
+  right: var(--r);
+  width: calc(100% - var(--l) - var(--r) - 119px);
+  text-align: right;
+}
+#cvGuide button {
+  height: 50px;
+  max-width: 100%;
+}
+#cvGuide .cvCap {
+  font-size: 10px;
+  padding: 8px;
+  white-space: normal;
+  text-align: center;
+  min-width: 140px;
+  bottom: 0;
+}
+.cvFlat #cvPins {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 20px 14px 53px;
+}
+.cvFlat #cvPins button {
+  position: static;
+  width: auto;
+  height: auto;
+  flex-direction: column;
+  border-radius: 14px;
+}
+@media (max-width: 366px) {
+  .cvEdit button {
+    font-size: 10px;
+    padding: 1px 4px;
+  }
+  .cvCap {
+    font-size: 9px;
+  }
+  .cvFoot b {
+    font-size: 13px;
+  }
+  #cvHead strong {
+    font-size: 20px;
+  }
+  .cvEdit > div {
+    gap: 4px;
+  }
+}
+@media (max-height: 750px) and (orientation: portrait) {
+  #cvDeck {
+    padding-top: 5px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .cvDesign,
+  .cvLooks,
+  .cvDock {
+    min-height: 136px;
+  }
+  .cvEdit {
+    height: 36px;
+  }
+  .cvPieces button {
+    height: 47px;
+  }
+  .cvPieces small {
+    font-size: 8px;
+    margin-top: 1px;
+  }
+  #builder .cvPieces button {
+    gap: 1px;
+  }
+  .cvFoot {
+    margin-top: 6px;
+  }
+  .cvFoot button {
+    height: 41px;
+  }
+  #cvHead {
+    padding-top: max(5px, env(safe-area-inset-top));
+    padding-bottom: 6px;
+  }
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  #builder:not(.cvWalk, .cvFilm) {
+    display: grid;
+    grid-template-areas: 'world head' 'world deck';
+    grid-template-columns: 1fr clamp(323px, 34vw, 437px);
+    grid-template-rows: auto 1fr;
+  }
+  #cvStage {
+    grid-area: world;
+  }
+  #cvDeck {
+    grid-area: deck;
+    overflow-y: auto;
+    padding-top: clamp(7px, 3vh, 32px);
+  }
+  #cvHead {
+    grid-area: head;
+  }
+  #cvTools {
+    top: var(--t);
+  }
+  #cvModal {
+    align-items: center;
+  }
+  #cvModal article {
+    border-radius: 24px;
+  }
+}
+@media (orientation: landscape) and (min-height: 590px) {
+  .cvPieces {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+  }
+  #builder .cvPieces button {
+    height: clamp(58px, 10vh, 90px);
+    flex-direction: row;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .cvPieces small {
+    font-size: 11px;
+  }
+  .cvPieces svg {
+    width: 23px;
+    height: 23px;
+  }
+  .cvEdit {
+    height: 60px;
+  }
+  .cvFoot {
+    margin-top: 23px;
+  }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #cvDeck {
+    padding: 5px 12px;
+  }
+  #cvHead {
+    padding: 6px 12px;
+  }
+  .cvFoot {
+    margin-top: 5px;
+  }
+  .cvEdit button {
+    font-size: 10px;
+    padding: 2px 5px;
+  }
+  .cvEdit > div {
+    gap: 4px;
+  }
+}
+#builder:not(.cvWalk) #cvTools {
+  grid-auto-flow: column;
+}
+#builder.cvFilm #cvTools {
+  opacity: 1;
+  grid-auto-flow: column;
+  align-items: center;
+}
+#builder.cvFilm #cvTools .cvIcon {
+  background: #06273494;
+}
+.cvPhoto .seaCard {
+  flex-direction: column;
+  padding: 12px;
+}
+.cvPhoto .seaCard img {
+  width: min(100%, 48vh);
+  height: auto;
+}
+.cvFilm #cvStage:after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, 100dvh);
+  height: min(100vw, 100dvh);
+  outline: 1px solid #fff7;
+  box-shadow: 0 0 0 120vmax #031f3444;
+}
+.cvFilm #cvTools {
+  z-index: 1;
+}
+#cvStatus #cvRead {
+  pointer-events: none;
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #builder:not(.cvWalk) #cvHead strong {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  #cvHead .cvCap {
+    font-size: 9px;
+  }
+  #builder:not(.cvWalk) #cvHead {
+    gap: 4px;
+  }
+}

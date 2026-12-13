@@ -1,3 +1,5 @@
+import * as Cove from './coast.js'
+import { builder } from './builder.js'
 import * as N from './night.js'
 import { reception } from './reception.js'
 import { parcels, projects, lotQuote } from './district.js'
@@ -212,6 +214,11 @@ function draw() {
           : 'İskele Geceleri') +
         I('ChevronRight', 14),
       'gChip glass',
+    )
+    $('mission').innerHTML += btn(
+      'cove',
+      I('Construction', 17) + 'Kıyı Mimarı' + I('ChevronRight', 14),
+      'gChip glass cvHome',
     )
   }
   $('pins').innerHTML =
@@ -513,6 +520,7 @@ function breakdown(q) {
       line('Maaşlar', tl(-q.payroll)) +
       line('Sabit giderler', tl(-q.fixed)) +
       (q.branch ? line('Diğer oteller · net', tl(q.branch)) : '') +
+      (q.coast ? line('Kıyı otelleri · net', tl(q.coast)) : '') +
       (q.district ? line('Şehir otelleri · net', tl(q.district)) : '') +
       (q.installment ? line('Kredi faizi', tl(-3000)) : '') +
       '<hr>' +
@@ -773,6 +781,7 @@ function content(id) {
       )
     case 'invest':
       return (
+        action('cove', 'Kıyı Mimarı · Otel tasarla', 'Construction') +
         section('Tesis gelişimi', cash(s.cash)) +
         p('Her geliştirme kalıcıdır. Yeni oda açtığında personel ihtiyacını kontrol et.') +
         E.amenities
@@ -834,6 +843,25 @@ function content(id) {
           ? section('Kasaya işlenenler') +
             box(s.ledger.map(([d, v]) => line(d, signed(v), positive(v))).join(''))
           : '') +
+        (s.bays || [])
+          .map((v, i) =>
+            !v.paid
+              ? ''
+              : box(
+                  line(
+                    Cove.lots[i].name,
+                    v.live
+                      ? Cove.opened(s, i)
+                        ? signed(Cove.operate(s, i, v.live, v.rate, q.m).net) + ' / gün'
+                        : 'Açılış ' + calendar(v.opens)
+                      : 'Boş arsa',
+                  ) +
+                    line('Yatırım', tl(v.spent)) +
+                    line('Toplam faaliyet kârı', signed(v.net)) +
+                    action('cove:' + i, 'Kıyı Mimarı', 'Construction', 'secondary'),
+                ),
+          )
+          .join('') +
         developments(q) +
         section('Faaliyet kârı') +
         trend() +
@@ -1471,6 +1499,22 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'cove': {
+      speed = 0
+      if (walk) stopWalk()
+      save()
+      show()
+      seaFrame = builder(s, i, {
+        save,
+        reduce,
+        chime,
+        leave(next) {
+          seaFrame = null
+          show(next)
+        },
+      })
+      return
+    }
     case 'night': {
       if (E.current(s) !== -1) changeSite(-1)
       speed = 0
