@@ -1,3 +1,4 @@
+import * as N from './night.js'
 import * as G from './galas.js'
 import { earnings, closeTown, referrals, validCity } from './district.js'
 import { validSea } from './voyage.js'
@@ -668,6 +669,7 @@ export function quote(s, d = s.day) {
   const direct = clamp(
     0.32 +
       S.level(s, 0) * 0.04 +
+      (s.night?.keys === 63 ? 0.05 : 0) +
       Math.min(0.12, (s.season?.loyal || 0) * 0.01) +
       0.1 * s.level[6] +
       (s.rating - 8.5) * 0.035 +
@@ -800,6 +802,7 @@ export function advance(s) {
   if (!s.decision) choose(s, 2)
   const q = quote(s),
     start = s.cash - sum(s.ledger.map((item) => item[1]))
+  const night = N.settle(s, q, { book, note })
   settleBranches(s, q.m)
   closeTown(s, q, note)
   s.cash += q.flow
@@ -881,7 +884,7 @@ export function advance(s) {
   s.minute = 480
   if (s.auto) s.rates = recommended(s)
   if (s.cash < -500000) s.over = true
-  return { ...report, q, earned, changes, yearly, season, gala }
+  return { ...report, q, earned, changes, yearly, season, gala, night }
 }
 export function borrow(s) {
   if (s.debt || s.over) return false
@@ -957,6 +960,7 @@ export function validSave(s) {
     validPortfolio(s) &&
     s.v === 1 &&
     G.valid(s) &&
+    N.valid(s) &&
     validCity(s) &&
     validSea(s) &&
     validWork(s) &&

@@ -1,5 +1,5 @@
 // Only the game is cached. This worker is registered below /marea/.
-const version = 'marea-gala-23-r1'
+const version = 'marea-night-24-r1'
 const files = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const files = [
   './deniz.html',
   './bodrum.html',
   './davet.html',
+  './gece.html',
   ...Array.from({ length: 10 }, (_, i) => './assets/coast/' + i + '.webp'),
   './style.css',
   './game.js',
@@ -18,6 +19,8 @@ const files = [
     'sun.svg',
     'day.webp',
     'davet.webp',
+    'gece.webp',
+    'ani.webp',
     'night.webp',
     'rooms.webp',
     'tall.webp',

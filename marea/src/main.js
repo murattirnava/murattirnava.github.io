@@ -1,3 +1,5 @@
+import * as N from './night.js'
+import { reception } from './reception.js'
 import { parcels, projects, lotQuote } from './district.js'
 import { drive } from './drive.js'
 import { marina, sail } from './marina.js'
@@ -235,7 +237,19 @@ function draw() {
     `<div class="clockcard glass">${btn('open:forecast', `<span class="weather">${I(q.m.rain ? 'CloudRain' : s.minute >= 1140 ? 'Moon' : 'Sun', 22)}<span>${q.m.temperature}°</span></span><span class="when"><b id="date">${calendar(s.day, { day: 'numeric', month: 'short' })} · ${calendar(s.day, { weekday: 'short' })}</b><span id="hour">${timeStr(s.minute)}</span></span>`, 'time')}<div class="time-tools">${[0, 1, 3, 8].map((v, i) => btn('speed:' + v, i > 1 ? v + '×' : I(i ? 'Play' : 'Pause', 15), speed === v ? 'selected' : '', `aria-label="${['Duraklat', 'Oynat', '3 kat hız', '8 kat hız'][i]}"`)).join('')}</div></div>`
   $('end').innerHTML = walk
     ? ''
-    : btn('city', I('CarFront', 18) + 'Bodrum', 'tour glass cityGo') +
+    : (!isBranch
+        ? btn(
+            'night',
+            I('KeyRound', 17) +
+              (s.night?.job?.due === s.day
+                ? 'Sözün var'
+                : N.table(s).length === 3
+                  ? 'Vardiya özeti'
+                  : 'Gece Vardiyası'),
+            'tour glass nightGo',
+          )
+        : '') +
+      btn('city', I('CarFront', 18) + 'Bodrum', 'tour glass cityGo') +
       btn('open:marina', I('Sailboat', 18) + 'Mavi Rota', 'tour glass charter') +
       btn('walk', I('Footprints', 18) + '3B Gezinti', 'tour glass') +
       btn('open:close', 'Günü bitir' + I('ChevronsRight', 21), 'finish')
@@ -544,6 +558,7 @@ function content(id) {
   const q = E.quote(s),
     m = q.m
   if (Object.hasOwn(deskTitles, id)) return office.render(id, s, q, meeting())
+  const payment = N.forecast(s, q)
   const closing = id === 'close' ? G.closingFlow(s, E) : 0
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
@@ -592,6 +607,7 @@ function content(id) {
       )
     case 'lobby':
       return (
+        action('night', 'Gece Vardiyası · Anahtar teslimi', 'KeyRound') +
         action('open:diary', S.story(s).name + ' · ' + S.story(s).title, 'BookOpen', 'secondary') +
         pic(3, 'Lobi', 'MİSAFİR İLİŞKİLERİ') +
         decision() +
@@ -997,12 +1013,27 @@ function content(id) {
               'secondary',
             )
           : '') +
+        (s.night?.job
+          ? action(
+              'night:book',
+              N.cast[s.night.job.id].project +
+                ' · ' +
+                (s.night.job.due > s.day ? 'Yarın' : payment ? 'Hazır' : 'Hedef eksik'),
+              'KeyRound',
+              'secondary',
+            )
+          : '') +
         (!s.decision ? decision() : '') +
         box(
           line('Mevcut kasa', cash(s.cash)) +
             line('Kapanış hareketi', signed(q.flow)) +
+            (payment ? line('Gece ortaklığı', signed(payment)) : '') +
             (closing ? line('Davet · avans sonrası', signed(closing)) : '') +
-            line('Beklenen kasa', cash(s.cash + q.flow + closing), positive(s.cash + q.flow + closing)),
+            line(
+              'Beklenen kasa',
+              cash(s.cash + q.flow + closing + payment),
+              positive(s.cash + q.flow + closing + payment),
+            ),
         ) +
         alerts(q) +
         action('finish', 'Günü tamamla', 'ChevronsRight', 'primary', !s.decision) +
@@ -1017,6 +1048,28 @@ function content(id) {
           calendar(report.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
         summary(report.q, report.site) +
+        (report.night
+          ? box(
+              section(
+                N.cast[report.night.id].project,
+                report.night.paid ? signed(report.night.paid) : 'Ödeme yok',
+              ) +
+                p('“' + N.cast[report.night.id][report.night.paid ? 'yes' : 'no'] + '”') +
+                (report.night.fresh
+                  ? p(
+                      'Altın anahtar kazandın · ' +
+                        N.gold(s) +
+                        ' / 6' +
+                        (N.gold(s) === 3
+                          ? ' · 501 açıldı'
+                          : N.gold(s) === 6
+                            ? ' · Doğrudan satış +5 puan'
+                            : ''),
+                    )
+                  : '') +
+                action('night:book', 'Misafir defteri', 'KeyRound', 'secondary'),
+            )
+          : '') +
         (report.gala
           ? action('open:archive', 'Ekip daveti tamamladı · ' + signed(report.gala.net), 'Music')
           : '') +
@@ -1418,6 +1471,28 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'night': {
+      if (E.current(s) !== -1) changeSite(-1)
+      speed = 0
+      if (walk) stopWalk()
+      save()
+      show()
+      seaFrame = reception(s, {
+        chime,
+        save,
+        reduce,
+        book: b === 'book',
+        leave(link) {
+          seaFrame = null
+          if (link === 'wall') {
+            enter(501)
+            return
+          }
+          show(link)
+        },
+      })
+      return
+    }
     case 'quoteGala':
       priceIdx = i
       show('galaPrice')

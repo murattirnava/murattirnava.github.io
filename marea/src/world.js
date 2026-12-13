@@ -1,3 +1,4 @@
+import { gallery } from './gallery.js'
 import { story } from './season.js'
 import * as T from 'three'
 import { makeResort } from './resort.js'
@@ -323,7 +324,9 @@ export function createWorld(canvas, opts) {
     manualLook = false,
     following = false,
     arrival = null
+  let hang
   function build(id) {
+    hang = null
     if (layer) {
       const garbage = new Set()
       layer.traverse((child) => {
@@ -576,7 +579,7 @@ export function createWorld(canvas, opts) {
     pointer = null
   }
   function spot(i) {
-    const loc = spots[i] || spots[0]
+    const loc = i === 501 ? { x: -14.85, z: -7.64, yaw: 0, pitch: 0.058, upper: true } : spots[i] || spots[0]
     stop()
     prevMirror = -1
     fly = i === 6
@@ -603,6 +606,11 @@ export function createWorld(canvas, opts) {
     marker.visible = !preview && !key.visible && s.served !== s.day
     const slot = s.picked === s.day ? 5 : 3
     marker.position.set(order[slot], 0.12, order[slot + 1])
+    if (id === -1 && s.night?.keys && !hang)
+      hang = gallery(layer, () => {
+        dirty = true
+      })
+    hang?.(s.night?.keys)
     const version = s.level.join('-')
     if (resort.last !== version) {
       cancelPath()

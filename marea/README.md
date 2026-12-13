@@ -1,3 +1,17 @@
+# Marea 2.4 • Gece Vardiyası
+
+[Resepsiyona geç](https://murattirnava.github.io/marea/gece.html)
+
+<img src="preview/vardiya.jpg" width="245" alt="Anahtar seçimi" /> <img src="preview/ortak.jpg" width="245" alt="Ortaklık teklifi" /> <img src="preview/hatira.jpg" width="245" alt="Tamamlanmış koleksiyon" />
+
+Bodrum’daki ana otelde **Gece Vardiyası**’na dokun. Oyun saati durur. İstediğin saatte vardiyayı oynayabilirsin. Bir vardiya en fazla üç mevcut rezervasyon için ek hizmet sunar. Oda satışları tekrar sayılmaz. Anahtarı verdiğinde işlem kaydolur. Her gün sıra yenilenir.
+
+- Bekleyenlerin portrelerine dokunarak notlarını oku. Her odanın iki özelliği var. İki özelliği ve hizmeti doğru seçersen üç yıldız alırsın. Bir anahtarı aynı gece yalnızca bir kez verebilirsin.
+- Sıfır yıldız 4.000 ₺, bir yıldız 1.200 ₺ kaybettirir. İki yıldız 2.600 ₺, üç yıldız 7.200 ₺ kazandırır. Aynı misafiri üst üste kusursuz ağırlamak en fazla 5.500 ₺ seri primi sağlar. Tekrar gelenlerin hizmet istekleri değişir.
+- Üç girişten sonra, devam eden bir işin yoksa üç yıldız alan misafirlerden biriyle ortaklık kurabilirsin. Hazırlığı şimdi ödersin. Hedef ertesi oyun gününün kapanışında kontrol edilir. Hedefi kaçırırsan hazırlık masrafını geri alamazsın. Personel, yemek ve bakım giderlerini de düşün.
+- Sağ üstteki kitapta notlar, mevcut hedef, son 12 mektup ve fotoğraflar var. İlk başarılı ortaklıktan sonra defterden **3B salondaki duvarı gör** seçeneğine dokun. Üç farklı misafirle başarıya ulaşınca 501 numaralı süit açılır. Altı misafirin de projelerini bitirince doğrudan satış payına 5 puan eklenir. Süit her oda tercihini karşılar ve 3.500 ₺ ek gelir sağlar.
+- Bu bölümdeki bütün tutarlar oyun parasıdır. WebGL 2 kullanılamazsa anahtarlar numarayla seçilir. Eski kariyerler aynı tarayıcıda korunur.
+
 # Marea 2.3 • İskele Geceleri
 
 [İskele Geceleri’ni oyna](https://murattirnava.github.io/marea/davet.html)
