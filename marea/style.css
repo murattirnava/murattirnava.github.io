@@ -5716,10 +5716,68 @@ nav button[data-act='open:season'] {
   object-fit: cover;
   object-position: 50% 38%;
 }
-.visit27:first-child img {object-position: 50% 24%}
-.visit27:nth-child(2) img {object-position: 50% 38%}
+.visit27:nth-child(2) img {object-position: 50% 24%}
+.visit27:nth-child(3) img {object-position: 50% 38%}
 .visit27 strong, .visit27 small {display:block}
 .visit27 strong {font: 600 clamp(21px,6vw,26px)/1.05 Cormorant,Georgia,serif}
 .visit27 small {margin-top:6px;font: 600 11px/1.4 Manrope,sans-serif;color:#c7e5e6}
 .visit27 svg {color: #ffdc9a}
 .visit27 > svg:first-child {justify-self: center; margin: 25px 0}
+/* Karşılama */
+#duty{position:fixed;inset:0;z-index:106;background:#0a202a;display:flex;flex-direction:column;align-items:center;color:#fffaec;isolation:isolate}
+.duStage{position:relative;width:100%;flex:1;min-height:0;background:linear-gradient(#0d242a88,#12313a77),url(assets/day.webp) center/cover}
+.duStage canvas{width:100%;height:100%;display:block}
+.duStage:after{content:'';position:absolute;inset:0;background:linear-gradient(#021724ad,transparent 30%,transparent 80%,#071e28ae);pointer-events:none}
+.duHeader{position:absolute;display:flex;z-index:2;top:max(env(safe-area-inset-top),12px);left:var(--l);right:var(--r);align-items:center;gap:10px;justify-content:space-between;text-shadow:0 1px 6px #041320}
+.duHeader button,.duScene,.duMoving button{background:#062430db;color:#fff7e8;border:1px solid #ffffff38;border-radius:28px;min-width:42px;height:42px;gap:5px;padding:0 11px;font-size:12px}
+.duHeader div{flex:1}
+#duty .duHeader small,#duty .duTitle small{color:#ffdb92;font-weight:800;letter-spacing:1.3px;font-size:10px;display:block;text-transform:uppercase}
+.duHeader strong{font-size:16px}
+.duSr{position:absolute;width:1px;height:1px;overflow:hidden}
+.duScene{display:flex;align-items:center;position:absolute;bottom:15px;left:var(--l);height:auto;padding:6px 13px;color:#f6dbab;z-index:2}
+.duDesk{width:min(100%,560px);max-height:61%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(160deg,#193e48,#0b222e 66%);padding:16px 18px max(16px,env(safe-area-inset-bottom));border-radius:23px 23px 0 0;border:1px solid #ffebbc36;position:relative;z-index:1;margin-top:-5px;scrollbar-width:thin}
+.duDesk h2{font:600 29px/1.1 Cormorant,Georgia,serif;margin:2px 0 0}
+#duty[data-phase="review"] h2{color:#ffdb92}
+.duTitle,.duArrival,.duMoving,.duTotal{display:flex;align-items:center;gap:12px}
+.duDesk p{font-size:13px;line-height:1.44;margin:10px 0;color:#e3edf1}
+.duHint,.duNote{font-size:11px;color:#afd2dc;margin:9px 0 0}
+.duNote{background:#0c2933;border-radius:12px;padding:10px 12px;line-height:1.5;color:#95edcf}
+.duDesk .duChoice,.duDesk .duRoom,.duRush,.duNext,.duAgain{display:flex;align-items:center;width:100%;padding:11px 13px;text-align:left;border-radius:14px;margin-top:9px;gap:10px;border:1px solid #b3d5db42;background:#12313e;font-size:14px;justify-content:space-between;min-height:51px}
+.duDesk .duChoice:hover,.duDesk .duRoom:hover{background:#1d525d;border-color:#c9eace}
+.duDesk small{display:block;font-size:11px;color:#bbd7df;margin-top:2px}
+.duRoom span,.duArrival span:nth-child(2),.duMoving span:nth-child(2){flex:1;font-size:13px}
+.duRoom strong{font:600 23px Georgia,serif;color:#ffdc9b;min-width:45px}
+.duRoom em,.duArrival b{font-style:normal;font-size:13px;color:#9ef1cc;font-weight:800}
+.duRoom em.late{color:#ffb69a}
+.duArrival{padding:6px 0;border-bottom:1px solid #93dbdc2b}
+.duArrival .nFace{width:36px}
+.duRush,.duNext,.duAgain{justify-content:center;color:#ffdc99;border-color:#e0b46b73;background:#d7953810;min-height:43px;font-size:12px}
+.duRush.on,.duNext{color:#062629;background:#afeed5;border-color:#8cdeba}
+.duNext{font-size:14px;margin-top:14px;height:48px}
+.duAgain{border:0;margin:4px 0 0;background:none}
+.duMeter{height:4px;border-radius:5px;background:#051927;margin-top:13px;overflow:hidden}
+.duMeter i{display:block;height:100%;background:#ffda9a}
+.duTotal{justify-content:space-between;color:#9fedc4;font-size:16px}
+.duTotal b{font-size:22px}
+.duFlat canvas{visibility:hidden}
+@media (max-height:720px) and (orientation:portrait){
+.duDesk{padding:11px 13px max(10px,env(safe-area-inset-bottom));max-height:63%}
+.duDesk .duChoice,.duDesk .duRoom,.duRush{margin-top:6px;min-height:39px;padding:7px 10px}
+.duDesk h2{font-size:24px}
+.duDesk p{font-size:12px;margin:6px 0}
+.duNote{padding:7px 10px;font-size:11px}
+.duScene{bottom:10px;font-size:10px}
+.duHeader{top:max(6px,env(safe-area-inset-top))}
+}
+@media(min-width:760px),(orientation:landscape){
+#duty{flex-direction:row}
+.duDesk{width:clamp(320px,39%,460px);max-height:100%;border-radius:21px 0 0 21px;padding-right:max(18px,env(safe-area-inset-right));margin:0}
+.duStage{height:100%}
+#duty[data-phase="walk"] .duDesk{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(400px,60%);border-radius:21px 21px 0 0}
+.duHeader{font-size:11px}
+}
+
+#panel.destinations .visit27 img{height:clamp(69px,13svh,120px)}
+#panel.destinations .visit27:first-child img{object-position:50% 18%}
+#panel.destinations .visit27:first-child{border-color:#ffdc9477;background:linear-gradient(120deg,#3c554c,#14333d)}
+.duVisitor{bottom:58px;right:0;position:absolute;background:#082733e8;color:#ffdf98;border-radius:16px;padding:9px 13px;font-size:12px;width:max-content;pointer-events:none}

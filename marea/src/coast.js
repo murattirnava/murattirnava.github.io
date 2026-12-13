@@ -1,3 +1,4 @@
+import { validShift } from './shift.js'
 // Coastal free-build sites have their own capital accounts. Only open sites contribute to room standings.
 export const lots = [
   { name: 'Sedef Koyu', land: 195000, mult: 1, special: 'İskeleli otellere +%6 talep' },
@@ -75,6 +76,7 @@ export function valid(s) {
         int(v.checks, 0, s.day) &&
         int(v.checked, 0, s.day) &&
         int(v.steps, 0, 3) &&
+        validShift(v, s.day, i) &&
         (v.live === undefined
           ? !v.opens && !v.nights && !v.checks && !v.steps
           : !!v.paid && playable(v.live) && int(v.opens, 1, s.day + 3)),
@@ -218,6 +220,7 @@ export function build(s, i, landOnly, E) {
   v.paid = lots[i].land
   v.spent += cost
   if (!landOnly) {
+    delete v.shift
     v.live = copy(p)
     v.opens = s.day + q.wait
     v.steps = 0

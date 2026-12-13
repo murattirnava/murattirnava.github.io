@@ -1,42 +1,11 @@
 import * as T from 'three'
 import { batch } from './bay.js'
 import { navigatorFor } from './navigation.js'
-import { guests } from './world.js'
+import { company } from './staff.js'
 
-export function wings(p) {
-  const floors = []
-  const lobby = p.cells.indexOf(1)
-  if (lobby !== -1)
-    floors.push({
-      slot: lobby,
-      name: 'Ana lobi',
-      level: 0,
-      places: ['Satış müdürü', 'Resepsiyon', 'Genel müdür'],
-      office: true,
-    })
-  p.cells.forEach((v, i) => {
-    if (v !== 2 && v !== 3) return
-    for (let k = 0; k < (v === 2 ? 2 : 1); k++)
-      floors.push({
-        slot: i,
-        name: (v === 2 ? 'Otel ' : 'Villa ') + String(i + 1).padStart(2, '0'),
-        level: k,
-        places: Array.from({ length: v === 2 ? 3 : 2 }, (_, j) => String((i + 1) * 100 + k * 10 + j + 1)),
-      })
-  })
-  return floors
-}
-export const levelName = (f) => f.name + ' · ' + (f.level ? '1. kat' : 'Zemin')
-const center = (f, j) => (j - (f.places.length - 1) / 2) * 8
-export const stopAt = (f, j) =>
-  j === -1
-    ? { x: -4 * f.places.length + 1.3, yaw: -Math.PI / 2, z: 1.94, pitch: -0.066 }
-    : { x: center(f, j), z: f.office ? -0.62 : -1.39, yaw: f.office ? 0 : 0.17, pitch: -0.115 }
-export function location(f, p) {
-  if (p.z >= 0) return -1
-  return Math.max(0, Math.min(f.places.length - 1, Math.floor((p.x + f.places.length * 4) / 8)))
-}
-export function interior(f, p, atlas, open) {
+import { center } from './floors.js'
+export { wings, levelName, stopAt, location } from './floors.js'
+export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   const group = new T.Group(),
     { part, flush } = batch(group),
     obstacles = [],
@@ -254,6 +223,39 @@ export function interior(f, p, atlas, open) {
         pot(x + 3.18, -5.866)
         block(x + 3.45, 0.768, -3.22, 0.771, 1.22, 2.22, oak)
         box(x + 3.846, 2.151, -3.46, 0.09, 1.201, 2.134, dark)
+        const kit = rooms.find((r) => r.no === f.places[j])?.kit
+        if (kit === 0) {
+          for (let a = -11; a <= 11; a++)
+            part('pole', a % 2 ? 0x16374b : 0x234960, x + 1.59 + a * 0.165, 1.94, -6.83, 0.237, 3.52, 0.22)
+          box(x + 1.59, 3.56, -6.71, 3.91, 0.054, 0.086, brass)
+        }
+        if (kit === 1) {
+          const cx = x - 1.29
+          block(cx, 0.66, -2.39, 1.1, 0.097, 0.67, oak)
+          for (const dx of [-0.425, 0.425])
+            for (const dz of [-0.23, 0.23]) box(cx + dx, 0.409, -2.39 + dz, 0.053, 0.547, 0.053, brass)
+          for (const u of [-1, 1]) {
+            part('pole', cloth, cx + u * 0.33, 0.72, -2.29, 0.31, 0.023, 0.31)
+            part('pole', 0xfff3d8, cx + u * 0.33, 0.811, -2.29, 0.179, 0.172, 0.179)
+            part('pole', 0x4a2922, cx + u * 0.33, 0.903, -2.29, 0.15, 0.012, 0.15)
+          }
+          part('pole', brass, cx, 0.909, -2.54, 0.24, 0.401, 0.24)
+          part('cone', dark, cx, 1.16, -2.54, 0.27, 0.13, 0.27)
+        }
+        if (kit === 2)
+          for (let k = 0; k < 3; k++)
+            part(
+              'oval',
+              [cloth, fabric, 0xfff8df][k],
+              x - 1.73,
+              1.18 + 0.17 * k,
+              -3.64,
+              1.07,
+              0.267,
+              0.86,
+              0,
+              0.21 * k,
+            )
       }
     }
     if (f.office) {
@@ -269,16 +271,7 @@ export function interior(f, p, atlas, open) {
     label(f.level ? '01' : 'G', a * (W - 0.22), 3.281, 1.96, 0.842, 0.389, (-a * PI) / 2)
   }
   flush()
-  if (open && f.office) {
-    const crowd = guests(group, (i) => ({
-      x: center(f, [1, 0, 2][i]) - 0.44,
-      z: i === 0 ? -5.61 : -5.324,
-      yaw: 0,
-      height: 0.15,
-      moving: false,
-    }))
-    crowd(0, 3, { position: { x: 0, z: 11 } })
-  }
+  const animate = company(group, f, open, visitors)
   const clear = (x, z) =>
     Math.abs(x) < W - 0.43 &&
     z < 3.711 &&
@@ -293,6 +286,7 @@ export function interior(f, p, atlas, open) {
   let nav
   return {
     group,
+    animate,
     clear,
     path: (a, b) => (nav ??= navigatorFor(clear, visible))(a, b),
     dispose() {

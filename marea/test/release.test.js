@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
-const name = 'gt271.html'
+const name = 'vardiya28.html'
 
 test('the quick link boots the exact release without requesting legacy JS or CSS', () => {
   const html = read(name)

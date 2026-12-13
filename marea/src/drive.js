@@ -365,7 +365,7 @@ export function drive(s, opts) {
       const location = hotel ? D.projects[plot.plan - 1].name : plot?.plan ? 'Şantiye' : R.places[spot][1]
       html =
         (message ? '<div class="roadNotice">' + message + '</div>' : '') +
-        title('MAREA GT · 2.7.1 &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
+        title('MAREA GT · 2.8.0 &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
       if (spot === 0)
         html +=
           (job

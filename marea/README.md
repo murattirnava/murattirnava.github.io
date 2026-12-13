@@ -1,8 +1,24 @@
-# Marea 2.7.1 • Otelin İçinde
+# Marea 2.8 • Karşılama
 
-[Oyuna gir](https://murattirnava.github.io/marea/gt271.html)
+[Vardiyayı başlat](https://murattirnava.github.io/marea/vardiya28.html#vardiya) · [Tüm oyun](https://murattirnava.github.io/marea/vardiya28.html)
 
-[Bodrum GT](https://murattirnava.github.io/marea/gt271.html#gt) · [Lobi](https://murattirnava.github.io/marea/gt271.html#lobi) · [Resif Kulübü](https://murattirnava.github.io/marea/gt271.html#resif)
+<img src="preview/karsilama28.jpg" width="186" alt="İlk grup" /> <img src="preview/ekip28.jpg" width="186" alt="Kat arabası" /> <img src="preview/teslim28.jpg" width="186" alt="712'ye giriş" />
+
+**14.00, resepsiyon.** İki veya üç misafirin var. Sağ üstteki Liste’den herkesin istediği özelliği ve en geç giriş saatini incele. Genel müdürle kat ekibini seç. Sonra her misafire bir oda ayır. Hazırlıklar sırayla yapılır. Hızlı hazırlık hakkını bir kez kullanabilirsin. İkinci görevli her odada 10, hızlı hazırlık tek odada 15 dakika kazandırır. Her oda en az 5 dakika sürer.
+
+**Acente arıyor.** İlk girişten sonra satış müdürü gruba özel bir ikram önerir. Teklif 4.200 ₺ getirir ve ekibin 10 dakikasını alır. Karar vermeden önce kalan giriş saatlerine bak.
+
+**Prim hesabı.** Her misafir için 1 başlangıç yıldızı, doğru oda için 2 ve zamanında teslim için 2 yıldız alırsın. Yıldız başına 1.500 ₺ ve tüm girişler kusursuzsa 3.500 ₺ ek prim kazanırsın. İkinci görevlinin 3.500 ₺ ücreti toplamdan düşer. En az 4 yıldız ortalamasına 0,02, tam puana 0,05 otel puanı gelir.
+
+**Prova ve işletme.** Açık tesisin yoksa prova ücretsizdir ve kaydını değiştirmez. Kıyı Mimarı’nda projeyi onaylayıp açılış gününe gel. Her açık tesiste günde bir vardiya oynayabilirsin. Yarım kalan vardiyaya aynı oyun günü devam edebilirsin. Yeni gün başladığında liste değişir. Son teslimle prim kasaya geçer. Kapanış detaylarından kontrol edebilirsin. Açık tesisin planı ekrandaysa rapordan kata çıkıp misafirlerini görebilirsin.
+
+<img src="preview/teklif28.jpg" width="186" alt="Satış müdürünün önerisi" /> <img src="preview/ziyaret28.jpg" width="186" alt="713 numaralı oda" />
+
+## Marea 2.7.1 • Otelin İçinde
+
+[Oyuna gir](https://murattirnava.github.io/marea/vardiya28.html)
+
+[Bodrum GT](https://murattirnava.github.io/marea/vardiya28.html#gt) · [Lobi](https://murattirnava.github.io/marea/vardiya28.html#lobi) · [Resif Kulübü](https://murattirnava.github.io/marea/vardiya28.html#resif)
 
 <img src="preview/vip271.jpg" width="188" alt="Yat limanına VIP transferi" />
 

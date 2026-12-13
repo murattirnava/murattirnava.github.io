@@ -1,3 +1,4 @@
+import { duty } from './duty.js'
 import { club } from './club.js'
 import * as Rf from './reef.js'
 import * as Cove from './coast.js'
@@ -178,7 +179,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 2.7.1'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 2.8.0'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -580,6 +581,7 @@ function content(id) {
   switch (id) {
     case 'destinations': {
       const cards = [
+        ['duty', 'karsilama', 'Karşılama', 'Vardiyayı yönet · 3B oda teslimi'],
         ['city', 'gt', 'Bodrum GT', 'VIP transferi ve serbest sürüş'],
         ['foyer', 'lobi', 'Otelin içine gir', 'Resepsiyon, ofisler ve katlar'],
         ['reef', 'resif', 'Resif Kulübü', 'Dalış ve su altı fotoğrafçılığı'],
@@ -591,8 +593,8 @@ function content(id) {
             btn(
               act,
               (location.protocol === 'file:'
-                ? I({ gt: 'CarFront', lobi: 'Layers', resif: 'Waves' }[photo], 32)
-                : '<img alt="" src="preview/' + photo + '27.jpg">') +
+                ? I({ karsilama: 'Users', gt: 'CarFront', lobi: 'Layers', resif: 'Waves' }[photo], 32)
+                : '<img alt="" src="preview/' + photo + (act === 'duty' ? '28' : '27') + '.jpg">') +
                 '<span><strong>' +
                 label +
                 '</strong><small>' +
@@ -1269,7 +1271,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 2.7.1', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 2.8.0', 'Layers', 'secondary') +
         section('Oyun seçenekleri') +
         box(
           row(
@@ -1312,7 +1314,7 @@ function content(id) {
   return ''
 }
 const titles = {
-  destinations: 'MAREA · 2.7.1',
+  destinations: 'MAREA · 2.8.0',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1370,6 +1372,7 @@ function show(id = '', preserve = false) {
   if (id === 'news') s.seen = s.day
   $('overlay').hidden = !id
   $('panel').className = ['close', 'report', 'reset', 'loan', 'over', 'property'].includes(id) ? 'center' : ''
+  if (id === 'destinations') $('panel').className = 'destinations'
   if (id === 'atelier') $('panel').className = 'desk'
   if (Object.hasOwn(deskTitles, id)) {
     if (!preserve) office.reset(id)
@@ -1564,6 +1567,24 @@ function command(value) {
       })
       return
     }
+    case 'duty': {
+      speed = 0
+      if (walk) stopWalk()
+      show()
+      seaFrame = duty(s, {
+        lot: i,
+        save,
+        chime,
+        reduce,
+        leave(next) {
+          seaFrame = null
+          if (next) command(next)
+          else show('destinations')
+        },
+      })
+      return
+    }
+    case 'roomVisit':
     case 'foyer':
     case 'cove': {
       speed = 0
@@ -1577,12 +1598,13 @@ function command(value) {
       const start = bays.find((slot) => Cove.opened(s, slot)) ?? bays[0] ?? 0
       seaFrame = builder(s, foyer ? start : i, {
         foyer,
+        room: a === 'roomVisit' ? c : undefined,
         save,
         reduce,
         chime,
         leave(next) {
           seaFrame = null
-          if (next?.startsWith('reef:')) command(next)
+          if (next?.startsWith('reef:') || next?.startsWith('duty:')) command(next)
           else show(next)
         },
       })
@@ -2113,10 +2135,10 @@ show()
 if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 if (
   document.documentElement.hasAttribute('data-quick') &&
-  /\/(gt271|katlar)\.html$/.test(location.pathname) &&
+  /\/(vardiya28|gt271|katlar)\.html$/.test(location.pathname) &&
   !s.over
 ) {
-  const route = { '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef' }[location.hash]
+  const route = { '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef' }[location.hash]
   if (route) command(route)
   else show('destinations')
 }

@@ -177,13 +177,11 @@ export function guests(scene, itinerary) {
               Math.PI * clamp((u - length) / 1.6, 0, 1)
       const moving = custom ? custom.moving : u < length && !desk && !vip,
         phaseLeg = Math.sin(t * 5.3 + i) * 0.51 * (moving ? 1 : 0)
-      const identity = vip ? visitor.id : i
+      const identity = custom?.identity ?? (vip ? visitor.id : i)
       const skin = [0xe6b18a, 0xb57650, 0xecc3a2, 0x975e3c][identity % 4],
-        shirt = vip
-          ? [0x007d7d, 0xf7d190, 0xae5242, 0xffece0][visitor.id % 4]
-          : desk
-            ? 0x243846
-            : colors[i % 8],
+        shirt =
+          custom?.uniform ??
+          (vip ? [0x007d7d, 0xf7d190, 0xae5242, 0xffece0][visitor.id % 4] : desk ? 0x243846 : colors[i % 8]),
         pants = identity % 2 ? 0xe7d9bf : 0x344854
       basis.makeRotationY(yaw)
       basis.setPosition(
@@ -219,7 +217,7 @@ export function guests(scene, itinerary) {
       part(skin, 0, 1.569, 0, 0.12, 0.167, 0.137)
       part(identity % 3 ? 0x382a23 : 0x835731, 0, 1.644, -0.036, 0.132, 0.115, 0.131)
       if (identity % 2) part(0x372821, 0, 1.56, -0.112, 0.112, 0.15, 0.09)
-      else if (!desk) part(0xe2bb7c, 0, 1.674, 0, 0.214, 0.026, 0.215)
+      else if (!desk && !custom?.staff) part(0xe2bb7c, 0, 1.674, 0, 0.214, 0.026, 0.215)
       for (const side of [-1, 1]) {
         let a = side * phaseLeg,
           b = a + (a < 0 ? -0.33 : 0) * (moving ? 1 : 0)
@@ -252,7 +250,7 @@ export function guests(scene, itinerary) {
     }
     mesh.count = index
     mesh.instanceMatrix.needsUpdate = true
-    mesh.instanceColor.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }
 }
 export function createWorld(canvas, opts) {

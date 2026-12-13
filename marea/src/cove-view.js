@@ -64,7 +64,7 @@ export function coastView(canvas, plan, lot, reduce) {
     gl.shadowMap.needsUpdate = true
   }
   let hall, level, arrive
-  function inside(f, j, opened) {
+  function inside(f, j, opened, rooms, visitors) {
     if (hall && level !== f) {
       scene.remove(hall.group)
       hall.dispose()
@@ -77,7 +77,7 @@ export function coastView(canvas, plan, lot, reduce) {
     arrive = null
     if (!f) return
     if (!hall) {
-      hall = interior(f, plan, atlas, opened)
+      hall = interior(f, plan, atlas, opened, rooms, visitors)
       scene.add(hall.group)
     }
     walk = true
@@ -100,7 +100,7 @@ export function coastView(canvas, plan, lot, reduce) {
   let film = false,
     drift = false,
     occupants = 0
-  function frame(dt, axes) {
+  function frame(dt, axes, shot) {
     const W = canvas.clientWidth,
       H = canvas.clientHeight
     if (!W || !H) return
@@ -113,7 +113,12 @@ export function coastView(canvas, plan, lot, reduce) {
       eye.fov = w < h ? (hall ? 87 : 78) : 63
       eye.updateProjectionMatrix()
     }
-    if (walk) {
+    if (shot) {
+      eye.fov = w < h ? shot.fov : Math.min(59, shot.fov)
+      eye.updateProjectionMatrix()
+      eye.position.set(...shot.from)
+      eye.lookAt(...shot.at)
+    } else if (walk) {
       const terrain = hall || site
       let dx = 0,
         dz = 0
@@ -181,6 +186,7 @@ export function coastView(canvas, plan, lot, reduce) {
     sky.update({ x: 350, z: 410, yaw: 0, speed: 0 }, t)
     const cam = walk || film ? eye : bird
     if (!hall) site.animate(t, occupants, cam)
+    else hall.animate(t, cam, shot?.actors)
     gl.render(scene, cam)
   }
   return {

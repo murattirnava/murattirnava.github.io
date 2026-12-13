@@ -1,3 +1,5 @@
+import { schedule, review } from './shift.js'
+import { cast } from './night.js'
 import { wings, location, levelName } from './interior.js'
 import { snapshot, card } from './postcard.js'
 import * as C from './coast.js'
@@ -44,6 +46,7 @@ export function builder(s, initial, opts) {
   const undo = [[], [], []],
     redo = [[], [], []]
   let floor = null,
+    visitors = [],
     levels = []
   let lot = C.lots[initial] ? initial : 0,
     slot = 7,
@@ -471,6 +474,7 @@ export function builder(s, initial, opts) {
       levels = wings(p)
       titleText = 'Kat rehberi'
       body =
+        button('duty', I('Users', 17) + ' Karşılama vardiyası', 'cvWide') +
         '<p>Bir kata gir. Üstteki oda adlarına dokunarak koridordan yürü veya yön kolunu kullan.</p>' +
         levels
           .map((f, j) =>
@@ -579,6 +583,7 @@ export function builder(s, initial, opts) {
       ['levels', 'sales', 'manager', 'finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)
     )
       return dialog(a)
+    if (a === 'duty') return quit('duty:' + lot)
     if (a === 'reef') return quit('reef:' + lot)
     if (a === 'cancel') return dialog('')
     if (sheet) dialog('')
@@ -588,7 +593,9 @@ export function builder(s, initial, opts) {
       walk = true
       film = false
       move = -1
-      sim.inside(floor, floor.office ? 1 : -1, active())
+      const shift = active() && b.shift?.day === s.day ? schedule(p, s.day, lot) : null
+      visitors = shift ? review(shift, b.shift.moves).events : []
+      sim.inside(floor, floor.office ? 1 : -1, active(), shift?.rooms, visitors)
       byId('cvMessage').hidden = true
       draw()
       return
@@ -720,6 +727,17 @@ export function builder(s, initial, opts) {
                 'cvGo',
               )
             : button('room:-1', 'Koridora dön', 'cvGo')
+      const staying = visitors.find((e) => e.room.no === floor.places[j])
+      if (staying && !sim.walking)
+        byId('cvGuide').insertAdjacentHTML(
+          'beforeend',
+          '<div class="duVisitor">' + cast[staying.g.id].name + ' · ' + staying.stars + ' ★</div>',
+        )
+      if (floor.office && j === 1 && !sim.walking)
+        byId('cvGuide').insertAdjacentHTML(
+          'beforeend',
+          button('duty', I('Users', 17) + ' Karşılama', 'cvGo cvDoor'),
+        )
       return
     }
     const arrived = active() && distance() < 1.09,
@@ -830,6 +848,14 @@ export function builder(s, initial, opts) {
     axes.x = axes.z = 0
   })
   draw()
+  if (opts.room && sim) {
+    levels = wings(draft())
+    const j = levels.findIndex((f) => f.places.includes(opts.room))
+    if (j >= 0) {
+      act('level:' + j)
+      act('room:' + floor.places.indexOf(opts.room))
+    }
+  }
   if (opts.foyer) {
     levels = wings(draft())
     if (!sim) message('İç mekân için WebGL 2 gerekiyor.')
