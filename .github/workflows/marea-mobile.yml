@@ -9,14 +9,14 @@ permissions:
   contents: read
 jobs:
   game:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     defaults:
       run:
         working-directory: marea
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci && npm run build
@@ -24,7 +24,7 @@ jobs:
       - run: npm test && node scripts/soak.mjs
       - run: |
           python -m pip install playwright==1.56.0
-          python -m playwright install --with-deps chromium
+          export CHROME="$(command -v google-chrome)"
           python -m http.server 8080 &
           server=$!
           trap 'kill "$server"' EXIT
