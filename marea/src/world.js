@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import { gallery } from './gallery.js'
 import { story } from './season.js'
 import * as T from 'three'
@@ -255,11 +256,11 @@ export function guests(scene, itinerary) {
   }
 }
 export function createWorld(canvas, opts) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0, powerPreference: profile.fps === 60 ? 'high-performance' : 'low-power' })
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(66, 1, 0.055, 520)
   cam.rotation.order = 'YXZ'
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = !!profile.shadow
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
@@ -268,7 +269,7 @@ export function createWorld(canvas, opts) {
   sun.position.set(-46, 37, 29)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -37, right: 37, top: 29, bottom: -29, near: 0.5, far: 128 })
-  sun.shadow.mapSize.setScalar(opts.quality ? 2048 : 1024)
+  sun.shadow.mapSize.setScalar(profile.shadow || 512)
   sun.shadow.normalBias = 0.029
   sun.shadow.bias = -0.00023
   scene.fog = new T.FogExp2(0xffecdc, 0.0071)
@@ -515,6 +516,7 @@ export function createWorld(canvas, opts) {
     pitch = 0,
     step = 0,
     fly = false
+  let sprint = false
   let prevDraw = -1,
     prevMirror = -1,
     dirty = true,
@@ -529,10 +531,7 @@ export function createWorld(canvas, opts) {
     cam.aspect = w / h
     cam.fov = w / h < 0.9 ? 77 : 63
     cam.updateProjectionMatrix()
-    renderer.setPixelRatio(
-      Math.min(devicePixelRatio, high ? 1.58 : 1.1, Math.sqrt((high ? 2350000 : 1080000) / (w * h))),
-    )
-    renderer.setSize(w, h, false)
+    fit(renderer, w, h)
     dirty = true
   }
   window.addEventListener('resize', () => {
@@ -540,7 +539,8 @@ export function createWorld(canvas, opts) {
   })
   function quality(level) {
     high = level
-    const size = high ? 2048 : 1024
+    renderer.shadowMap.enabled = !!profile.shadow
+    const size = profile.shadow || 512
     if (sun.shadow.mapSize.x !== size) {
       sun.shadow.map?.dispose()
       sun.shadow.map = null
@@ -691,13 +691,13 @@ export function createWorld(canvas, opts) {
         dirty = true
       } else if (mag) {
         if (following) cancelPath()
-        const d = (Math.min(dt, 0.083) * 4.42) / Math.max(1, mag)
+        const d = (Math.min(dt, 0.083) * (sprint ? 6.8 : 4.42)) / Math.max(1, mag)
         const dx = (Math.cos(yaw) * x + Math.sin(yaw) * z) * d,
           dz = (Math.cos(yaw) * z - Math.sin(yaw) * x) * d
         const p = cam.position
         if (resort.canWalk(p.x + dx, p.z)) p.x += dx
         if (resort.canWalk(p.x, p.z + dz)) p.z += dz
-        step += dt * 9
+        step += dt * (sprint ? 13 : 9)
         cam.position.y = baseY + 1.64 + (reduce ? 0 : Math.sin(step) * 0.018)
         dirty = true
       }
@@ -734,9 +734,10 @@ export function createWorld(canvas, opts) {
     key.rotation.y = t * 1.65
     key.position.y = 1.19 + Math.sin(t * 2.1) * 0.08
     tourists(t, guestsNow, cam, visitor)
-    const refresh = prevMirror < 0 || now - prevMirror > (dirty ? (high ? 32 : 78) : high ? 150 : 350)
+    const refresh = prevMirror < 0 || now - prevMirror > (dirty ? (high ? (profile.shadow===2048 ? 28 : 53) : profile.shadow ? 110 : 500) : high ? 150 : 350)
     if (refresh) prevMirror = now
     water(reduce ? 0 : t, night, rain, refresh)
+    measure(renderer)
     renderer.render(scene, cam)
     dirty = false
     prevDraw = now
@@ -761,6 +762,7 @@ export function createWorld(canvas, opts) {
     update,
     frame,
     stop,
+    run: (on) => {sprint=on},
     joy: (x, z) => (move = [x, z]),
     clue: () => hide[2],
     order: () => order,

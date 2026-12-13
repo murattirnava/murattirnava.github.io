@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import { hit, target, eligible } from './supper.js'
 import * as T from 'three'
 import { horizon, batch } from './bay.js'
@@ -67,7 +68,7 @@ function plate(id) {
 const tableX = (i) => (i - 1) * 3.36
 const floor = 0.62
 export function terrace(canvas, orders, reduce) {
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
+  const gl = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0, alpha: false })
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(46, 1, 0.035, 1100)
   const sky = horizon(scene, 1)
@@ -319,8 +320,7 @@ export function terrace(canvas, orders, reduce) {
     if (W !== w || H !== h) {
       w = W
       h = H
-      gl.setPixelRatio(Math.min(devicePixelRatio, 1.65, Math.sqrt(920000 / (w * h))))
-      gl.setSize(w, h, false)
+      fit(gl, w, h)
       cam.aspect = w / h
       cam.fov = w / h > 1.52 ? 44 : 54
       cam.updateProjectionMatrix()
@@ -413,6 +413,7 @@ export function terrace(canvas, orders, reduce) {
     cam.lookAt(look)
     cast(t, people.length, cam)
     sky.update({ x: 354, z: 408, yaw: 0, speed: 0 }, t)
+    measure(gl)
     gl.render(scene, cam)
   }
   return {

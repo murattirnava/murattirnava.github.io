@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import { interior, stopAt } from './interior.js'
 import * as T from 'three'
 import { horizon } from './bay.js'
@@ -5,8 +6,8 @@ import { model, landing, at } from './cove-model.js'
 const { sin, cos, PI } = Math
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
 export function coastView(canvas, plan, lot, reduce) {
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
-  gl.shadowMap.enabled = true
+  const gl = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0, alpha: false })
+  gl.shadowMap.enabled = !!profile.shadow
   gl.shadowMap.type = T.PCFSoftShadowMap
   gl.shadowMap.autoUpdate = false
   const scene = new T.Scene(),
@@ -54,7 +55,7 @@ export function coastView(canvas, plan, lot, reduce) {
     env.add(target)
     sun.position.set(-23, k === 0 ? 44 : 24, -15)
     sun.castShadow = true
-    sun.shadow.mapSize.set(1536, 1536)
+    sun.shadow.mapSize.setScalar(profile.shadow || 512)
     Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 26, bottom: -26, near: 0.5, far: 119 })
     sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.bias = -0.00034
@@ -107,8 +108,7 @@ export function coastView(canvas, plan, lot, reduce) {
     if (W !== w || H !== h) {
       w = W
       h = H
-      gl.setPixelRatio(Math.min(1.85, devicePixelRatio, Math.sqrt(1240000 / w / h)))
-      gl.setSize(w, h, false)
+      fit(gl, w, h)
       eye.aspect = w / h
       eye.fov = w < h ? (hall ? 87 : 78) : 63
       eye.updateProjectionMatrix()
@@ -187,6 +187,7 @@ export function coastView(canvas, plan, lot, reduce) {
     const cam = walk || film ? eye : bird
     if (!hall) site.animate(t, occupants, cam)
     else hall.animate(t, cam, shot?.actors)
+    measure(gl)
     gl.render(scene, cam)
   }
   return {

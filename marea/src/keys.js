@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import * as T from 'three'
 import { rooms } from './night.js'
 
@@ -57,7 +58,7 @@ function plate(r) {
   return map
 }
 export function keyRack(canvas, count, reduced) {
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: profile.shadow > 0 })
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10)
   cam.position.z = 5
@@ -117,8 +118,7 @@ export function keyRack(canvas, count, reduced) {
       if (W !== w || H !== h) {
         w = W
         h = H
-        renderer.setPixelRatio(Math.min(2, devicePixelRatio))
-        renderer.setSize(w, h, false)
+        fit(renderer, w, h)
         const span = Math.max(1.04, (0.86 * count * h) / w)
         cam.top = span
         cam.bottom = -span

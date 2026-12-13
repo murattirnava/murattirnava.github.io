@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { batch, horizon } from './bay.js'
@@ -406,7 +407,7 @@ function actors(scene, id, plan) {
   }
 }
 export function pier(canvas, id, plan) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+  const renderer = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0 })
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(49, 1, 0.11, 1100)
   const sky = horizon(scene, [1, 0, 1, 2][id])
@@ -453,8 +454,7 @@ export function pier(canvas, id, plan) {
         cam.aspect = w / h
         cam.fov = w < h ? 53 : 43
         cam.updateProjectionMatrix()
-        renderer.setPixelRatio(Math.min(1.8, devicePixelRatio, Math.sqrt(1430000 / (w * h))))
-        renderer.setSize(w, h, false)
+        fit(renderer, w, h)
       }
       const a = reduced ? 0 : t
       sky.update({ x: 410, z: 315, yaw: 0, speed: 0 }, a)
@@ -502,6 +502,7 @@ export function pier(canvas, id, plan) {
             : 0.124 * sin(a * 0.237)
       cam.position.set(dist * sin(angle), view === 2 ? 7.1 : view === 1 ? 1.8 : 2.62, dist * cos(angle))
       cam.lookAt(0, portrait ? 1.196 : 1.668, 0)
+      measure(renderer)
       renderer.render(scene, cam)
     },
     dispose() {

@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import * as T from 'three'
 import { grantour } from './gt.js'
 import { batch, horizon, launch } from './bay.js'
@@ -394,9 +395,9 @@ const cityPaint = (s) => (town(s).visits === 1023 ? 0xb97430 : 0x0c8786)
 export function buildTown(canvas, s, mode) {
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: profile.shadow > 0,
     alpha: false,
-    powerPreference: 'high-performance',
+    powerPreference: profile.fps === 60 ? 'high-performance' : 'low-power',
   })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(60, 1, 0.13, 1100)
@@ -406,12 +407,12 @@ export function buildTown(canvas, s, mode) {
   const wheels = architecture(scene, s, mode)
   const light = scene.children.find((o) => o.isDirectionalLight)
   light.position.set(136, 197, 94)
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = !!profile.shadow
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.needsUpdate = true
   light.castShadow = true
-  light.shadow.mapSize.set(2048, 2048)
+  light.shadow.mapSize.setScalar(profile.shadow || 512)
   light.target.position.set(0, 0, -111)
   scene.add(light.target)
   Object.assign(light.shadow.camera, { left: -217, right: 217, bottom: -207, top: 207, near: 0.5, far: 620 })
@@ -428,7 +429,7 @@ export function buildTown(canvas, s, mode) {
   yacht.position.set(70, 0, 19)
   yacht.rotation.y = PI
   const crowd = []
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < Math.ceil(profile.people * (new Date(Date.UTC(2027,5,s.day)).getUTCMonth() >= 4 && new Date(Date.UTC(2027,5,s.day)).getUTCMonth() <= 9 ? 1 : .4)); i++) {
     const person = new T.Group(),
       parts = batch(person)
     const skin = [0x93583e, 0xdf9e68, 0xdaa181][i % 3]
@@ -490,8 +491,7 @@ export function buildTown(canvas, s, mode) {
       camera.clearViewOffset()
       if (framed) camera.setViewOffset(w, h, w < h ? 0 : Math.min(179, w * 0.22), w < h ? h * 0.163 : 0, w, h)
       camera.updateProjectionMatrix()
-      renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(1170000 / (w * h)), 1.65))
-      renderer.setSize(w, h, false)
+      fit(renderer, w, h)
     }
     const { x, z, yaw } = state,
       sn = sin(yaw),
@@ -561,6 +561,7 @@ export function buildTown(canvas, s, mode) {
       )
       camera.lookAt(X - sin(a) * 12, portrait ? 1.24 : 4, Z - cos(a) * 12)
     }
+    measure(renderer)
     renderer.render(scene, camera)
   }
   return {

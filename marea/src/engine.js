@@ -434,7 +434,8 @@ export function offers(s) {
 }
 export const active = (s, c, d) =>
   d >= Math.max(s.day, c.start || 0) && d < Math.max(s.day, c.start || 0) + c.left
-export function free(s, n = 14, start = s.day) {
+export function free(s, n = 14, start = s.day, inventoryOnly = false) {
+  if (!inventoryOnly && s.contracts.some(c=>c.exclusive && active(s,c,start))) return 0
   let peak = 0
   for (let day = start; day < start + n; day++)
     peak = Math.max(peak, sum(s.contracts.filter((c) => active(s, c, day)).map((c) => c.q)))
@@ -442,7 +443,7 @@ export function free(s, n = 14, start = s.day) {
 }
 export function sign(s, i) {
   const c = offers(s)[i]
-  if (!c || free(s, c.n) < c.q || s.closed.includes(i)) return false
+  if (s.over || !c || free(s, c.n) < c.q || s.closed.includes(i)) return false
   s.contracts.push({ ...c, left: c.n })
   s.signed++
   s.closed.push(i)
@@ -764,6 +765,9 @@ export function quote(s, d = s.day) {
     installment,
     adr: round(revenue / Math.max(1, count)),
     revpar: round(revenue / rooms),
+    trevpar: round((revenue+extra)/rooms),
+    gop: revenue+extra-fee-serviceCost-payroll-fixed,
+    goppar: round((revenue+extra-fee-serviceCost-payroll-fixed)/rooms),
   }
 }
 export function purchase(s, key, index) {
@@ -934,6 +938,8 @@ export function validSave(s) {
     return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
   }
   if (!safe(s)) return false
+  if (s.receipts !== undefined && (!Array.isArray(s.receipts) || !s.receipts.every(x=>typeof x==='string'))) return false
+  if (s.contracts.length>100 || s.contracts.filter(c=>c?.mandate).length>1) return false
   const validArray = (arr, len, min, max) =>
     Array.isArray(arr) && arr.length === len && arr.every((n) => Number.isInteger(n) && n >= min && n <= max)
   if (
@@ -957,7 +963,12 @@ export function validSave(s) {
         validArray([c.advance], 1, 0, 1e8) &&
         c.advance <= c.net * c.q * c.n &&
         c.left <= c.n &&
-        c.advance % c.n === 0,
+        c.advance % c.n === 0 &&
+        (c.mandate === undefined ? c.exclusive === undefined :
+          c.mandate === true && c.start===undefined && c.n===28 &&
+          [0,1].includes(c.exclusive) && (!c.exclusive || s.contracts.length===1) &&
+          [6,10,16].includes(c.q) && c.amount===c.net*c.q*c.n &&
+          [20,50,80].includes(c.deposit) && c.advance===Math.floor(c.net*c.q*c.deposit/100)*c.n),
     )
   )
     return false
@@ -998,7 +1009,7 @@ export function validSave(s) {
     validSea(s) &&
     validWork(s) &&
     S.valid(s) &&
-    free(s) >= 0 &&
+    free(s, 28, s.day, true) >= 0 &&
     Number.isInteger(s.day) &&
     s.day >= 1 &&
     s.day < 1e6 &&

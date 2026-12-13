@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import * as T from 'three'
 import { animal } from './marine.js'
 import { rand } from './engine.js'
@@ -325,7 +326,7 @@ function dispose(node) {
   })
 }
 export function reefView(canvas) {
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
+  const gl = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0, alpha: false })
   let scene, water, life, zone, w, h
   const cam = new T.PerspectiveCamera(65, 1, 0.052, 110)
   cam.rotation.order = 'YXZ'
@@ -345,8 +346,7 @@ export function reefView(canvas) {
     if (w !== W || h !== H) {
       w = W
       h = H
-      gl.setPixelRatio(Math.min(devicePixelRatio, 1.8, Math.sqrt(1060000 / W / H)))
-      gl.setSize(W, H, false)
+      fit(gl, w, h)
       cam.aspect = w / h
       // Keep a constant field in the central square used by the camera.
       cam.fov = (2 * Math.atan(0.635 / Math.min(1, cam.aspect)) * 180) / PI
@@ -365,6 +365,7 @@ export function reefView(canvas) {
       cam.position.set(p.x, p.y, p.z)
       cam.rotation.set(p.pitch, -p.yaw, 0)
     }
+    measure(gl)
     gl.render(scene, cam)
   }
   return {

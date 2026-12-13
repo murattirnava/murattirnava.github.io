@@ -1,3 +1,4 @@
+import { profile, fit, measure } from './mobile.js'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { isles, target, focus, limits } from './voyage.js'
@@ -545,9 +546,9 @@ function shoal(scene) {
 export function bay(canvas, r) {
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: profile.shadow > 0,
     alpha: false,
-    powerPreference: 'high-performance',
+    powerPreference: profile.fps === 60 ? 'high-performance' : 'low-power',
   })
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(58, 1, 0.14, 1200)
@@ -604,8 +605,7 @@ export function bay(canvas, r) {
         else cam.setViewOffset(w, h, Math.min(w * 0.23, 193), 0, w, h)
       } else if (r.phase === 'photo' && h <= 520 && w > h)
         cam.setViewOffset(w, h, Math.min(w * 0.2, 133), 0, w, h)
-      renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(1450000 / (w * h)), 1.8))
-      renderer.setSize(w, h, false)
+      fit(renderer, w, h)
     }
     const shake = reduced ? 0 : 1
     boat.position.set(r.x, 0.044 * sin(t * 2.5) * shake, r.z)
@@ -648,6 +648,7 @@ export function bay(canvas, r) {
       cam.position.set(r.x - sn * d, alt, r.z + cs * d)
       cam.lookAt(r.x + sn * 6, deck ? 1.58 : wide ? 0.66 : cam.aspect < 0.7 ? 1.92 : 2.15, r.z - cs * 6)
     }
+    measure(renderer)
     renderer.render(scene, cam)
     return cam.view?.enabled ? cam.view.offsetX / w : 0
   }
