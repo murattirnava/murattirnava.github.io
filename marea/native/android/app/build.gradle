@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'com.murattirnava.marea'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.murattirnava.marea'
+        minSdk 28
+        targetSdk 36
+        versionCode 30001
+        versionName '3.0.0-beta.1'
+    }
+    buildTypes { debug { applicationIdSuffix '.preview' } }
+    sourceSets.main.assets.srcDir 'build/bundle/assetsSrc'
+    sourceSets.main.res.srcDir 'build/bundle/resSrc'
+}
+tasks.register('bundleGame', Sync) {
+    from('../../..') {
+        include 'assets/**', 'mobile/**','NOTICES.txt', 'preview/*.jpg'
+        exclude 'mobile/offline.js'
+    }
+    into 'build/bundle/assetsSrc'
+}
+tasks.register('bundleIcon', Copy) {
+    from '../../../assets/icon-192.png'
+    rename { 'icon.png' }
+    into 'build/bundle/resSrc/drawable'
+}
+preBuild.dependsOn bundleGame, bundleIcon
