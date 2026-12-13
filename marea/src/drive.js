@@ -330,7 +330,8 @@ export function drive(s, opts) {
           '<div id="routeStatus"><b id="streetTarget">' +
           place(r.to) +
           '</b><span id="guide"></span></div>' +
-          ico('cam', 'Camera', 'Kamerayı değiştir') +
+          '<div class="roadGear"><button data-road="gear" class="roadIcon" aria-label="İleri veya geri vites">D</button>'+
+          ico('cam', 'Camera', 'Kamerayı değiştir') + '</div>' +
           '</div>' +
           map(spot, r) +
           (r.roam ? '<button id="pullOver" data-road="stop"></button>' : '') +
@@ -365,7 +366,7 @@ export function drive(s, opts) {
       const location = hotel ? D.projects[plot.plan - 1].name : plot?.plan ? 'Şantiye' : R.places[spot][1]
       html =
         (message ? '<div class="roadNotice">' + message + '</div>' : '') +
-        title('MAREA GT · 2.9.0 &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
+        title('MAREA GT · 3.0 β &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
       if (spot === 0)
         html +=
           (job
@@ -391,7 +392,7 @@ export function drive(s, opts) {
         p(
           'Otomobil rotayı izler. Serbest sürüşte sıradaki konuma girmek için “Durakta in” düğmesine dokun. Soldan bir yön seçerek sıradaki kavşakta farklı bir yola sapabilirsin. Düz yol varsa aynı oka tekrar basarak dönüşü iptal edebilirsin. Sağdaki oklarla gaz ve freni kontrol et. Hız sabitlemeyi kapatırsan gazı basılı tutman gerekir.',
         ) +
-        p('Klavye ile yön tuşları veya WASD, kamera için C, duraklatmak için Esc.') +
+        p('Durunca D ve R arasında geçiş yap. Geri viteste gazı basılı tutarak son yol kesiminde geri gel. Klavye ile yön tuşları veya WASD, kamera için C, duraklatmak için Esc.') +
         btn('resume', 'Devam et', 'primary') +
         btn('cancel', 'Son durağa dön') +
         btn('exit', opts.dest === 8 ? 'Davete dön' : 'Otelde bitir')
@@ -427,10 +428,15 @@ export function drive(s, opts) {
       $('guide').textContent = guide
       lastInfo = guide
     }
-    $('kph').textContent = Math.round(r.speed * 3.6) + ' km/sa'
+    $('kph').textContent = Math.round(Math.abs(r.speed) * 3.6) + ' km/sa'
     $('comfort').textContent = r.vip ? (r.rough ? 'VIP · Standart' : 'VIP · Konforlu') : distance + ' m'
     $('comfort').classList.toggle('bad', !!(r.vip && r.rough))
-    $('cruise').textContent = r.cruise ? 'Hız sabit' : 'Manuel gaz'
+    const gear=hud.querySelector('[data-road=gear]')
+    gear.textContent=r.reverse?'R':'D'
+    gear.classList.toggle('indicate',!!r.reverse)
+    gear.disabled=Math.abs(r.speed)>.35
+    $('cruise').disabled=!!r.reverse
+    $('cruise').textContent = r.reverse?'Geri vites':r.cruise ? 'Hız sabit' : 'Manuel gaz'
     $('carDot').setAttribute(
       'transform',
       'translate(' + state.x + ' ' + state.z + ') rotate(' + (state.yaw * 180) / Math.PI + ')',
@@ -526,7 +532,8 @@ export function drive(s, opts) {
     if (page !== 'road') return
     if (a === 'pause') return draw('pause')
     if (a === 'cam') view = (view + 1) % 3
-    if (a === 'cruise') r.cruise = !r.cruise
+    if (a === 'gear') R.gear(r)
+    if (a === 'cruise' && !r.reverse) r.cruise = !r.cruise
     if (a === 'left' || a === 'right') {
       const sign = a === 'left' ? -1 : 1
       const straight = R.turns(r).some((v) => v.sign === 0)
@@ -607,7 +614,7 @@ export function drive(s, opts) {
       R.tickDrive(r, pedals.includes('gas'), pedals.includes('brake'), dt)
       if (origin !== r.from && r.roam) hud.querySelector('.mini').outerHTML = map(spot, r)
       state = R.chassis(r)
-      sound(r.speed)
+      sound(Math.abs(r.speed))
       if (before !== r.rough) opts.chime()
       if (r.done) {
         spot = r.to

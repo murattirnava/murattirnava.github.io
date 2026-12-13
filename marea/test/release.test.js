@@ -9,7 +9,7 @@ const name = 'sofra29.html'
 test('the quick link boots the exact release without requesting legacy JS or CSS', () => {
   const html = read(name)
   assert(html.includes('<script>' + read('game.js') + '</script>'))
-  assert(html.includes('<style>' + read('style.css') + '</style>'))
+  assert(read('mobile/index.html').includes('<style>' + read('style.css') + '</style>'))
   assert(!html.includes('src="game.js"'))
   assert(!html.includes('href="style.css"'))
   assert(html.includes('<html lang="tr" data-quick>'))

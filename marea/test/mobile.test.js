@@ -82,3 +82,18 @@ test('one-shot offline mandate survives restart, rejects time jumps and respects
   A.arm(s,{...A.rules,budget:0},1000)
   assert.equal(A.settle(s,1000+4*A.duration).day,1)
 })
+import {gear,tickDrive,roam} from '../src/streets.js'
+test('a moving car cannot shift. Reverse moves back and stops at segment boundary',()=>{
+  const r=roam(0,1)
+  for(let n=0;n<10;n++)tickDrive(r,true,false,.2)
+  assert(!gear(r))
+  for(let n=0;n<8;n++)tickDrive(r,false,true,.2)
+  const before=r.d
+  assert(gear(r))
+  tickDrive(r,true,false,.2)
+  assert(r.d<before)
+  for(let n=0;n<90;n++)tickDrive(r,true,false,.2)
+  assert.equal(r.d,0)
+  assert(gear(r))
+  assert(!r.reverse)
+})

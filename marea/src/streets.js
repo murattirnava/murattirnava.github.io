@@ -177,12 +177,28 @@ export function chooseTurn(r, sign) {
   r.path = pathFor(prefix.concat(tail))
   return true
 }
+export function gear(r) {
+  if(!r || r.done || Math.abs(r.speed)>.35) return false
+  r.speed=0
+  r.reverse=!r.reverse
+  r.cruise=false
+  return true
+}
 export function tickDrive(r, gas, brake, dt) {
   if (r.done) return
   let left = Math.min(0.25, dt)
   while (left > 0) {
     const delta = Math.min(1 / 60, left)
     left -= delta
+    if(r.reverse){
+      r.braking=brake
+      r.speed=brake?Math.min(0,r.speed+16*delta):gas?Math.max(-4,r.speed-4*delta):Math.min(0,r.speed+3*delta)
+      const step=Math.max(-r.d,r.speed*delta)
+      r.d+=step
+      r.wheel=(r.wheel||0)+step/.363
+      if(!r.d) r.speed=0
+      continue
+    }
     let target = brake ? 0 : gas ? 23 : r.cruise ? 12 : 0
     const bend = r.path.turns.find((b) => b.sign && b.end > r.d)
     if (bend) {

@@ -1,3 +1,4 @@
+import { cabin } from './cockpit.js'
 import { profile, fit, measure } from './mobile.js'
 import * as T from 'three'
 import { grantour } from './gt.js'
@@ -401,6 +402,8 @@ export function buildTown(canvas, s, mode) {
   })
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(60, 1, 0.13, 1100)
+  scene.add(camera)
+  const cockpit=cabin(camera)
   const sky = horizon(scene, mode, true)
   scene.fog.density = 0.0039
   const water = seafront(scene, mode)
@@ -429,7 +432,9 @@ export function buildTown(canvas, s, mode) {
   yacht.position.set(70, 0, 19)
   yacht.rotation.y = PI
   const crowd = []
-  for (let i = 0; i < Math.ceil(profile.people * (new Date(Date.UTC(2027,5,s.day)).getUTCMonth() >= 4 && new Date(Date.UTC(2027,5,s.day)).getUTCMonth() <= 9 ? 1 : .4)); i++) {
+  const month=new Date(Date.UTC(2027,5,s.day)).getUTCMonth()
+  const walkers=Math.ceil(profile.people*(month>=4 && month<=9?1:.4))
+  for (let i = 0; i < walkers; i++) {
     const person = new T.Group(),
       parts = batch(person)
     const skin = [0x93583e, 0xdf9e68, 0xdaa181][i % 3]
@@ -531,9 +536,12 @@ export function buildTown(canvas, s, mode) {
     const hood = view === 1,
       aerial = view === 2,
       portrait = w < h
+    const inside=view===1 && !parked
+    car.visible=!inside
+    cockpit(state,inside)
     const arm = hood ? yaw : framed ? yaw - 0.56 : follow
     const d = hood
-      ? -1.21
+      ? -0.24
       : aerial
         ? 13
         : framed
@@ -546,7 +554,7 @@ export function buildTown(canvas, s, mode) {
     const ahead = framed ? 0 : hood ? 9 : aerial ? 5 : 4.8
     camera.lookAt(
       x + sn * ahead,
-      hood ? 1.263 : aerial ? 0.62 : framed ? 0.86 : portrait ? 1.81 : 1.342,
+      hood ? 1.056 : aerial ? 0.62 : framed ? 0.86 : portrait ? 1.81 : 1.342,
       z - cs * ahead,
     )
     if (parked && stop !== 0) {

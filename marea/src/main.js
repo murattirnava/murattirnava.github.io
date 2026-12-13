@@ -1,3 +1,14 @@
+import * as Mobile from './mobile.js'
+import * as Phone from './pocket.js'
+import * as Away from './away.js'
+import { vault } from './vault.js'
+const nativeStore=!!globalThis.webkit?.messageHandlers?.store || location.protocol==='file:'
+const slot=nativeStore ? 1 : [1,2,3].find(n=>n===Number(Mobile.pref('slot',1))) || 1
+let journal, recovered=false, sprint=false
+function applySize(){
+  document.documentElement.style.setProperty('--pkFont',Mobile.pref('large','0')==='1'?'16px':'')
+}
+applySize()
 import { restaurant } from './restaurant.js'
 import { duty } from './duty.js'
 import { club } from './club.js'
@@ -21,7 +32,7 @@ import { setupMap } from './map.js'
 import { createWorld } from './world.js'
 const $ = (id) => document.getElementById(id),
   map = setupMap(),
-  key = 'marea.hotel.v1'
+  key = nativeStore ? 'marea.hotel.v1' : 'marea.mobile3.'+slot
 import * as G from './galas.js'
 import { invite, confirmPrice } from './invite.js'
 import { playGala } from './show.js'
@@ -35,11 +46,10 @@ let gmMode = 0,
   broken = false
 function read() {
   try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return E.fresh()
-    const data = JSON.parse(raw)
-    if (E.validSave(data)) return data
-    broken = true
+    journal=vault(localStorage,key,slot===1 && !nativeStore ? 'marea.hotel.v1' : undefined)
+    const data=journal.load()
+    recovered=journal.recovered()
+    return data
   } catch {
     broken = true
   }
@@ -54,7 +64,7 @@ let s = read(),
   clean = false,
   muted = true,
   reduce = matchMedia('(prefers-reduced-motion: reduce)').matches,
-  quality = innerWidth > 800 ? 1 : 0,
+  quality = Mobile.profile.fps===60,
   tab = 0
 let timeout,
   ac,
@@ -64,10 +74,11 @@ let timeout,
 function save() {
   try {
     if (broken) return
-    localStorage.setItem(key, JSON.stringify(s))
-  } catch {
+    journal.write(s)
+    return true
+  } catch (error) {
     broken = true
-    toast('Bu tarayıcıda kayıt yapılamadı.')
+    toast(error.message==='stale'?'Kayıt başka sekmede değişti. Yeniden yükle.':'Kayıt başarısız. Kariyeri dosyaya aktar.')
   }
 }
 function toast(msg) {
@@ -180,11 +191,11 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 2.9.0'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
- <div class="tools">${iconBtn('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Sesi aç' : 'Sesi kapat', 'glass sound')}${btn('open:news', I('Bell') + (unread ? dot : ''), 'glass icon', 'aria-label="Bildirimler" title="Bildirimler"')}${iconBtn('open:settings', 'Settings', 'Ayarlar', 'glass')}</div>`
+ <div class="tools">${iconBtn('open:phone','Smartphone','Pocket CEO','glass pocketBtn')}${iconBtn('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Sesi aç' : 'Sesi kapat', 'glass sound')}${btn('open:news', I('Bell') + (unread ? dot : ''), 'glass icon', 'aria-label="Bildirimler" title="Bildirimler"')}${iconBtn('open:settings', 'Settings', 'Ayarlar', 'glass')}</div>`
   const goal = E.mission(s)
   $('mission').innerHTML = btn(
     'open:tasks',
@@ -383,6 +394,7 @@ function tourInfo(location) {
     `<div id="stick"><span></span></div><div id="walkhelp">${aerial ? 'Sürükle ve tesisi incele' : 'Zemine dokun ve yürü  ·  Sürükle ve etrafa bak'}</div>` +
     btn('halt', '<span></span>' + I('X', 15), 'glass', 'id="nowWalking" hidden') +
     btn('open:diary', I('MessageCircle', 16) + S.story(s).name + ' ile konuş', 'glass', 'id="meet" hidden') +
+    (aerial?'':btn('sprint',sprint?'Yürü':'Koş','glass','id="runMode" aria-pressed="'+sprint+'"')) +
     miniMap() +
     btn('interact', '', 'interact glass')
   moveButton(location)
@@ -580,6 +592,14 @@ function content(id) {
   const closing = id === 'close' ? G.closingFlow(s, E) : 0
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'phone':
+    case 'partner':
+    case 'lab':
+    case 'apps':
+    case 'away':
+      return Phone.pocket(s,q,id)
+    case 'waiting':
+      return box('<h2>Otel müdüre emanet</h2>'+p('Uygulamayı şimdi kapatabilirsin. Her tam saatte bir oyun günü, en fazla '+s.away.days+' gün. Dönüşte süre tek sefer hesaplanır.')+action('resumeAway','Şimdi geri dön','ArrowRight'))
     case 'destinations': {
       const cards = [
         ['dinner', 'sofra', 'Gün batımı sofrası', 'Akşam ekibi · Mutfak ve servis'],
@@ -752,6 +772,7 @@ function content(id) {
       )
     case 'deal':
       return (
+        action('open:partner','28 gece · Yetki pazarlığı','Handshake') +
         action('open:gala', 'İskele Geceleri', 'Music') +
         action('open:marina', 'İskele · Mavi Rota', 'Sailboat', 'secondary') +
         action('open:auction', 'Grup ihalesi · ' + S.tender(s).title, 'Handshake') +
@@ -1282,7 +1303,8 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 2.9.0', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β', 'Layers', 'secondary') +
+        action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
           row(
@@ -1297,12 +1319,14 @@ function content(id) {
             ) +
             row(
               '3B grafikler',
-              quality ? 'Yüksek' : 'Dengeli',
+              (Mobile.mode<0?'Otomatik · ':'')+Mobile.profile.name,
               iconBtn('quality', 'SlidersHorizontal', 'Kaliteyi değiştir'),
             ),
         ) +
+        action('large','Telefon yazısı · '+(Mobile.pref('large','0')==='1'?'Büyük':'Standart'),'Accessibility','secondary')+
         action('open:guide', 'Nasıl oynanır?', 'BookOpen', 'secondary') +
         section('Kariyer', s.day + '. gün') +
+        (nativeStore?'':'<div class="buttons">'+[1,2,3].map(n=>action('slot:'+n,'Kayıt '+n,'',n===slot?'primary':'secondary',n===slot)).join('')+'</div>') +
         p(
           broken
             ? 'Otomatik kayıt kullanılamıyor. Bu tarayıcıdaki site verilerini kontrol et.'
@@ -1325,7 +1349,8 @@ function content(id) {
   return ''
 }
 const titles = {
-  destinations: 'MAREA · 2.9.0',
+  phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
+  destinations: 'MAREA · 3.0.0 β',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1373,7 +1398,9 @@ const titles = {
 }
 let propertyId = 0
 function show(id = '', preserve = false) {
+  Phone.stopForecast()
   if (s.over) id = 'over'
+  else if(s.away) id='waiting'
   if (id === 'chain' && panel !== 'chain' && panel !== 'property' && panel !== 'rank' && !preserve) {
     hotels.init('reset')
     tab = panel === 'site' ? 1 : 0
@@ -1383,6 +1410,7 @@ function show(id = '', preserve = false) {
   if (id === 'news') s.seen = s.day
   $('overlay').hidden = !id
   $('panel').className = ['close', 'report', 'reset', 'loan', 'over', 'property'].includes(id) ? 'center' : ''
+  if(Phone.isPhone(id)) $('panel').className='pocket'
   if (id === 'destinations') $('panel').className = 'destinations'
   if (id === 'atelier') $('panel').className = 'desk'
   if (Object.hasOwn(deskTitles, id)) {
@@ -1393,8 +1421,9 @@ function show(id = '', preserve = false) {
   if (id) {
     world?.stop()
     $('panel').innerHTML =
-      `<div class="panelhead"><h1 id="panel-title">${titles[id]}</h1>${id === 'over' ? '' : iconBtn('dismiss', 'X', 'Kapat')}</div><div id="body">${content(id)}</div>`
+      `<div class="panelhead"><h1 id="panel-title">${titles[id]}</h1>${id === 'over'||id==='waiting' ? '' : iconBtn('dismiss', 'X', 'Kapat')}</div><div id="body">${content(id)}</div>`
     $('body').scrollTop = scroll
+    if(id==='lab') Phone.loadForecast(s)
   }
   draw()
 }
@@ -1518,7 +1547,15 @@ function launchGala(replay) {
     replay,
   )
 }
+function resumeAway() {
+  if(!s.away || broken)return
+  const next=Away.settle(s,Date.now())
+  try {journal.write(next)} catch {toast('Kayıt değişti. Oyunu yeniden aç.');return}
+  s=next
+  show('away')
+}
 function command(value) {
+  if(!value || (s.away && value!=='resumeAway'))return
   const [a, b, c] = value.split(':'),
     i = Number(b),
     j = Number(c)
@@ -1914,6 +1951,7 @@ function command(value) {
       draw()
       return
     case 'finish':
+      if(Away.busy(s)){toast('Önce aktif vardiyayı tamamla.');return}
       finish()
       return
     case 'sound':
@@ -1921,8 +1959,44 @@ function command(value) {
       if (!muted) audio()
       else if (ac) ac.suspend()
       break
+    case 'option':
+      Phone.option(b,j)
+      show(panel,true)
+      return
+    case 'commitRate':
+      if(Phone.commit(s)) {save();chime();toast('Satış takvimi güncellendi.');show('lab')}
+      return
+    case 'acceptMandate':
+      if(Phone.sign(s)){save();chime(true);show('partner')}
+      return
+    case 'armAway':
+      if(broken || !Away.arm(s,Phone.mandate(),Date.now())) {toast('Kayıt, saat veya vardiya durumunu kontrol et.');return}
+      if(!save()){delete s.away;return}
+      speed=0
+      if(walk)stopWalk()
+      show('waiting')
+      return
+    case 'resumeAway':
+      resumeAway()
+      return
+    case 'slot':
+      if(nativeStore || ![1,2,3].includes(i))return
+      if(!broken && !save())return
+      if(Mobile.remember('slot',i)) location.reload()
+      return
+    case 'sprint':
+      sprint=!sprint
+      world.run(sprint)
+      $('runMode').textContent=sprint?'Yürü':'Koş'
+      $('runMode').setAttribute('aria-pressed',String(sprint))
+      return
+    case 'large':
+      Mobile.remember('large', Mobile.pref('large','0')==='1'?0:1)
+      applySize()
+      break
     case 'quality':
-      quality = 1 - quality
+      Mobile.select(Mobile.mode===3?-1:Mobile.mode+1)
+      quality=Mobile.profile.fps===60
       world?.quality(quality)
       break
     case 'reduce':
@@ -1936,6 +2010,7 @@ function command(value) {
       gmMode = i
       break
     case 'delegate':
+      if(Away.busy(s)){toast('Önce aktif vardiyayı tamamla.');return}
       gmReport = E.delegate(s, i, gmMode)
       if (gmReport) {
         if (walk) stopWalk()
@@ -2081,6 +2156,9 @@ $('file').addEventListener('change', async (e) => {
     toast('Geçerli bir Marea kayıt dosyası seç.')
   }
 })
+document.addEventListener('change', e=>{
+  if(e.target.id==='pkScrub'){ Phone.scrub(Number(e.target.value)); show('lab',true) }
+})
 document.addEventListener('click', (e) => {
   const button = e.target.closest('button')
   if (button && !button.disabled) command(button.dataset.act)
@@ -2118,18 +2196,25 @@ document.addEventListener('visibilitychange', () => {
     save()
     world?.stop()
     ac?.suspend()
-  } else if (!muted) ac?.resume()
+  } else {
+    if(s.away)resumeAway()
+    if(!muted) ac?.resume()
+  }
   last = performance.now()
 })
 window.addEventListener('pagehide', save)
+window.addEventListener('pageshow',e=>{if(e.persisted && s.away)resumeAway()})
+document.addEventListener('freeze',save)
 let last = performance.now(),
   saved = last,
   lastHour = -1
 function loop(t) {
   requestAnimationFrame(loop)
+  if(document.hidden || s.away) {last=t;return}
+  const fps=walk||seaFrame ? Mobile.profile.fps : panel ? 8 : 30
+  if(t-last < 1000/fps-1) return
   const dt = Math.min(0.25, (t - last) / 1000)
   last = t
-  if (document.hidden) return
   if (seaFrame) {
     seaFrame(dt)
     return
@@ -2159,20 +2244,16 @@ function loop(t) {
 }
 show()
 if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
-if (
-  document.documentElement.hasAttribute('data-quick') &&
-  /\/(sofra29|vardiya28|gt271|katlar)\.html$/.test(location.pathname) &&
-  !s.over
-) {
-  const route = { '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef' }[
-    location.hash
-  ]
-  if (route) command(route)
-  else show('destinations')
+if(recovered) {save();toast('Kariyer yerel yedekten kurtarıldı.')}
+if(s.away) resumeAway()
+else if(!s.over) {
+  const route = { '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
+  if(route) command(route)
+  else show('phone')
 }
 window.addEventListener('load', () => $('load').classList.add('ready'))
 setTimeout(() => $('load').classList.add('ready'), 3500)
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./offline.js', { scope: './', updateViaCache: 'none' }).catch(() => {})
+  navigator.serviceWorker.register(new URL('offline.js',location.href), { scope: new URL('./',location.href).href, updateViaCache: 'none' }).catch(() => {})
 }
 requestAnimationFrame(loop)
