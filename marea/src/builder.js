@@ -474,6 +474,7 @@ export function builder(s, initial, opts) {
       levels = wings(p)
       titleText = 'Kat rehberi'
       body =
+        button('dinner', I('Utensils', 17) + ' Akşam servisi', 'cvWide') +
         button('duty', I('Users', 17) + ' Karşılama vardiyası', 'cvWide') +
         '<p>Bir kata gir. Üstteki oda adlarına dokunarak koridordan yürü veya yön kolunu kullan.</p>' +
         levels
@@ -583,6 +584,7 @@ export function builder(s, initial, opts) {
       ['levels', 'sales', 'manager', 'finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)
     )
       return dialog(a)
+    if (a === 'dinner') return quit('dinner')
     if (a === 'duty') return quit('duty:' + lot)
     if (a === 'reef') return quit('reef:' + lot)
     if (a === 'cancel') return dialog('')
@@ -736,7 +738,8 @@ export function builder(s, initial, opts) {
       if (floor.office && j === 1 && !sim.walking)
         byId('cvGuide').insertAdjacentHTML(
           'beforeend',
-          button('duty', I('Users', 17) + ' Karşılama', 'cvGo cvDoor'),
+          button('dinner', I('Utensils', 17) + ' Akşam servisi', 'cvWide') +
+            button('duty', I('Users', 17) + ' Karşılama', 'cvGo cvDoor'),
         )
       return
     }

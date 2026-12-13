@@ -1,3 +1,4 @@
+import { validSupper } from './supper.js'
 import * as Reef from './reef.js'
 import * as Cove from './coast.js'
 import * as N from './night.js'
@@ -992,6 +993,7 @@ export function validSave(s) {
     N.valid(s) &&
     Reef.valid(s) &&
     Cove.valid(s) &&
+    validSupper(s) &&
     validCity(s) &&
     validSea(s) &&
     validWork(s) &&

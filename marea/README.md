@@ -1,6 +1,20 @@
-# Marea 2.8 • Karşılama
+# Marea 2.9 • Gün batımı sofrası
 
-[Vardiyayı başlat](https://murattirnava.github.io/marea/vardiya28.html#vardiya) · [Tüm oyun](https://murattirnava.github.io/marea/vardiya28.html)
+[Akşam servisine gir](https://murattirnava.github.io/marea/sofra29.html#sofra) · [Tüm oyun](https://murattirnava.github.io/marea/sofra29.html)
+
+<img src="preview/mutfak29.jpg" width="185" alt="Ocak ve soğuk tezgâh" /> <img src="preview/imza29.jpg" width="185" alt="Kekikli levreğe son dokunuş" /> <img src="preview/servis29.jpg" width="185" alt="İskeleye servis" /> <img src="preview/meltem29.jpg" width="185" alt="Meltem sertleşti" />
+
+**19.00, iskele.** Üç masayı da memnun etmek için son teslim saatlerine bak. Ocak ve soğuk tezgâh aynı anda çalışır. Aynı tezgâha gelen ikinci sipariş sıraya girer. Servis düğmesine basınca saat tabağın hazır olacağı ana ilerler ve garson yola çıkar. İlk servisten sonra çıkan sorunu zaman harcayarak ya da kasadan ödeyerek çöz.
+
+**Ekibini seç.** Bu akşam otel ekibiyle devam edebilir, sıcak şefi Ece'yi, şef garson Can'ı ya da sous şef Ada'yı çağırabilirsin. Mutfak yatırımların her seviyede hazırlık süresini bir dakika azaltır. Mutfakta en az yedi kişi varsa tazelik süren bir dakika uzar. Karşılamayı önce oynarsan aynı gün giriş yapan misafirleri masalarında oda numaralarıyla görürsün. Beş yıldızla giriş yapan her konuk 800 ₺ ek bahşiş bırakır.
+
+**İmza tabak.** Mutfağa sipariş gönderdikten sonra bir tabak seçilir. Altın yaydaki boncuk yeşile dönünce sosu damlat. Üç denemen var. Her isabet 900 ₺. Her masadan beş yıldız alırsan 4.800 ₺ ve bir mühür kazanırsın. Üç mührü tamamladığında Altın Menü açılır ve sonraki servislerin her biri 2.500 ₺ fazla kazandırır.
+
+**Kariyer ve prova.** Bir oyun gününde bir akşam servisi yapabilirsin. Kadro ve davetliler ekibi seçtiğin anda sabitlenir. Her karar kaydedilir. Net kazanç son masa tamamlandığında kasaya geçer. Günü bitirmeden üç masayı da tamamla. Ücretsiz provayı istediğin kadar oynayabilirsin. Prova kasayı, mühürleri ve kariyer kaydını etkilemez.
+
+## Marea 2.8 • Karşılama
+
+[Vardiyayı başlat](https://murattirnava.github.io/marea/sofra29.html#vardiya) · [Tüm oyun](https://murattirnava.github.io/marea/sofra29.html)
 
 <img src="preview/karsilama28.jpg" width="186" alt="İlk grup" /> <img src="preview/ekip28.jpg" width="186" alt="Kat arabası" /> <img src="preview/teslim28.jpg" width="186" alt="712'ye giriş" />
 
@@ -16,9 +30,9 @@
 
 ## Marea 2.7.1 • Otelin İçinde
 
-[Oyuna gir](https://murattirnava.github.io/marea/vardiya28.html)
+[Oyuna gir](https://murattirnava.github.io/marea/sofra29.html)
 
-[Bodrum GT](https://murattirnava.github.io/marea/vardiya28.html#gt) · [Lobi](https://murattirnava.github.io/marea/vardiya28.html#lobi) · [Resif Kulübü](https://murattirnava.github.io/marea/vardiya28.html#resif)
+[Bodrum GT](https://murattirnava.github.io/marea/sofra29.html#gt) · [Lobi](https://murattirnava.github.io/marea/sofra29.html#lobi) · [Resif Kulübü](https://murattirnava.github.io/marea/sofra29.html#resif)
 
 <img src="preview/vip271.jpg" width="188" alt="Yat limanına VIP transferi" />
 

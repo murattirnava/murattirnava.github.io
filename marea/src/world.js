@@ -219,8 +219,8 @@ export function guests(scene, itinerary) {
       if (identity % 2) part(0x372821, 0, 1.56, -0.112, 0.112, 0.15, 0.09)
       else if (!desk && !custom?.staff) part(0xe2bb7c, 0, 1.674, 0, 0.214, 0.026, 0.215)
       for (const side of [-1, 1]) {
-        let a = side * phaseLeg,
-          b = a + (a < 0 ? -0.33 : 0) * (moving ? 1 : 0)
+        let a = custom?.seated ? Math.PI / 2 : side * phaseLeg,
+          b = custom?.seated ? 0 : a + (a < 0 ? -0.33 : 0) * (moving ? 1 : 0)
         const kneeZ = Math.sin(a) * 0.397,
           kneeY = 0.81 - Math.cos(a) * 0.397
         part(pants, side * 0.099, (0.81 + kneeY) / 2, kneeZ / 2, 0.089, 0.257, 0.092, -a)
@@ -244,6 +244,7 @@ export function guests(scene, itinerary) {
           0.137,
           -b * 0.65,
         )
+        if (custom?.seated || custom?.serve) a = custom.seated ? -0.52 : -1.06
         part(shirt, side * 0.218, 1.177, -Math.sin(a) * 0.126, 0.073, 0.194, 0.076, a)
         part(skin, side * 0.223, 1.31 - 0.44 * Math.cos(a), -0.44 * Math.sin(a), 0.051, 0.208, 0.056, a)
       }

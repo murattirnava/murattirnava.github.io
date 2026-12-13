@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 const read = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
-const name = 'vardiya28.html'
+const name = 'sofra29.html'
 
 test('the quick link boots the exact release without requesting legacy JS or CSS', () => {
   const html = read(name)
@@ -26,6 +26,9 @@ test('offline home, old shortcut and direct routes resolve to the same complete 
     '',
     'index.html',
     'katlar.html',
+    'gt271.html',
+    'vardiya28.html',
+    name + '#sofra',
     name,
     name + '?via=app#gt',
     name + '#lobi',

@@ -247,6 +247,7 @@ export function duty(s, { lot, save, chime, leave, reduce }) {
         cash(r.amount) +
         '</b></div>' +
         (r.rating ? '<p>Otel puanı +' + r.rating.toFixed(2).replace('.', ',') + ' · Üst sınır 10</p>' : '') +
+        (live ? btn('dinner', 'Akşam servisine geç', 'duNext') : '') +
         (live && same(b.live, b.draft)
           ? btn('visit', 'Oda ' + r.events[0].room.no + ' · Kata çık', 'duNext')
           : '') +
@@ -280,6 +281,7 @@ export function duty(s, { lot, save, chime, leave, reduce }) {
     const [a, arg] = key.split(':')
     if (a === 'visit' && mode === 'done' && live && same(b.live, b.draft))
       return close('roomVisit:' + i + ':' + r.events[0].room.no)
+    if (a === 'dinner' && live && mode === 'done') return close('dinner')
     if (a === 'exit') return close()
     if (a === 'list') {
       usingList = !usingList

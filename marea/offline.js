@@ -1,10 +1,13 @@
 // Only the game is cached. This worker is registered below /marea/.
-const version = 'marea-shift-28'
-const shell = './vardiya28.html'
+const version = 'marea-supper-29'
+const shell = './sofra29.html'
 const urlFor = (path) => new URL(path, self.registration.scope).href
-const entries = new Set(['./', './index.html', './katlar.html', './gt271.html'].map(urlFor))
+const entries = new Set(
+  ['./', './index.html', './katlar.html', './gt271.html', './vardiya28.html'].map(urlFor),
+)
 const files = [
   shell,
+  './preview/sofra29.jpg',
   './preview/karsilama28.jpg',
   './preview/gt27.jpg',
   './preview/lobi27.jpg',
