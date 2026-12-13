@@ -1,3 +1,4 @@
+import * as S from './season.js'
 import * as E from './engine.js'
 import { money as tl, pct, number as num, calendar, sum } from './engine.js'
 import { icon as I } from './icons.js'
@@ -38,9 +39,9 @@ export function collection(ui) {
     if (kind === 'reset') filter = -1
   }
   const group = (buttons) => `<div class="buttons">${buttons.join('')}</div>`
-  function welcome(id) {
+  function welcome(id, rented) {
     const o = E.properties[id]
-    return `<div class="handover">${I('KeyRound', 40)}<small>DEVİR TAMAMLANDI</small><h2>${o.name}</h2><p>${o.rooms} oda artık senin yönetiminde.</p></div>`
+    return `<div class="handover">${I('KeyRound', 40)}<small>${rented ? '28 GECE KİRALANDI' : 'DEVİR TAMAMLANDI'}</small><h2>${o.name}</h2><p>${o.rooms} oda artık senin yönetiminde.</p></div>`
   }
   function hud(s, id, q) {
     const o = E.properties[id]
@@ -75,7 +76,7 @@ export function collection(ui) {
       return btn(
         owned ? 'switch:' + id : 'property:' + id,
         `<div class="postcard">${main ? '<span class="originalHotel"></span>' : facade(id)}
-    <small class="stamp">${I(main ? 'Star' : owned ? 'KeyRound' : s.owners[id] != null ? 'Award' : 'BedDouble', 14)}${main ? 'Ana otel' : owned ? 'Portföyüm' : E.rivals[s.owners[id]] || E.styles[E.tier(id)]}</small>
+    <small class="stamp">${I(main ? 'Star' : owned ? 'KeyRound' : s.owners[id] != null ? 'Award' : 'BedDouble', 14)}${main ? 'Ana otel' : s.work?.id === id ? 'Şantiyen' : owned ? (s.portfolio?.[id]?.until ? 'Kiralık' : 'Portföyüm') : E.rivals[s.owners[id]] || E.styles[E.tier(id)]}</small>
     <div class="cardName"><h2>${o.name}</h2><span>${o.rooms} oda &nbsp; · &nbsp; ${pct(o.q.occ)} doluluk</span></div></div>
     <div class="cardBase"><div><small>${owned ? 'Günlük kâr' : 'Devir bedeli'}</small><b>${owned ? signed(o.q.profit) : tl(o.cost)}</b></div>
     <span>${owned ? (active === id ? 'Aktif' : 'Geç') : 'İncele'} ${I('ArrowRight', 14)}</span></div>`,
@@ -87,9 +88,10 @@ export function collection(ui) {
     <h2>Kıyıdaki oteller</h2></div>
     ${btn('open:rank', I('Award', 17) + ' Sıralama', 'rankLink')}</div>
     <div class="totals">${I('Building2', 16)} ${1 + s.owned.length} otel <i></i>${q.rooms + sum(s.owned.map((i) => E.properties[i].rooms))} oda<i></i>${I('Wallet', 15)} ${cash(s.cash)}</div>
+    ${s.work ? action('design:' + s.work.id, 'Şantiye · ' + E.properties[s.work.id].name, 'Construction', 'secondary') : ''}
     <div class="options">${['Pazar', 'Otellerim', 'Rakipler'].map((v, i) => btn('tab:' + i, v + ' ' + [40 - s.owned.length - Object.keys(s.owners).length, s.owned.length + 1, Object.keys(s.owners).length][i], i === tab ? 'on' : '')).join('')}</div>
     <div class="filterRow">${['Tümü', 'Maison', 'Marina', 'Palace', 'Grand'].map((n, i) => btn('filter:class:' + (i - 1), n, i - 1 === filter ? 'on' : '')).join('')}</div>
-    <div class="sortRow"><small>${tab === 2 ? 'Rakip devir payı %35' : tab === 1 ? 'Yönetmek için bir otel seç' : 'Satın almadan önce gezebilirsin'}</small>${btn('filter:sort:' + ((sort + 1) % 3), ['Fiyat ↑', 'Kâr ↓', 'Oda ↓'][sort])}</div>
+    <div class="sortRow"><small>${tab === 2 ? 'Rakip devir payı %35' : tab === 1 ? 'Yönetmek için bir otel seç' : 'Satın al veya 28 gece kirala'}</small>${btn('filter:sort:' + ((sort + 1) % 3), ['Fiyat ↑', 'Kâr ↓', 'Oda ↓'][sort])}</div>
     <div class="shelfCards">${tab === 1 && filter === -1 ? card({ id: -1, name: 'Marea Bodrum', rooms: q.rooms, q: { ...q, profit: q.profit - q.branch } }) : ''}${cards.map(card).join('')}</div>
     ${!cards.length && !(tab === 1 && filter === -1) ? p('Bu seçimde otel yok. Diğer grupları inceleyebilirsin.') : ''}</div>`
   }
@@ -112,18 +114,34 @@ export function collection(ui) {
       .join('')
     const sub = section(hotel.name, num(q.rating, 2) + ' / 10') + summary
     const back = action('open:site', 'Otel özetine dön', 'ArrowLeft', 'secondary')
+    const { entry, rent, buyout } = S.leaseTerms(id)
+    const opt = b.until
+      ? box(
+          line('Kiralık · ' + calendar(b.until) + ' son gece', tl(rent) + ' / gün') +
+            p(
+              'Kira bitmeden satın alırsan giriş bedeli fiyattan düşer. Aksi halde yatırımlarla birlikte sahibine döner.',
+            ) +
+            action('convert:' + id, 'Tapuyu al · ' + tl(buyout), 'KeyRound', 'primary', s.cash < buyout),
+          'quest',
+        )
+      : ''
     const cashbook = box(
       line('Oda cirosu', tl(q.roomRevenue)) +
         line('Ek hizmetler', tl(q.extra)) +
         line(experience, tl(q.tours)) +
-        line('Giderler', tl(-q.costs)) +
+        line('Giderler', tl(-q.costs + q.rent)) +
+        (q.rent ? line('Günlük kira', tl(-q.rent)) : '') +
         '<hr>' +
         line('Günlük net', signed(q.profit), positive(q.profit)),
     )
     if (page === 'property') {
+      if (s.work?.id === id) return cover + action('design:' + id, 'Yenileme projesine dön', 'Construction')
       return (
         cover +
         summary +
+        (!s.work && s.owners[id] == null
+          ? action('design:' + id, 'Yenileyerek devral · Plan çiz', 'Construction', 'secondary')
+          : '') +
         group([
           action('inspect:' + id, '3B ön izleme', 'Footprints', 'secondary'),
           action('open:chain', 'Pazara dön', 'ArrowLeft', 'secondary'),
@@ -134,6 +152,26 @@ export function collection(ui) {
             line('Kalan bütçe', tl(s.cash - cost), positive(s.cash - cost)) +
             action('buy:buy:' + id, 'Satın al ve otele geç', 'KeyRound', 'primary', cost > s.cash),
         ) +
+        (s.owners[id] == null
+          ? box(
+              section('28 gece kirala') +
+                line('Giriş bedeli', tl(entry)) +
+                line('Günlük kira', tl(rent)) +
+                line('Bugün kira sonrası', signed(q.profit - rent), positive(q.profit - rent)) +
+                line(
+                  '28 gece tahmini',
+                  signed(
+                    sum(Array.from({ length: 28 }, (_, i) => E.branchQuote(s, id, s.day + i).profit - rent)) -
+                      entry,
+                  ),
+                ) +
+                p(
+                  'Tahmine giriş bedeli dâhil. Bu bedeli 28 gece içinde tapu fiyatından düşebilirsin. Satın almazsan yaptığın yatırımlar otelde kalır, giriş bedeli iade edilmez.',
+                ) +
+                action('lease:' + id, 'Kirala · ' + tl(entry), 'FileSignature', 'primary', s.cash < entry),
+              'quest',
+            )
+          : '') +
         (cost > s.cash ? p('Bu tesisi devralmak için ' + tl(cost - s.cash) + ' daha gerekiyor.') : '') +
         section(title) +
         p(localDescriptions[region]) +
@@ -145,6 +183,8 @@ export function collection(ui) {
       return (
         cover +
         summary +
+        opt +
+        action('open:season', 'Sezon merkezi', 'Award', 'secondary') +
         action('walk:1', 'Lobiden tura başla', 'Footprints', 'secondary') +
         section('Şube yönetimi', num(q.rating, 2) + ' / 10') +
         controls +
@@ -161,12 +201,15 @@ export function collection(ui) {
             section('Gecelik fiyat') +
             `<div class="priceControl">${btn('manage:price:-1', I('Minus', 18), 'icon', 'aria-label="250 lira azalt"')}<h2>${tl(q.rate)}</h2>${btn('manage:price:1', I('Plus', 18), 'icon', 'aria-label="250 lira artır"')}</div>` +
             p(
-              b.rate ? 'Bu şubede sabit fiyat kullanılıyor.' : 'Fiyat piyasa ve puanla birlikte güncelleniyor.',
+              b.rate
+                ? 'Bu şubede sabit fiyat kullanılıyor.'
+                : 'Fiyat piyasa ve puanla birlikte güncelleniyor.',
             ) +
             action('manage:auto:0', 'Otomatik fiyat', 'RefreshCw', 'secondary', !b.rate),
         ) +
         section('Yedi günlük tahmin') +
         Array.from({ length: 7 }, (_, i) => {
+          if (b.until < s.day + i) return ''
           const f = E.branchQuote(s, id, s.day + i)
           return line(calendar(s.day + i) + ' · ' + pct(f.occ), signed(f.profit), positive(f.profit))
         }).join('') +
@@ -209,6 +252,7 @@ export function collection(ui) {
     if (page === 'works')
       return (
         sub +
+        opt +
         section('Kalıcı yatırımlar', cash(s.cash)) +
         E.branchProjects
           .map(([name, desc, ic], i) => {
@@ -220,7 +264,13 @@ export function collection(ui) {
                 p(desc) +
                 (level === 3
                   ? p('Tamamlandı')
-                  : action('manage:project:' + i, 'Geliştir · ' + tl(price), '', 'secondary', price > s.cash)),
+                  : action(
+                      'manage:project:' + i,
+                      'Geliştir · ' + tl(price),
+                      '',
+                      'secondary',
+                      price > s.cash,
+                    )),
             )
           })
           .join('') +
@@ -230,6 +280,7 @@ export function collection(ui) {
       return (
         sub +
         cashbook +
+        opt +
         section('Yatırımın geri dönüşü') +
         box(
           line('Takip edilen gün', b.nights) +

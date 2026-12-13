@@ -1,3 +1,5 @@
+import { reserved, validWork } from './atelier.js'
+import * as S from './season.js'
 // Marea • deterministic economy. All monetary values are in whole Turkish lira.
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 export const sum = (a) => a.reduce((s, v) => s + v, 0)
@@ -288,12 +290,12 @@ export const goals = [
   ['Ev sahibi', 'On gün boyunca kâr et.', (s) => s.green, 10, 120000],
   ['Müdavimler', 'Bir günü 9,0 ve üzeri puanla kapat.', (s) => s.best * 10, 90, 150000],
   ['Yeni kanat', 'Otelini 46 odaya çıkar.', capacity, 46, 200000],
-  ['İlk şube', 'İkinci tesisi satın al.', (s) => s.owned.length, 1, 250000],
+  ['İlk şube', 'İkinci tesisi satın al.', (s) => S.owned(s).length, 1, 250000],
   ['Adını duyur', 'Otuz gün kâr et.', (s) => s.green, 30, 380000],
   ['Ege zinciri', 'Ana otelinle birlikte 4 tesise ulaş.', (s) => s.owned.length + 1, 4, 500000],
   ['Kıyıların sahibi', '10 oteli aynı anda yönet.', (s) => s.owned.length + 1, 10, 1000000],
   ['Marea mirası', '20 oteli aynı anda yönet.', (s) => s.owned.length + 1, 20, 2500000],
-  ['Tüm kıyı', 'Kırk tesisi de portföyüne kat.', (s) => s.owned.length, 40, 5000000],
+  ['Tüm kıyı', 'Kırk tesisi de portföyüne kat.', (s) => S.owned(s).length, 40, 5000000],
 ]
 export function mission(s) {
   if (s.goal < goals.length) return goals[s.goal]
@@ -390,7 +392,9 @@ export function market(s, d = s.day) {
   return { rain, temperature, fest, demand, competitors, index: sum(competitors) / 4 / 4600, weekend, season }
 }
 export const recommended = (s, d = s.day) =>
-  base.map((p) => round((p * market(s, d).index * (1 + s.level[4] * 0.06 + (s.rating - 8.5) * 0.03)) / 50) * 50)
+  base.map(
+    (p) => round((p * market(s, d).index * (1 + s.level[4] * 0.06 + (s.rating - 8.5) * 0.03)) / 50) * 50,
+  )
 export function offers(s) {
   return [0, 1, 2].map((i) => {
     const d = s.day,
@@ -421,12 +425,17 @@ export function offers(s) {
     }
   })
 }
-export function free(s) {
-  return inventory(s)[0] - sum(s.contracts.map((c) => c.q))
+export const active = (s, c, d) =>
+  d >= Math.max(s.day, c.start || 0) && d < Math.max(s.day, c.start || 0) + c.left
+export function free(s, n = 14, start = s.day) {
+  let peak = 0
+  for (let day = start; day < start + n; day++)
+    peak = Math.max(peak, sum(s.contracts.filter((c) => active(s, c, day)).map((c) => c.q)))
+  return inventory(s)[0] - peak
 }
 export function sign(s, i) {
   const c = offers(s)[i]
-  if (!c || free(s) < c.q || s.closed.includes(i)) return false
+  if (!c || free(s, c.n) < c.q || s.closed.includes(i)) return false
   s.contracts.push({ ...c, left: c.n })
   s.signed++
   s.closed.push(i)
@@ -515,9 +524,11 @@ export function branchQuote(s, id, d = s.day, marketData = market(s, d)) {
   const guests = round(sold * (state.experience ? (m.rain ? 0.11 : 0.35) + rand(id, d + 152) * 0.26 : 0))
   const tours = guests * (820 + 30 * region)
   const overhead =
-    round(rooms * (920 + star * 115) * (1 - 0.12 * projects[2])) +
+    round(rooms * (920 + star * 115) * (1 - 0.12 * projects[2]) * (1 - 0.05 * S.level(s, 3))) +
     (state.experience ? 200 * round(rooms * 0.7) : 0)
-  const costs = round(roomRevenue * 0.137) + overhead + sold * (1240 + star * 145 + [0, 395, 886][service])
+  const rent = state.until ? S.leaseTerms(id).rent : 0
+  const costs =
+    rent + round(roomRevenue * 0.137) + overhead + sold * (1240 + star * 145 + [0, 395, 886][service])
   const profit = roomRevenue + extra + tours - costs
   const target = clamp(
     8.55 +
@@ -541,6 +552,7 @@ export function branchQuote(s, id, d = s.day, marketData = market(s, d)) {
     roomRevenue,
     extra,
     tours,
+    rent,
     costs,
     guests,
     target,
@@ -549,7 +561,7 @@ export function branchQuote(s, id, d = s.day, marketData = market(s, d)) {
   }
 }
 export function branchIncome(s, m, d = s.day) {
-  return sum(s.owned.map((id) => branchQuote(s, id, d, m).profit))
+  return sum(s.owned.map((id) => (s.portfolio?.[id]?.until < d ? 0 : branchQuote(s, id, d, m).profit)))
 }
 export function siteCost(s, id, i) {
   const b = branchState(s, id)
@@ -625,11 +637,11 @@ export function quote(s, d = s.day) {
   const m = market(s, d),
     inv = inventory(s),
     rooms = capacity(s),
-    due = s.contracts.filter((c) => c.left > d - s.day)
+    due = s.contracts.filter((c) => active(s, c, d))
   const guaranteed = sum(due.map((c) => c.q)),
     deal = sum(due.map((c) => c.net * c.q)),
     offset = sum(due.map((c) => c.advance / c.n))
-  const rates = s.auto && d > s.day ? recommended(s, d) : s.rates,
+  const rates = S.price(s, d, s.auto && d > s.day ? recommended(s, d) : s.rates),
     bench = recommended(s, d)
   const sold = inv.map((num, i) => {
     const appeal =
@@ -650,7 +662,12 @@ export function quote(s, d = s.day) {
   const individual = sum(sold.map((q, i) => q * rates[i])),
     revenue = individual + deal
   const direct = clamp(
-    0.32 + 0.1 * s.level[6] + (s.rating - 8.5) * 0.035 + (s.boost > d - s.day ? 0.17 : 0),
+    0.32 +
+      S.level(s, 0) * 0.04 +
+      Math.min(0.12, (s.season?.loyal || 0) * 0.01) +
+      0.1 * s.level[6] +
+      (s.rating - 8.5) * 0.035 +
+      (s.boost > d - s.day ? 0.17 : 0),
     0,
     0.94,
   )
@@ -661,13 +678,15 @@ export function quote(s, d = s.day) {
       320 * s.level[1] +
       (s.pool ? (m.rain ? 80 : 420) * s.level[2] + 175 : 0) +
       380 * s.level[3])
-  const serviceCost =
-    count *
-    ([590, 780, 1020][s.service] +
-      [230, 450, 850][s.menu] +
-      s.level[1] * 125 +
-      s.level[3] * 125 +
-      s.level[2] * 88)
+  const serviceCost = round(
+    (1 - 0.04 * S.level(s, 1)) *
+      count *
+      ([590, 780, 1020][s.service] +
+        [230, 450, 850][s.menu] +
+        s.level[1] * 125 +
+        s.level[3] * 125 +
+        s.level[2] * 88),
+  )
   const payroll = sum(s.staff.map((v, i) => v * wages[i]))
   const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
   const branch = branchIncome(s, m, d)
@@ -678,6 +697,7 @@ export function quote(s, d = s.day) {
   const value = count === guaranteed ? 1 : individual / Math.max(1, sum(sold.map((q, i) => q * bench[i])))
   const satisfaction = clamp(
     8.95 +
+      0.12 * S.level(s, 2) +
       (crew.eff - 1) * 3.8 +
       (s.condition - 90) * 0.022 +
       (s.morale - 80) * 0.018 +
@@ -696,6 +716,7 @@ export function quote(s, d = s.day) {
     rooms,
     sold,
     count,
+    rates,
     guaranteed,
     occ,
     deal,
@@ -732,6 +753,7 @@ export function purchase(s, key, index) {
     label = amenities[index][0]
     s.level[index]++
   } else if (key === 'buy') {
+    if (reserved(s, index)) return 'Tesis yenileniyor.'
     if (s.owned.includes(index)) return 'Bu tesis zaten sana ait.'
     label = properties[index].name
     s.owned.push(index)
@@ -781,7 +803,9 @@ export function advance(s) {
   s.rating = clamp(s.rating + (q.satisfaction - s.rating) * 0.16, 4, 10)
   s.morale = clamp(s.morale + clamp((q.crew.eff - 1) * 16, -8, 2) + s.training * 0.18 - 0.65, 15, 100)
   s.condition = clamp(s.condition - (0.65 + 0.8 * q.occ) / q.crew.coverage[3], 10, 100)
+  const season = S.settle(s, q)
   s.contracts = s.contracts.filter((c) => {
+    if (c.start > s.day) return true
     if (--c.left === 0) {
       note(s, c.agent + ' anlaşması tamamlandı. ' + c.q + ' oda serbest.')
       return false
@@ -793,7 +817,9 @@ export function advance(s) {
   s.best = Math.max(s.best, s.rating)
   const earned = reward(s)
   if (s.day % 6 === 0) {
-    const list = properties.filter((p) => !s.owned.includes(p.id) && s.owners[p.id] === undefined)
+    const list = properties.filter(
+      (p) => !reserved(s, p.id) && !s.owned.includes(p.id) && s.owners[p.id] === undefined,
+    )
     if (list.length) {
       const p = list[Math.floor(rand(s.day, 8) * list.length)],
         who = Math.floor(rand(s.day, 10) * rivals.length)
@@ -845,7 +871,7 @@ export function advance(s) {
   s.minute = 480
   if (s.auto) s.rates = recommended(s)
   if (s.cash < -500000) s.over = true
-  return { ...report, q, earned, changes, yearly }
+  return { ...report, q, earned, changes, yearly, season }
 }
 export function borrow(s) {
   if (s.debt || s.over) return false
@@ -884,7 +910,9 @@ export function validSave(s) {
       (c) =>
         c &&
         agencies.includes(c.agent) &&
-        validArray([c.q, c.n, c.left, c.net, c.advance], 5, 1, 1e8) &&
+        validArray([c.q, c.n, c.left, c.net], 4, 1, 1e8) &&
+        validArray([c.advance], 1, 0, 1e8) &&
+        c.advance <= c.net * c.q * c.n &&
         c.left <= c.n &&
         c.advance % c.n === 0,
     )
@@ -918,6 +946,8 @@ export function validSave(s) {
   return (
     validPortfolio(s) &&
     s.v === 1 &&
+    validWork(s) &&
+    S.valid(s) &&
     free(s) >= 0 &&
     Number.isInteger(s.day) &&
     s.day >= 1 &&
@@ -954,12 +984,14 @@ export function delegate(s, days, mode = 0) {
         ev[j + 1] + ev[j + 2] * [145000, 35000, 370000][mode] + ev[j + 3] * (s.morale < 60 ? 2200 : 690)
       choose(s, value(2) > value(6) ? 1 : 2)
     }
+    if (s.season?.autoGuest && !S.story(s).done) S.answer(s, mode === 1 ? 1 : 0)
     if (s.condition < 73 && !s.maintenance && !purchase(s, 'care')) maintenance++
     if (s.morale < 54 && !purchase(s, 'rest')) bonus++
     book(s, 'Genel müdür ücreti', -gmFee)
     rows.push(advance(s))
   }
   const res = {
+    notices: rows.flatMap((x) => x.season.news),
     first,
     last: s.day - 1,
     count: rows.length,

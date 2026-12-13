@@ -1,3 +1,6 @@
+import * as A from './atelier.js'
+import * as S from './season.js'
+import { desk, titles as deskTitles } from './desk.js'
 import { collection, branchNav, facade } from './collection.js'
 import * as E from './engine.js'
 import { money as tl, pct, number as num, calendar, clamp, sum } from './engine.js'
@@ -114,7 +117,7 @@ const iconBtn = (act, name, title, cls = '', sz = 20) =>
 const action = (act, txt, icon = '', cls = 'primary', disabled = false) =>
   btn(act, (icon ? I(icon, 17) : '') + txt, 'action ' + cls, disabled ? 'disabled' : '')
 const views = [
-  ['home', 'LayoutGrid', 'Genel'],
+  ['season', 'Award', 'Sezon'],
   ['rates', 'TrendingUp', 'Fiyatlar'],
   ['deal', 'Handshake', 'Kontrat'],
   ['team', 'Users', 'Personel'],
@@ -134,7 +137,8 @@ const signed = (v) => (v > 0 ? '+' : '') + tl(v)
 const cash = (n) => (Math.abs(n) < 1e7 ? tl(n) : num(n / 1e6, 2) + ' Mn ₺')
 const metric = (act, icon, label, v, color = '') =>
   btn(act, `${I(icon, 23)}<span><small>${label}</small><b class="${color}">${v}</b></span>`, 'metric')
-const timeStr = (n) => [Math.floor(n / 60), Math.floor(n % 60)].map((v) => String(v).padStart(2, '0')).join(':')
+const timeStr = (n) =>
+  [Math.floor(n / 60), Math.floor(n % 60)].map((v) => String(v).padStart(2, '0')).join(':')
 function activeSite() {
   return preview >= 0 ? preview : E.current(s)
 }
@@ -159,7 +163,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · İMZA'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · İMZA II'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -170,6 +174,23 @@ function draw() {
     `<span class="medal">${I('Flag', 19)}</span><span><small>HEDEF ${String(s.goal + 1).padStart(2, '0')}</small><b>${goal[0]}</b></span>${I('ChevronRight', 16)}`,
     'goal glass',
   )
+  if (!walk && !isBranch) {
+    const title = S.leagues[s.season?.league || 0] + ' Ligi',
+      day = S.lap(s)
+    $('mission').innerHTML += btn(
+      'open:season',
+      I('Award', 17) +
+        '<span>' +
+        title +
+        ' · ' +
+        day +
+        '/28<i style="width:' +
+        (day / 28) * 100 +
+        '%"></i></span>' +
+        I('ChevronRight', 14),
+      'seasonChip glass',
+    )
+  }
   $('pins').innerHTML =
     walk || isBranch
       ? ''
@@ -308,6 +329,7 @@ function tourInfo(location) {
           )) +
     `<div id="stick"><span></span></div><div id="walkhelp">${aerial ? 'Sürükle ve tesisi incele' : 'Zemine dokun ve yürü  ·  Sürükle ve etrafa bak'}</div>` +
     btn('halt', '<span></span>' + I('X', 15), 'glass', 'id="nowWalking" hidden') +
+    btn('open:diary', I('MessageCircle', 16) + S.story(s).name + ' ile konuş', 'glass', 'id="meet" hidden') +
     miniMap() +
     btn('interact', '', 'interact glass')
   moveButton(location)
@@ -336,6 +358,9 @@ function tourInfo(location) {
 }
 function moveButton(location) {
   const el = $('tourHud').querySelector('.interact')
+  const h = S.story(s),
+    vip = $('meet')
+  if (vip) vip.hidden = preview >= 0 || activeSite() !== -1 || h.done || meeting() !== h.spot
   if (el)
     el.innerHTML =
       location.act === 'lift'
@@ -459,14 +484,31 @@ function trend() {
   )
 }
 const hotels = collection({ btn, action, box, section, line, tiles, tile, bar, p, positive, cash, signed })
+const architect = A.atelier({ btn, action, section, line, bar, box, p, signed })
+const office = desk({ btn, action, section, line, box, bar, p, signed, positive, cash })
+const meeting = () => (walk && world ? world.besideGuest() : -1)
 function content(id) {
   if (branchNav.slice(0, 6).some((item) => item[0] === id)) return hotels.sitePanel(s, E.current(s), id)
   const q = E.quote(s),
     m = q.m
+  if (Object.hasOwn(deskTitles, id)) return office.render(id, s, q, meeting())
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'atelier':
+      return architect.render(s)
+    case 'cancelWork':
+      return (
+        p(
+          'Bu projeyi iptal edersen ' +
+            tl(A.design(s.work.id, s.work.grid).deposit) +
+            ' avansın tamamını kaybedersin. Tesis pazara döner.',
+        ) +
+        action('abandon', 'İptal et ve avanstan vazgeç', 'X', 'secondary') +
+        action('design:' + s.work.id, 'Projeye dön', 'ArrowLeft')
+      )
     case 'home':
       return (
+        action('open:season', 'Sezon merkezi', 'Award', 'secondary') +
         pic(4, 'Marea Bodrum', 'YALIKAVAK  /  ' + q.rooms + ' ODA') +
         section('Bugünün tahmini', calendar(s.day, { day: 'numeric', month: 'long', year: 'numeric' })) +
         summary(q) +
@@ -488,6 +530,7 @@ function content(id) {
       )
     case 'lobby':
       return (
+        action('open:diary', S.story(s).name + ' · ' + S.story(s).title, 'BookOpen', 'secondary') +
         pic(3, 'Lobi', 'MİSAFİR İLİŞKİLERİ') +
         decision() +
         section('Bugünkü konaklama') +
@@ -517,14 +560,26 @@ function content(id) {
     case 'rates':
       return (
         pic(0, 'Oda fiyatları', 'GELİR YÖNETİMİ') +
+        action(
+          'open:planner',
+          '14 günlük satış planı' + (S.shift(s, s.day) ? ' · Bugün %' + S.shift(s, s.day) : ''),
+          'CalendarDays',
+        ) +
         action(walk ? 'go:4' : 'walk:4', 'Deniz süitini gez', 'Footprints', 'secondary') +
         summary(q) +
-        section('Gecelik fiyatlar', q.count + ' / ' + q.rooms + ' oda') +
+        section('Baz fiyatlar', q.count + ' / ' + q.rooms + ' oda') +
         E.categories
           .map((label, i) =>
             row(
               label,
-              q.sold[i] + (i ? 0 : q.guaranteed) + '/' + q.inv[i] + ' dolu · Öneri ' + tl(E.recommended(s)[i]),
+              q.sold[i] +
+                (i ? 0 : q.guaranteed) +
+                '/' +
+                q.inv[i] +
+                ' dolu · ' +
+                (S.shift(s, s.day) ? 'Satış ' + tl(q.rates[i]) + ' · ' : '') +
+                'Öneri ' +
+                tl(E.recommended(s)[i]),
               step(
                 'rate:' + i,
                 s.rates[i].toLocaleString('tr-TR') + ' ₺',
@@ -558,7 +613,9 @@ function content(id) {
       )
     case 'deal':
       return (
-        section('Kontrat masası', E.free(s) + ' oda serbest') +
+        action('open:auction', 'Grup ihalesi · ' + S.tender(s).title, 'Handshake') +
+        action('open:planner', '14 günlük satış planı', 'CalendarDays', 'secondary') +
+        section('Kontrat masası', E.free(s) + ' oda · 14 gece ortak boşluk') +
         p(
           'Bahçe Deluxe için her gece garantili satış. İmza anında avansı alırsın. Tutar her gece eşit mahsup edilir. Karşı teklifte net fiyat %5 artar, acente masadan kalkabilir.',
         ) +
@@ -566,7 +623,12 @@ function content(id) {
           ? box(
               '<b>Yürürlükteki kontratlar</b>' +
                 s.contracts
-                  .map((c) => line(c.agent + ' · ' + c.q + ' oda', c.left + ' gece × ' + tl(c.net * c.q)))
+                  .map((c) =>
+                    line(
+                      c.agent + ' · ' + c.q + ' oda' + (c.start > s.day ? ' · ' + calendar(c.start) : ''),
+                      c.left + ' gece × ' + tl(c.net * c.q),
+                    ),
+                  )
                   .join(''),
             )
           : '') +
@@ -580,13 +642,13 @@ function content(id) {
                 line('Toplam garanti', tl(c.amount)) +
                 line('Peşin avans · ' + pct(c.av), tl(c.advance), 'green') +
                 actions([
-                  action('counter:' + c.i, 'Karşı teklif', '', 'secondary', c.q > E.free(s)),
+                  action('counter:' + c.i, 'Karşı teklif', '', 'secondary', c.q > E.free(s, c.n)),
                   action(
                     'sign:' + c.i,
-                    c.q > E.free(s) ? 'Yer yok' : 'İmzala',
+                    c.q > E.free(s, c.n) ? 'Yer yok' : 'İmzala',
                     'FileSignature',
                     'primary',
-                    c.q > E.free(s),
+                    c.q > E.free(s, c.n),
                   ),
                 ]),
             ),
@@ -714,6 +776,7 @@ function content(id) {
       )
     case 'forecast':
       return (
+        action('open:planner', '14 günlük satış planı', 'CalendarDays') +
         section(
           s.owned.length ? 'Bodrum doluluğu ve grup kârı' : '7 günlük görünüm',
           calendar(s.day, { year: 'numeric' }),
@@ -764,9 +827,20 @@ function content(id) {
         p(
           'Müdür seçtiğin süre boyunca günleri kapatır, misafir isteklerine yanıt verir ve ihtiyaç halinde bakım ve prim öder. Kontrat imzalamaz, kredi kullanmaz ve kadroyu değiştirmez.',
         ) +
+        action(
+          'autoGuest',
+          'Misafir hikâyeleri · ' + (s.season?.autoGuest ? 'Müdür yanıtlasın' : 'Bana bırak'),
+          'BookOpen',
+          'secondary',
+        ) +
+        p(
+          'Devredilen günlerde yanıtsız kalan hikâyeler ilerler. Nakit modunda müdür ikinci, diğer modlarda ilk seçeneği uygular. Kira süreleri işlemeye devam eder.',
+        ) +
         section('Karar önceliği') +
         '<div class="options">' +
-        ['Denge', 'Nakit', 'Memnuniyet'].map((v, i) => btn('mode:' + i, v, gmMode === i ? 'on' : '')).join('') +
+        ['Denge', 'Nakit', 'Memnuniyet']
+          .map((v, i) => btn('mode:' + i, v, gmMode === i ? 'on' : ''))
+          .join('') +
         '</div>' +
         box(
           line('Günlük ücret', tl(E.gmFee)) +
@@ -781,7 +855,13 @@ function content(id) {
             : p('Süreyi seçtiğinde o günleri hemen oynarsın.')) +
         actions(
           [7, 30].map((i) =>
-            action('delegate:' + i, i + ' gün ilerle', 'FastForward', 'primary', s.day < 4 || s.cash < 100000),
+            action(
+              'delegate:' + i,
+              i + ' gün ilerle',
+              'FastForward',
+              'primary',
+              s.day < 4 || s.cash < 100000,
+            ),
           ),
         )
       )
@@ -798,6 +878,7 @@ function content(id) {
             line('Ortalama doluluk', pct(gmReport.occ)) +
             line('Puan', num(gmReport.rating, 2) + ' → ' + num(s.rating, 2)),
         ) +
+        (gmReport.notices.length ? box(section('Devir süresince') + gmReport.notices.map(p).join('')) : '') +
         trend() +
         action('dismiss', 'Otele dön', 'Hotel')
       )
@@ -807,6 +888,7 @@ function content(id) {
       return hotels.sitePanel(s, propertyId, id)
     case 'news':
       return (
+        action('open:press', 'Kıyı Postası', 'NotebookText', 'secondary') +
         (!s.decision ? decision() : '') +
         section('Bodrum günlüğü', calendar(s.day)) +
         box(
@@ -844,6 +926,7 @@ function content(id) {
             line('Kapanış hareketi', signed(q.flow)) +
             line('Beklenen kasa', cash(s.cash + q.flow), positive(s.cash + q.flow)),
         ) +
+        alerts(q) +
         action('finish', 'Günü tamamla', 'ChevronsRight', 'primary', !s.decision) +
         (!s.decision ? p('Önce günün kararını ver.') : '') +
         action('open:finance', 'Hesap dökümü', 'Receipt', 'secondary')
@@ -862,6 +945,11 @@ function content(id) {
             line('Yeni bakiye', cash(s.cash)) +
             line(s.owned.length ? 'Marea Bodrum puanı' : 'Misafir puanı', num(report.rating, 2) + ' / 10') +
             p('“' + report.review + '”'),
+        ) +
+        box(
+          line('Kıyı Ligi', '+' + report.season.pts + ' puan') +
+            report.season.news.map(p).join('') +
+            action('open:season', 'Sezona bak', 'Award', 'secondary'),
         ) +
         report.earned.map((t) => p(t)).join('') +
         action('dismiss', calendar(s.day) + ' · Yeni güne başla', 'Sun') +
@@ -946,6 +1034,9 @@ function content(id) {
       return (
         pic(3, 'Marea’ya hoş geldin', 'YÖNETİCİ EL KİTABI') +
         [
+          'Sezon menüsünde haftanın lig hedefine bak. Yüz yüze görüşüp üç gün içinde 5 yakınlık kazan. Her 4 günde bir grup için kapalı zarf teklifi verebilirsin.',
+          '14 günlük takvimde gece seçip fiyatı ayarla. Kâr ve lig puanı arasındaki farkı izle. Yıldızlarını marka yeteneklerine yatır.',
+          'Zincir menüsünde bağımsız tesisleri 28 gece kiralayabilir veya plan çizerek yenileyebilirsin. İki tapulu şubeye ulaştığında isim hakkı anlaşmalarını kontrol et.',
           'Lobide misafirin isteğine cevap ver. Sol üstteki bayraktan hedefleri takip et.',
           'Fiyatlar ekranında rakiplerle karşılaştır. Doluluk, ciro ve personel ihtiyacını birlikte izle.',
           'Kontrat masasında garantili gece sat. Acente avansı nakit sağlar, toplam gelirini ikiye katlamaz.',
@@ -955,7 +1046,7 @@ function content(id) {
           '3B Gezinti’de zemine dokunarak, W A S D veya ekran çubuğuyla yürü. Bakmak için sürükle. Kat planında Yürü rotayı izler, Geç doğrudan seçtiğin alana götürür.',
           'Asansörle üst kattaki İmza süitine ve balkona çık. Giriş katında görev kartına dokunarak hedefe yürü. Anahtarı al, ardından günün teslimatını yap. Spa ve okuma salonunda misafirler için etkinlik düzenleyebilirsin.',
         ]
-          .map((t, i) => row('0' + (i + 1), t, ''))
+          .map((t, i) => row(String(i + 1).padStart(2, '0'), t, ''))
           .join('') +
         action('open:lobby', 'Lobiye git', 'ConciergeBell')
       )
@@ -1012,6 +1103,9 @@ function content(id) {
   return ''
 }
 const titles = {
+  ...deskTitles,
+  atelier: 'Mimarlık atölyesi',
+  cancelWork: 'Yenileme iptali',
   exclusive: 'Süit yönetimi',
   spa: 'Spa ve hamam',
   salon: 'Okuma salonu',
@@ -1060,6 +1154,11 @@ function show(id = '', preserve = false) {
   if (id === 'news') s.seen = s.day
   $('overlay').hidden = !id
   $('panel').className = ['close', 'report', 'reset', 'loan', 'over', 'property'].includes(id) ? 'center' : ''
+  if (id === 'atelier') $('panel').className = 'desk'
+  if (Object.hasOwn(deskTitles, id)) {
+    if (!preserve) office.reset(id)
+    $('panel').className = 'desk desk-' + id
+  }
   if (id === 'chain') $('panel').className = 'portfolio'
   if (id) {
     world?.stop()
@@ -1107,7 +1206,7 @@ function changeSite(id, acquired = false) {
   const layer = $('welcome')
   layer.hidden = !acquired
   if (acquired) {
-    layer.innerHTML = hotels.welcome(id)
+    layer.innerHTML = hotels.welcome(id, !!s.portfolio[id].until)
     acquisition = setTimeout(() => (layer.hidden = true), 2450)
   }
 }
@@ -1123,7 +1222,45 @@ function leave() {
   map.setActive(true)
   show()
 }
+function alerts(q) {
+  const arr = []
+  if (s.work && s.day >= s.work.due)
+    arr.push(action('design:' + s.work.id, 'Yenileme bitti · Teslim al', 'KeyRound', 'secondary'))
+  if (!S.story(s).done)
+    arr.push(action('open:diary', S.story(s).name + ' · Misafir notu', 'BookOpen', 'secondary'))
+  if (!S.tender(s).result && S.tender(s).days === 1)
+    arr.push(action('open:auction', 'İhalenin son günü', 'Handshake', 'secondary'))
+  for (const c of s.contracts)
+    if (c.minRating && c.left === 1 && c.start <= s.day)
+      arr.push(
+        box(
+          line(
+            c.agent + ' · Son gece',
+            num(q.satisfaction, 2) + ' / ' + num(c.minRating),
+            q.satisfaction >= c.minRating ? 'green' : 'bad',
+          ) +
+            p('Hedefin altında kalırsan ' + tl(Math.round(c.amount * 0.12)) + ' kesilir.') +
+            action('open:team', 'Ekibi düzenle', 'Users', 'secondary'),
+        ),
+      )
+  for (const id of s.owned)
+    if (s.portfolio?.[id]?.until === s.day)
+      arr.push(
+        box(
+          p(E.properties[id].name + ' bu gece sahibine dönecek.') +
+            action(
+              'convert:' + id,
+              'Satın al · ' + tl(S.leaseTerms(id).buyout),
+              'KeyRound',
+              'secondary',
+              s.cash < S.leaseTerms(id).buyout,
+            ),
+        ),
+      )
+  return arr.join('')
+}
 function finish() {
+  if (walk) stopWalk()
   const site = E.current(s) < 0 ? null : E.branchQuote(s, E.current(s))
   report = E.advance(s)
   report.site = site
@@ -1175,6 +1312,85 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'design':
+      architect.init(s, i)
+      show('atelier')
+      return
+    case 'material':
+      architect.select(i)
+      show('atelier', true)
+      return
+    case 'plot':
+      msg = architect.paint(s, i)
+      if (msg) toast(msg)
+      show('atelier', true)
+      return
+    case 'construct':
+      if (!architect.submit(s)) return
+      msg = 'Yenileme başladı.'
+      stay = false
+      break
+    case 'handover':
+      if (!A.handover(s)) return
+      E.reward(s)
+      chime(true)
+      changeSite(s.selected, true)
+      return
+    case 'abandon':
+      if (!A.abandon(s)) return
+      next = 'season'
+      stay = false
+      break
+    case 'visit': {
+      const h = S.story(s)
+      if (h.done) return
+      if (E.current(s) !== -1) changeSite(-1)
+      enter(h.spot)
+      return
+    }
+    case 'answer':
+      if (!S.answer(s, i, meeting())) return
+      msg = 'Yanıt kaydedildi · ' + S.affinity(s) + ' yakınlık'
+      chime()
+      break
+    case 'net':
+    case 'date':
+    case 'deposit':
+      office.select(a, i)
+      break
+    case 'schedule':
+      if (!office.plan(s, i)) return
+      msg = 'Gece tarifesi kaydedildi.'
+      break
+    case 'bid':
+      if (!office.submit(s)) return
+      chime(true)
+      stay = false
+      break
+    case 'license':
+      if (!S.license(s, i)) return
+      msg = 'İsim hakkı anlaşması yürürlükte.'
+      chime(true)
+      break
+    case 'learn':
+      if (!S.learn(s, i)) return
+      msg = 'Yetenek gelişti.'
+      chime(true)
+      break
+    case 'autoGuest':
+      S.start(s).autoGuest = !s.season.autoGuest
+      break
+    case 'lease':
+      if (S.lease(s, i)) {
+        chime(true)
+        changeSite(i, true)
+      }
+      return
+    case 'convert':
+      if (!S.convert(s, i)) return
+      msg = 'Tapuyu aldın.'
+      chime(true)
+      break
     case 'switch':
       changeSite(i)
       return
@@ -1292,6 +1508,7 @@ function command(value) {
     case 'delegate':
       gmReport = E.delegate(s, i, gmMode)
       if (gmReport) {
+        if (walk) stopWalk()
         speed = 0
         next = 'gmReport'
         stay = false

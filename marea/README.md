@@ -1,6 +1,18 @@
-# Marea • Hotel Empire | İmza 1.1
+# Marea • İmza II | Kıyı Ligi
 
-[İmza sürümünü oyna](https://murattirnava.github.io/marea/imza.html)
+[İmza II’yi aç](https://murattirnava.github.io/marea/sezon.html)
+
+## İlk sezon
+
+Sol alttaki **Sezon** menüsü otel özetini, misafir defterini, ihaleleri, satış takvimini, Kıyı Postası’nı ve lig tablosunu bir araya getirir. Eski kayıtlar gününü, yatırımlarını, nakdini ve kontratlarını korur. İlk sezon kaydı açtığın sabah başlar. Tüm yeni sistemler web sürümünde ücretsizdir.
+
+- **İlk üç gün** — Defne ve Can’ın düğününde hangi anının canlanacağına karar ver. İlk yanıtın ertesi günkü isteği seçer. Notu okuduktan sonra 3B buluşmaya git, altın konuşma düğmesiyle yanıt ver. Yüz yüze görüşme bir ek yakınlık getirir. 8 hikâye 24 günde bir döner. Tamamen atladığın hikâye kayıp yaratmaz. Başlatıp 5 yakınlık alamadığında Bodrum puanın düşer.
+- **Dört günde bir ihale** — Net fiyat ve avans oranıyla tek zarf ver. Sonuç hemen açıklanır. Kazanırsan yalnızca konaklama tarihlerinde Bahçe Deluxe odaları bloke olur. Standart kontratlar da o gecelerin kapasitesini kontrol eder. Son gece puanı düşükse %12 kesinti uygulanır. Her acente için güven ayrı tutulur.
+- **14 gece** — Takvimde bir gün seç. Altı fiyat senaryosu için doluluk, Bodrum faaliyet kârı ve lig puanını karşılaştır. Satıra dokunarak o geceyi programla. Baz seçimi işlemi geri alır. Tahminler kararları, nakit ödüllerini ve gelecekteki puan değişimlerini içermez.
+- **28 gün** — İlk hafta doluluk, ikinci hafta RevPAR, üçüncü hafta hizmet daha değerli. Son hafta dengeli oyna. Dört rakibe karşı ilk ikiye girerek Koy’dan Dünya’ya yüksel. Kazandığın yıldızları sadakat, satın alma, akademi ve bölge ofisi arasında dağıt. Yıldız harcamaları kalıcıdır.
+- **Zincir → Pazar** — Bağımsız bir oteli satın alabilir, 28 gece kiralayabilir veya yenileyerek devralabilirsin. Kirada günlük bedel şube giderlerine dâhil. Tapuya geçişte giriş bedeli düşülür. Süre dolarsa şube yatırımlarıyla birlikte sahibine döner. Genel müdür süreyi durdurmaz ve tapu almaz.
+- **Mimarlık atölyesi** — Planda 4–6 parça seç. Yeşil konumlar açılışta yatırım seviyesi verir. Yerleşim yönetim planıdır. Üç boyutlu otel bu seviyelerin görsel karşılıklarını ortak yerleşimde gösterir. %25 avansla tesisi ayırıp kalan bedeli teslimde ödersin. Bir defada bir proje açılır. İptalde avans iade edilmez.
+- **İsim hakkı** — En az iki tapulu şubeyle Sakız, daha sonra Kotor ve Taormina için marka lisansı ver. Ortak otelleri yerel işletmeciler yönetir. Her yedi kapanıştan beşinde ortalama puan hedefini karşıla. Ödemeler, sezon ödülleri, hikâye primleri ve kalite kesintileri hesap hareketlerinde görünür. Bunlar günlük oda faaliyet kârından ayrı tutulur.
 
 36 odalı Marea Bodrum’un yönetimine 1 Haziran 2027 sabahı 1.250.000 ₺ nakitle başlarsın. Takvim yıllar boyunca devam eder. Tesisler, işletme rakamları ve teklifler kurgusaldır.
 

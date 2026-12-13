@@ -1,3 +1,4 @@
+import { story } from './season.js'
 import * as T from 'three'
 import { makeResort } from './resort.js'
 import { scenery } from './water.js'
@@ -105,7 +106,7 @@ function makeKey(scene) {
 }
 // Articulated figures share one instance buffer, including shoes and shadows.
 function guests(scene) {
-  const mesh = new T.InstancedMesh(new T.SphereGeometry(1, 9, 7), new T.MeshLambertMaterial(), 430)
+  const mesh = new T.InstancedMesh(new T.SphereGeometry(1, 13, 10), new T.MeshLambertMaterial(), 640)
   mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
@@ -123,10 +124,12 @@ function guests(scene) {
     mesh.setMatrixAt(index, tmp.matrix.premultiply(basis))
     mesh.setColorAt(index++, palette.get(color))
   }
-  return (t, count, cam) => {
+  return (t, count, cam, visitor) => {
     index = 0
-    for (let i = 0; i < count; i++) {
-      const desk = i === 0
+    for (let i = 0; i < count + (visitor ? 1 : 0); i++) {
+      const vip = i === count,
+        desk = i === 0,
+        target = vip ? spots[visitor.spot] : null
       const lane = i % 4
       const length = [11, 26, 17, 15][lane],
         period = length * 2 + 3.2
@@ -134,34 +137,76 @@ function guests(scene) {
       const u = phase % (period / 2),
         sign = phase < period / 2 ? 1 : -1
       const pos = sign * (Math.min(length, u) - length / 2)
-      const x = desk ? 1.5 : lane === 0 ? -0.48 : lane === 1 ? pos : lane === 2 ? 14.16 : pos
-      const z = desk ? -12.48 : lane === 0 ? -3.8 + pos : lane === 1 ? 1.78 : lane === 2 ? 8.71 + pos : 17.46
+      const x = vip
+        ? target.x - 1.82 * Math.sin(target.yaw)
+        : desk
+          ? 1.5
+          : lane === 0
+            ? -0.48
+            : lane === 1
+              ? pos
+              : lane === 2
+                ? 14.16
+                : pos
+      const z = vip
+        ? target.z - 1.82 * Math.cos(target.yaw)
+        : desk
+          ? -12.48
+          : lane === 0
+            ? -3.8 + pos
+            : lane === 1
+              ? 1.78
+              : lane === 2
+                ? 8.71 + pos
+                : 17.46
       if (Math.hypot(x - cam.position.x, z - cam.position.z) < 1.17) continue
-      const yaw = desk
-        ? 0
-        : (lane % 2 === 0 ? 0 : Math.PI / 2) +
-          (sign === 1 ? 0 : Math.PI) +
-          Math.PI * clamp((u - length) / 1.6, 0, 1)
-      const moving = u < length && !desk,
+      const yaw = vip
+        ? Math.atan2(cam.position.x - x, cam.position.z - z)
+        : desk
+          ? 0
+          : (lane % 2 === 0 ? 0 : Math.PI / 2) +
+            (sign === 1 ? 0 : Math.PI) +
+            Math.PI * clamp((u - length) / 1.6, 0, 1)
+      const moving = u < length && !desk && !vip,
         phaseLeg = Math.sin(t * 5.3 + i) * 0.51 * (moving ? 1 : 0)
-      const skin = [0xe6b18a, 0xb57650, 0xecc3a2, 0x975e3c][i % 4],
-        shirt = desk ? 0x243846 : colors[i % 8],
-        pants = i % 2 ? 0xe7d9bf : 0x344854
+      const identity = vip ? visitor.id : i
+      const skin = [0xe6b18a, 0xb57650, 0xecc3a2, 0x975e3c][identity % 4],
+        shirt = vip
+          ? [0x007d7d, 0xf7d190, 0xae5242, 0xffece0][visitor.id % 4]
+          : desk
+            ? 0x243846
+            : colors[i % 8],
+        pants = identity % 2 ? 0xe7d9bf : 0x344854
       basis.makeRotationY(yaw)
-      basis.setPosition(x, 0.012 + Math.abs(phaseLeg) * 0.044, z)
-      part(shirt, 0, 1.112, 0, 0.207, 0.336, 0.139)
+      basis.setPosition(x, (target?.upper ? 3.7 : 0) + 0.012 + Math.abs(phaseLeg) * 0.044, z)
+      part(shirt, 0, 1.112, 0, 0.203, 0.309, 0.139)
+      part(shirt, 0, 1.295, 0, 0.238, 0.115, 0.118)
+      part(shirt, 0, 0.951, 0, 0.192, 0.142, 0.136)
+      part(0x493934, 0, 0.919, 0, 0.195, 0.028, 0.137)
+      part(0xe9c388, 0, 0.919, 0.136, 0.028, 0.019, 0.007)
+      part(0xfff6e6, 0, 1.367, 0.057, 0.112, 0.042, 0.07)
+      for (let k = 0; k < 4; k++)
+        part(0xf5deb3, 0, 1.29 - 0.09 * k, k === 0 ? 0.117 : 0.138, 0.008, 0.008, 0.006)
+      if (vip) {
+        part(0x453831, 0, 1.595, -0.04, 0.139, 0.16, 0.132)
+        for (const side of [-1, 1]) {
+          part(0x453831, side * 0.115, 1.55, -0.008, 0.023, 0.111, 0.076)
+          if (identity % 2 === 0) part(0xe9b460, side * 0.128, 1.52, 0.033, 0.011, 0.021, 0.01)
+          part(0xfffcf4, side * 0.044, 1.59, 0.123, 0.022, 0.012, 0.01)
+        }
+      }
       part(pants, 0, 0.84, 0, 0.19, 0.147, 0.133)
-      part(0xb28566, 0, 1.548, 0.136, 0.022, 0.032, 0.02)
+      part(skin, 0, 1.553, 0.135, 0.014, 0.025, 0.014)
       for (const side of [-1, 1]) {
-        part(0x262123, side * 0.047, 1.59, 0.122, 0.012, 0.011, 0.01)
+        part(0x262123, side * 0.044, 1.59, 0.13, 0.012, 0.011, 0.01)
         part(0x53372a, side * 0.047, 1.619, 0.115, 0.022, 0.005, 0.007)
         part(skin, side * 0.114, 1.568, 0.002, 0.021, 0.037, 0.026)
       }
-      part(0x7e4135, 0, 1.505, 0.124, 0.029, 0.006, 0.01)
+      part(0x7e4135, 0, 1.505, 0.124, 0.032, 0.007, 0.01)
       part(skin, 0, 1.41, 0, 0.073, 0.127, 0.076)
       part(skin, 0, 1.569, 0, 0.12, 0.167, 0.137)
-      part(i % 3 ? 0x382a23 : 0x835731, 0, 1.644, -0.036, 0.132, 0.115, 0.131)
-      if (i % 2) part(0x372821, 0, 1.56, -0.112, 0.112, 0.15, 0.09)
+      part(identity % 3 ? 0x382a23 : 0x835731, 0, 1.644, -0.036, 0.132, 0.115, 0.131)
+      if (identity % 2) part(0x372821, 0, 1.56, -0.112, 0.112, 0.15, 0.09)
       else if (!desk) part(0xe2bb7c, 0, 1.674, 0, 0.214, 0.026, 0.215)
       for (const side of [-1, 1]) {
         let a = side * phaseLeg,
@@ -445,6 +490,7 @@ export function createWorld(canvas, opts) {
   let order,
     high = opts.quality,
     s,
+    visitor = null,
     guestsNow = 1,
     rain = false,
     lastLocation = '',
@@ -500,7 +546,9 @@ export function createWorld(canvas, opts) {
   addEventListener('blur', stop)
   addEventListener('keydown', (e) => {
     if (canvas.hidden || !document.getElementById('overlay').hidden) return
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    if (
+      ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)
+    ) {
       held.add(e.code)
       e.preventDefault()
     }
@@ -546,6 +594,7 @@ export function createWorld(canvas, opts) {
     if (id !== siteId) build(id)
     s = state
     rain = q.m.rain
+    visitor = !preview && id === -1 && !story(s).done ? story(s) : null
     guestsNow = 1 + Math.round(q.occ * 10)
     hide = hiding[(s.day - 1) % hiding.length]
     key.visible = !preview && s.found !== s.day
@@ -658,15 +707,15 @@ export function createWorld(canvas, opts) {
         el = document.getElementById('distance')
       if (el.textContent !== dist) el.textContent = dist
     }
-    if (lastLocation !== loc.title) {
+    if (lastLocation !== loc.title + besideGuest()) {
       opts.moveButton(loc)
-      lastLocation = loc.title
+      lastLocation = loc.title + besideGuest()
     }
     renderPlan()
     resort.tint(night)
     key.rotation.y = t * 1.65
     key.position.y = 1.19 + Math.sin(t * 2.1) * 0.08
-    tourists(t, guestsNow, cam)
+    tourists(t, guestsNow, cam, visitor)
     const refresh = prevMirror < 0 || now - prevMirror > (dirty ? (high ? 32 : 78) : high ? 150 : 350)
     if (refresh) prevMirror = now
     water(reduce ? 0 : t, night, rain, refresh)
@@ -674,7 +723,15 @@ export function createWorld(canvas, opts) {
     dirty = false
     prevDraw = now
   }
+  function besideGuest() {
+    if (!visitor || fly) return -1
+    const p = spots[visitor.spot]
+    return !!p.upper === upper && Math.hypot(cam.position.x - p.x, cam.position.z - p.z) < 2.4
+      ? visitor.spot
+      : -1
+  }
   return {
+    besideGuest,
     navigate,
     renderPlan,
     upstairs: () => upper,
