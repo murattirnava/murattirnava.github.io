@@ -1,3 +1,5 @@
+import { marina, sail } from './marina.js'
+import { createRun, refit } from './voyage.js'
 import * as A from './atelier.js'
 import * as S from './season.js'
 import { desk, titles as deskTitles } from './desk.js'
@@ -10,6 +12,7 @@ import { createWorld } from './world.js'
 const $ = (id) => document.getElementById(id),
   map = setupMap(),
   key = 'marea.hotel.v1'
+let seaFrame
 let preview = -1,
   acquisition = 0
 let gmMode = 0,
@@ -163,7 +166,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · İMZA II'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · MAVİ ROTA'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -214,7 +217,8 @@ function draw() {
     `<div class="clockcard glass">${btn('open:forecast', `<span class="weather">${I(q.m.rain ? 'CloudRain' : s.minute >= 1140 ? 'Moon' : 'Sun', 22)}<span>${q.m.temperature}°</span></span><span class="when"><b id="date">${calendar(s.day, { day: 'numeric', month: 'short' })} · ${calendar(s.day, { weekday: 'short' })}</b><span id="hour">${timeStr(s.minute)}</span></span>`, 'time')}<div class="time-tools">${[0, 1, 3, 8].map((v, i) => btn('speed:' + v, i > 1 ? v + '×' : I(i ? 'Play' : 'Pause', 15), speed === v ? 'selected' : '', `aria-label="${['Duraklat', 'Oynat', '3 kat hız', '8 kat hız'][i]}"`)).join('')}</div></div>`
   $('end').innerHTML = walk
     ? ''
-    : btn('walk', I('Footprints', 18) + '3B Gezinti', 'tour glass') +
+    : btn('open:marina', I('Sailboat', 18) + 'Mavi Rota', 'tour glass charter') +
+      btn('walk', I('Footprints', 18) + '3B Gezinti', 'tour glass') +
       btn('open:close', 'Günü bitir' + I('ChevronsRight', 21), 'finish')
 
   if (isBranch && !walk)
@@ -494,6 +498,8 @@ function content(id) {
   if (Object.hasOwn(deskTitles, id)) return office.render(id, s, q, meeting())
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'marina':
+      return marina(s, { action, box, p, section, line, tiles, tile })
     case 'atelier':
       return architect.render(s)
     case 'cancelWork':
@@ -613,6 +619,7 @@ function content(id) {
       )
     case 'deal':
       return (
+        action('open:marina', 'İskele · Mavi Rota', 'Sailboat', 'secondary') +
         action('open:auction', 'Grup ihalesi · ' + S.tender(s).title, 'Handshake') +
         action('open:planner', '14 günlük satış planı', 'CalendarDays', 'secondary') +
         section('Kontrat masası', E.free(s) + ' oda · 14 gece ortak boşluk') +
@@ -1103,6 +1110,7 @@ function content(id) {
   return ''
 }
 const titles = {
+  marina: 'Marina',
   ...deskTitles,
   atelier: 'Mimarlık atölyesi',
   cancelWork: 'Yenileme iptali',
@@ -1273,7 +1281,7 @@ function command(value) {
   const [a, b, c] = value.split(':'),
     i = Number(b),
     j = Number(c)
-  if (s.over && a !== 'reset') return
+  if (seaFrame || (s.over && a !== 'reset')) return
   if ($('liftDoors')) return
   if (a === 'lift' || (walk && a === 'interact' && world.nearest().act === 'lift')) {
     if (!walk || $('liftDoors')) return
@@ -1312,6 +1320,36 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'launch': {
+      const r = createRun(s, i, E.quote(s))
+      if (!r || seaFrame) return
+      speed = 0
+      if (walk) stopWalk()
+      save()
+      show()
+      try {
+        seaFrame = sail(s, r, {
+          chime,
+          save,
+          reduce,
+          ac: muted ? null : ac,
+          leave() {
+            seaFrame = null
+            show('marina')
+          },
+        })
+      } catch {
+        show('marina')
+        toast('Tekne turu için WebGL 2 desteği gerekiyor.')
+      }
+      return
+    }
+    case 'refit':
+      if (refit(s, i, E.book)) {
+        msg = 'Teknen yenilendi.'
+        chime(true)
+      }
+      break
     case 'design':
       architect.init(s, i)
       show('atelier')
@@ -1657,7 +1695,7 @@ document.addEventListener('click', (e) => {
   else if (e.target === $('overlay')) show()
 })
 document.addEventListener('keydown', (e) => {
-  if (e.repeat) return
+  if (seaFrame || e.repeat) return
   if (e.code === 'Escape') {
     if (panel) show()
     else if (clean) command('clean')
@@ -1700,6 +1738,10 @@ function loop(t) {
   const dt = Math.min(0.25, (t - last) / 1000)
   last = t
   if (document.hidden) return
+  if (seaFrame) {
+    seaFrame(dt)
+    return
+  }
   if (!panel && speed && preview < 0 && !s.over) {
     s.minute += dt * speed * 4
     if (s.minute >= 1380) {

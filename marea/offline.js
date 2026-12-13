@@ -1,10 +1,11 @@
 // Only the game is cached. This worker is registered below /marea/.
-const version = 'marea-signature-20-r1'
+const version = 'marea-sea-21-r1'
 const files = [
   './',
   './index.html',
   './imza.html',
   './sezon.html',
+  './deniz.html',
   ...Array.from({ length: 10 }, (_, i) => './assets/coast/' + i + '.webp'),
   './style.css',
   './game.js',

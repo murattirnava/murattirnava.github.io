@@ -2933,3 +2933,461 @@ nav button[data-act='open:season'] {
     display: none;
   }
 }
+.tour.charter {
+  color: #aeffe3;
+  background: #09363ce8;
+  border: 1px solid #abedce75;
+}
+.tour.charter svg {
+  color: #8cebd3;
+}
+.marinaHero {
+  padding: 17px 18px;
+  border-radius: 18px;
+  background:
+    linear-gradient(15deg, #001725d6, #01102020),
+    url(assets/day.webp) center 32% / cover;
+}
+.marinaHero div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--cream);
+  letter-spacing: 2px;
+  font-weight: 750;
+}
+.marinaHero h2 {
+  font-size: 37px;
+  margin-top: 26px;
+}
+.marinaCard {
+  background: linear-gradient(135deg, #51b3a21e, #051c260a);
+}
+.marinaCard h2 {
+  font-size: 27px;
+}
+.marinaCard p {
+  margin: 5px 0;
+}
+#voyage,
+#controlsSea,
+#voyage canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#voyage {
+  z-index: 40;
+  background: #0c3242;
+  overflow: hidden;
+  isolation: isolate;
+}
+#controlsSea {
+  background: linear-gradient(180deg, #031a3450, transparent 25%, transparent 65%, #041e3447);
+}
+#controlsSea button {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#helmTop,
+#throttle,
+#instrument,
+#sonar,
+#navText,
+.pilot {
+  position: absolute;
+}
+#helmTop,
+#throttle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  left: var(--l);
+  right: var(--r);
+}
+#helmTop {
+  top: var(--t);
+}
+#throttle {
+  bottom: var(--b);
+}
+#throttle div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.helmIcon,
+.course,
+#throttle button,
+#instrument,
+#sonar,
+.pilot,
+#navText:not(:empty) {
+  background: linear-gradient(140deg, #0c3141ee, #061c27df);
+  border: 1px solid #e6f6ff48;
+  box-shadow:
+    0 5px 18px #00142431,
+    inset 0 1px #ffffff13;
+  color: #fff;
+}
+.helmIcon,
+#throttle button {
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+.course {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  padding: 10px 16px;
+  border-radius: 22px;
+}
+.course i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid #f2d68880;
+  color: var(--gold);
+}
+.course small {
+  font-weight: 750;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--gold);
+  display: block;
+}
+.course b {
+  display: block;
+  font-size: 14px;
+  margin-top: 2px;
+}
+#instrument {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  top: calc(var(--t) + 73px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 750;
+  padding: 8px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#knots {
+  color: var(--green);
+}
+#bumps {
+  color: var(--gold);
+}
+#sonar {
+  height: 105px;
+  width: 105px;
+  top: calc(var(--t) + 68px);
+  right: var(--r);
+  border-radius: 50%;
+  padding: 3px;
+  background: #083443ce;
+}
+#sonar svg {
+  width: 100%;
+  height: 100%;
+}
+#navText {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--b) + 125px);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  padding: 9px 15px;
+  border-radius: 24px;
+}
+#throttle button {
+  width: 64px;
+  height: 64px;
+  position: relative;
+}
+#throttle button:active {
+  color: var(--cream);
+  background: #217d7e;
+}
+#throttle [data-sail='left'] svg {
+  transform: rotate(180deg);
+}
+#throttle [data-sail='brake'] svg {
+  transform: rotate(90deg);
+}
+#throttle [data-sail='fast'] {
+  background: linear-gradient(#ffe8b2, #efbb78);
+  color: #0b2432;
+  overflow: hidden;
+}
+#throttle [data-sail='fast'] svg {
+  transform: rotate(-90deg);
+}
+#power {
+  position: absolute;
+  bottom: 7px;
+  left: 0;
+  height: 4px;
+  background: #965925;
+}
+.pilot {
+  border-radius: 24px;
+  bottom: calc(var(--b) + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 800;
+  font-size: 12px;
+  height: 41px;
+  min-width: 100px;
+  padding: 0 13px;
+}
+.pilot.active {
+  color: var(--green);
+}
+#seaSheet:not(:empty) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  background: linear-gradient(transparent 30%, #00192466);
+  padding: var(--t) var(--r) var(--b) var(--l);
+}
+#seaSheet article {
+  background: linear-gradient(140deg, #143545f5, #081e29f5);
+  width: min(395px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding: 20px;
+  border: 1px solid #f0e4c546;
+  box-shadow: 0 9px 34px #05243761;
+  border-radius: 24px;
+  margin: 0;
+}
+#seaSheet article p {
+  color: #e1edef;
+}
+#voyage:not([data-phase='sail']) :is(#throttle, #sonar, #instrument, .pilot, #navText),
+#voyage:not([data-phase='sail']) #helmTop {
+  display: none;
+}
+#voyage[data-phase='photo'] #helmTop {
+  display: flex;
+}
+#voyage[data-phase='photo'] #helmTop :is(.course, [data-sail='view']) {
+  display: none;
+}
+#voyage[data-phase='photo'] #seaSheet {
+  pointer-events: none;
+}
+#voyage[data-phase='photo'] #seaSheet article {
+  pointer-events: auto;
+}
+#voyage[data-phase='ready'] #seaSheet article {
+  padding: 17px 19px;
+}
+#voyage[data-phase='ready'] [data-sail='leave'] {
+  border: 0;
+  background: none;
+  min-height: 28px;
+  padding: 0;
+}
+#voyage[data-phase='ready'] #seaSheet article p {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.timing {
+  height: 13px;
+  background: #ffffff25;
+  border-radius: 10px;
+  position: relative;
+  margin: 16px 0;
+}
+.timing b {
+  position: absolute;
+  left: 32%;
+  width: 36%;
+  height: 100%;
+  background: #e8ac58;
+}
+.timing i {
+  position: absolute;
+  background: #fff;
+  border-radius: 2px;
+  top: -5px;
+  height: 23px;
+  width: 4px;
+  transform: translateX(-50%);
+}
+@media (max-width: 600px) {
+  #sonar {
+    width: 79px;
+    height: 79px;
+    top: calc(var(--t) + 118px);
+  }
+  #throttle button {
+    width: clamp(48px, 15vw, 62px);
+    height: clamp(48px, 15vw, 62px);
+  }
+  .pilot {
+    bottom: calc(var(--b) + 71px);
+    min-width: 85px;
+    height: 34px;
+    font-size: 11px;
+  }
+  .course {
+    padding: 9px 12px;
+    min-width: 0;
+    gap: 8px;
+  }
+  .course b {
+    font-size: 12px;
+  }
+  #instrument {
+    top: calc(var(--t) + 64px);
+  }
+  .helmIcon {
+    width: 43px;
+    height: 43px;
+  }
+}
+@media (max-height: 520px) {
+  #seaSheet:not(:empty) {
+    justify-content: flex-end;
+    align-items: center;
+  }
+  #seaSheet article {
+    width: 340px;
+    padding: 13px;
+  }
+  #seaSheet .action {
+    min-height: 36px;
+    margin: 3px 0;
+    padding: 7px;
+  }
+  #seaSheet article p {
+    margin: 6px 0;
+    font-size: 12px;
+  }
+  #sonar {
+    height: 77px;
+    width: 77px;
+  }
+  #throttle button {
+    width: 52px;
+    height: 52px;
+  }
+  #navText {
+    bottom: calc(var(--b) + 64px);
+  }
+  #instrument {
+    top: calc(var(--t) + 65px);
+  }
+}
+@media (max-height: 565px) and (max-width: 740px) {
+  #end {
+    gap: 4px;
+  }
+  .tour.charter {
+    min-width: 0;
+    padding: 6px 10px;
+    font-size: 11px;
+    height: 33px;
+  }
+}
+.seaCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+  background: #193c46;
+  padding: 7px;
+  border: 1px solid #a2e5dc50;
+  border-radius: 15px;
+  font-size: 13px;
+  color: #ffe2a4;
+  user-select: auto;
+  -webkit-touch-callout: default;
+}
+.seaCard img {
+  width: 74px;
+  height: 74px;
+  border-radius: 10px;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default;
+}
+#voyage,
+#controlsSea {
+  touch-action: pan-y;
+}
+#seaSheet button {
+  touch-action: manipulation;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #voyage[data-phase='photo'] #seaSheet article {
+    width: 260px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #navText {
+    bottom: calc(var(--b) + 65px);
+    left: var(--l);
+    transform: none;
+    font-size: 11px;
+  }
+  #instrument {
+    left: var(--l);
+    transform: none;
+    top: calc(var(--t) + 60px);
+    font-size: 10px;
+    gap: 7px;
+    padding: 8px;
+  }
+  .pilot {
+    left: var(--l);
+    transform: none;
+    bottom: calc(var(--b) + 108px);
+    height: 33px;
+    min-width: 82px;
+    font-size: 11px;
+  }
+  #throttle button {
+    width: 49px;
+    height: 49px;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .pilot {
+    bottom: calc(var(--b) + 62px);
+  }
+  #navText {
+    left: auto;
+    right: var(--r);
+    max-width: 190px;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #app:not(.walk) #camera {
+    top: calc(var(--t) + 49px);
+    transform: none;
+  }
+  #app:not(.walk) .camgroup {
+    flex-direction: row;
+  }
+}

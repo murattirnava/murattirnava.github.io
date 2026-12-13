@@ -1,3 +1,4 @@
+import { validSea } from './voyage.js'
 import { reserved, validWork } from './atelier.js'
 import * as S from './season.js'
 // Marea • deterministic economy. All monetary values are in whole Turkish lira.
@@ -946,6 +947,7 @@ export function validSave(s) {
   return (
     validPortfolio(s) &&
     s.v === 1 &&
+    validSea(s) &&
     validWork(s) &&
     S.valid(s) &&
     free(s) >= 0 &&

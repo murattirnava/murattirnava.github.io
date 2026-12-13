@@ -1,6 +1,18 @@
-# Marea • İmza II | Kıyı Ligi
+# Marea • Mavi Rota
 
-[İmza II’yi aç](https://murattirnava.github.io/marea/sezon.html)
+[Marinaya git](https://murattirnava.github.io/marea/deniz.html)
+
+<img src="preview/fener.jpg" width="245" alt="Gün batımında Fener rotası" /> <img src="preview/resif.jpg" width="245" alt="Yunus resifinde fotoğraf çekimi" /> <img src="preview/yakamoz.jpg" width="245" alt="Gece havadan bakış" />
+
+## Kaptanın ilk seferi
+
+Otel ekranında **Mavi Rota** düğmesine veya 3B gezintide iskeledeki kontrat masasına dokun. **Turkuaz koy** ile başlayıp **Demir al** seçeneğini kullan. Tur sırasında otel saati durur. Gündüz, gün batımı ve gece ışıkları rotaya bağlıdır.
+
+- **Dümen** — Tekne kendiliğinden ilerler. Soldaki oklar yönü, sağdaki düğmeler hızı kontrol eder. Masaüstünde oklar veya WASD, kamera için C, duraklatmak için Esc, deklanşör için boşluk tuşu kullanılabilir. Yardımı kapatırsan dümen tamamen sana geçer.
+- **Koyda mola** — İkinci durakta yüzme molasıyla puan kazan veya yunus resifine git. İşaret altın bölgeye geldiğinde çek. Dönüşte kartpostalı indirebilirsin. Her rotanın son başarılı fotoğrafı cihazdaki Koy albümünde tutulur, taşınabilir kariyer kaydına eklenmez.
+- **Prim** — Hasarsız dönüş 4.500 ₺, aynı seferde süre hedefi 5.500 ₺ ve en az %75 manuel seyir 9.000 ₺ kazandırır. Her hasar 3.500 ₺ onarım bedeli doğurur. Sefer geliri sıfırın altına düşmez. Tersanede koltuk, motor ve kamera satın alabilirsin. Tüm bedeller oyun parasıdır.
+- **Yakamoz** — Turkuaz koy ve Fener rotasında farklı oyun günlerinde birer gelir getiren sefer tamamla. Gece rotasında kamerayı iki kez değiştirip teknenin arkasındaki ışıklı izi izle.
+- **Kayıt** — Bodrum’daki doluluk ve yağmur tur talebini belirler. Her oyun gününde misafirli ilk tamamlanan tur kasaya ve puana işlenir. Serbest turlar ve iptal edilen seferler bu değerleri değiştirmez. Eski kariyerler aynı tarayıcıda devam eder.
 
 ## İlk sezon
 
@@ -71,6 +83,7 @@ npm test
 npm run build
 ```
 
+- `src/voyage.js`, `src/marina.js`, `src/bay.js` ve `src/postcard.js` tekne fiziği, görevler, sefer ekranları, deniz sahnesi ve fotoğraf albümünü çalıştırır.
 - `src/engine.js` ekonomi, pazar, ödüller, anlaşmalar, kayıt denetimi ve gün kapanışını hesaplar.
 - `src/main.js` arayüzü, saat akışını, kayıtları ve sesleri yönetir.
 - `src/collection.js` şube galerisi ve saha yönetimini, `src/navigation.js` engeller arasındaki yürüyüş rotalarını oluşturur.
