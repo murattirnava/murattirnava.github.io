@@ -1,8 +1,13 @@
 // Only the game is cached. This worker is registered below /marea/.
-const version = 'marea-hotel-27-r1'
+const version = 'marea-gt-271'
+const shell = './gt271.html'
+const urlFor = (path) => new URL(path, self.registration.scope).href
+const entries = new Set(['./', './index.html', './katlar.html'].map(urlFor))
 const files = [
-  './',
-  './index.html',
+  shell,
+  './preview/gt27.jpg',
+  './preview/lobi27.jpg',
+  './preview/resif27.jpg',
   './imza.html',
   './sezon.html',
   './deniz.html',
@@ -10,10 +15,7 @@ const files = [
   './davet.html',
   './gece.html',
   './koy.html',
-  './katlar.html',
   ...Array.from({ length: 10 }, (_, i) => './assets/coast/' + i + '.webp'),
-  './style.css',
-  './game.js',
   './manifest.webmanifest',
   ...[
     'icon-192.png',
@@ -61,6 +63,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET') return
   url.search = ''
-  if (!urls.has(url.href)) return
-  e.respondWith(caches.open(version).then(async (cache) => (await cache.match(url.href)) || fetch(e.request)))
+  url.hash = ''
+  // Reuse the same complete release for the home page and the previous shortcut.
+  // They cannot end up with scripts or styles from a different build.
+  const key = entries.has(url.href) ? urlFor(shell) : url.href
+  if (!urls.has(key)) return
+  e.respondWith(caches.open(version).then(async (cache) => (await cache.match(key)) || fetch(e.request)))
 })

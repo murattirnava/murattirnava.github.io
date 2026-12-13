@@ -5692,3 +5692,34 @@ nav button[data-act='open:season'] {
   left: var(--edge);
   transform: none;
 }
+.releaseCards {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.releaseCards .visit27 {
+  display: grid;
+  grid-template-columns: 33% 1fr 20px;
+  padding: 0 10px 0 0;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid #e1c49e44;
+  background: linear-gradient(110deg,#285566,#14333d);
+  border-radius: 17px;
+  overflow: hidden;
+  color: #fff3de;
+}
+.visit27 img {
+  width: 100%;
+  height: clamp(90px, 16svh, 133px);
+  object-fit: cover;
+  object-position: 50% 38%;
+}
+.visit27:first-child img {object-position: 50% 24%}
+.visit27:nth-child(2) img {object-position: 50% 38%}
+.visit27 strong, .visit27 small {display:block}
+.visit27 strong {font: 600 clamp(21px,6vw,26px)/1.05 Cormorant,Georgia,serif}
+.visit27 small {margin-top:6px;font: 600 11px/1.4 Manrope,sans-serif;color:#c7e5e6}
+.visit27 svg {color: #ffdc9a}
+.visit27 > svg:first-child {justify-self: center; margin: 25px 0}

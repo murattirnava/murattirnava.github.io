@@ -830,6 +830,12 @@ export function builder(s, initial, opts) {
     axes.x = axes.z = 0
   })
   draw()
+  if (opts.foyer) {
+    levels = wings(draft())
+    if (!sim) message('İç mekân için WebGL 2 gerekiyor.')
+    else if (levels[0]?.office) act('level:0')
+    else message('Taslağında lobi yok. Boş bir parsel seçip lobi ekle.')
+  }
   return (dt) => {
     if (toastTime > 0 && (toastTime -= dt) <= 0) byId('cvMessage').hidden = true
     if (!sim || sheet) return

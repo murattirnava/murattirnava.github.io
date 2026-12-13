@@ -1,6 +1,10 @@
-# Marea 2.7 • Otelin İçinde
+# Marea 2.7.1 • Otelin İçinde
 
-[Oyuna gir](https://murattirnava.github.io/marea/katlar.html)
+[Oyuna gir](https://murattirnava.github.io/marea/gt271.html)
+
+[Bodrum GT](https://murattirnava.github.io/marea/gt271.html#gt) · [Lobi](https://murattirnava.github.io/marea/gt271.html#lobi) · [Resif Kulübü](https://murattirnava.github.io/marea/gt271.html#resif)
+
+<img src="preview/vip271.jpg" width="188" alt="Yat limanına VIP transferi" />
 
 <img src="preview/lobi27.jpg" width="188" alt="Ana lobi" /> <img src="preview/koridor27.jpg" width="188" alt="Otel 07 koridoru" /> <img src="preview/oda27.jpg" width="188" alt="712 numaralı oda" />
 
