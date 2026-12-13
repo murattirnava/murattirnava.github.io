@@ -1,3 +1,4 @@
+import { wings, location, levelName } from './interior.js'
 import { snapshot, card } from './postcard.js'
 import * as C from './coast.js'
 import * as E from './engine.js'
@@ -42,6 +43,8 @@ export function builder(s, initial, opts) {
     status = byId('cvStatus')
   const undo = [[], [], []],
     redo = [[], [], []]
+  let floor = null,
+    levels = []
   let lot = C.lots[initial] ? initial : 0,
     slot = 7,
     tab = 0,
@@ -192,9 +195,9 @@ export function builder(s, initial, opts) {
       tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', walk ? 'Tasarıma dön' : 'Otele dön') +
       (walk
         ? '<div>' +
-          gold(active() ? 'TESİS TURU' : 'ÖN İZLEME') +
+          gold(floor ? 'İÇ MEKÂN' : active() ? 'TESİS TURU' : 'ÖN İZLEME') +
           '<strong>' +
-          C.lots[lot].name +
+          (floor ? levelName(floor) : C.lots[lot].name) +
           '</strong></div>'
         : button(
             'lots',
@@ -207,7 +210,11 @@ export function builder(s, initial, opts) {
             'cvTitle',
           )) +
       (walk
-        ? button('jump', I('Map', 17) + ' Rota', 'cvGo')
+        ? button(
+            floor ? 'levels' : 'jump',
+            I(floor ? 'Layers' : 'Map', 17) + (floor ? ' Katlar' : ' Rota'),
+            'cvGo',
+          )
         : tool('help', 'CircleHelp', 'Nasıl oynanır?') + tour)
     byId('cvTools').innerHTML = sim
       ? film
@@ -222,6 +229,11 @@ export function builder(s, initial, opts) {
               tool('out', 'Minus', 'Uzaklaş') +
               tool('reset', 'Focus', 'Ortala'))
       : ''
+    if (!film && sim && !floor && wings(p).length)
+      byId('cvTools').insertAdjacentHTML(
+        'afterbegin',
+        button('levels', I('Layers', 17) + ' Katlar', 'cvFloors'),
+      )
     pins.innerHTML = walk
       ? ''
       : p.cells
@@ -241,8 +253,18 @@ export function builder(s, initial, opts) {
           .join('')
     locate()
     if (walk) {
+      if (!floor) levels = wings(p)
       status.innerHTML =
         '<div id="cvPad" aria-label="Yürümek için sürükle"><i></i></div><div id="cvAim"></div><div id="cvGuide"></div>'
+      if (floor)
+        status.insertAdjacentHTML(
+          'beforeend',
+          '<div class="cvStrip">' +
+            [-1, ...floor.places.keys()]
+              .map((i) => button('room:' + i, i < 0 ? 'Koridor' : floor.places[i]))
+              .join('') +
+            '</div>',
+        )
       lastStep = ''
       deck.innerHTML = ''
     } else {
@@ -364,7 +386,7 @@ export function builder(s, initial, opts) {
     if (k === 'help') {
       titleText = 'Kıyı Mimarı'
       body =
-        '<p>Numaraya dokun, ardından yapı seç. Lobi tektir. Yeni bir yere koyarsan eski yapıyla yer değiştirir. Taşı düğmesiyle diğer yapıları da değiştirebilirsin.</p>' +
+        '<p>Katlar ile lobiye, yönetim ofislerine ve konaklama katlarına geç. Oda adına dokunarak yürüyebilirsin.</p><p>Numaraya dokun, ardından yapı seç. Lobi tektir. Yeni bir yere koyarsan eski yapıyla yer değiştirir. Taşı düğmesiyle diğer yapıları da değiştirebilirsin.</p>' +
         '<p>Otel bloğu 6, villa 2 oda sağlar. Denize en yakın parseller 01, 02 ve 03. Bahçeye komşu villa veya spa, havuza komşu restoran daha fazla misafir çeker.</p>' +
         '<p>Kamera ile havadan veya yürürken kartpostal çek. Görüntüyü sürükleyerek çevir, iki parmakla yakınlaş. Gez ile seçtiğin planın içinde dolaş. Yön düğmesini sürükle veya zemine dokun. Rota menüsünden bir yapıya geçebilirsin.</p>' +
         '<p>Taslaklar otomatik kaydolur. Tapu ve inşaat için onay verdiğinde oyun kasandan ödeme alınır. Günleri otel ekranından ilerlet. Açılıştan sonra üç noktayı denetleyerek günlük 12.500 ₺ prim al.</p>' +
@@ -445,9 +467,73 @@ export function builder(s, initial, opts) {
       }
       body += button('cancel', 'Kameraya dön', 'cvWide')
     }
+    if (k === 'levels') {
+      levels = wings(p)
+      titleText = 'Kat rehberi'
+      body =
+        '<p>Bir kata gir. Üstteki oda adlarına dokunarak koridordan yürü veya yön kolunu kullan.</p>' +
+        levels
+          .map((f, j) =>
+            button(
+              'level:' + j,
+              '<strong>' + levelName(f) + '</strong><span>' + f.places.join('  ·  ') + '</span>',
+              'cvLand ' + (f.slot === floor?.slot && f.level === floor?.level ? 'on' : ''),
+            ),
+          )
+          .join('') +
+        (floor ? button('grounds', 'Bahçeye çık', 'cvWide') : '')
+    }
+    if (k === 'sales') {
+      titleText = 'Satış müdürü'
+      body =
+        '<p>' +
+        (active()
+          ? 'Bugünkü tarifeyi seç.'
+          : 'Açılış tarifesini seç. Değişiklik varsa aynı arsadaki açık tesise de uygulanır.') +
+        '</p>' +
+        ['Ekonomik · −%19', 'Standart', 'Yüksek · +%19']
+          .map((v, j) => {
+            const d = C.operate(s, lot, p, j - 1, E.market(s))
+            return button(
+              'tariff:' + j,
+              '<strong>' +
+                v +
+                '</strong><span>' +
+                tl(d.adr) +
+                ' / gece · ' +
+                d.sold +
+                '/' +
+                d.rooms +
+                ' oda</span><span>Günlük net ' +
+                money(d.net) +
+                (b.rate === j - 1 ? ' · Seçili' : '') +
+                '</span>',
+              'cvLand ' + (b.rate === j - 1 ? 'on' : ''),
+            )
+          })
+          .join('') +
+        button('cancel', 'Ofise dön', 'cvWide')
+    }
+    if (k === 'manager') {
+      titleText = 'Genel müdür'
+      body =
+        line('Grup kasası', tl(s.cash)) +
+        line('Yatırım', tl(b.spent)) +
+        line('Faaliyet sonucu', money(b.net)) +
+        line('Denetim turu', b.checks + ' kez') +
+        '<h3>7 günlük görünüm</h3><p>' +
+        (active() ? 'İşletmedeki otelin tahmini.' : 'Bu taslağın açık olduğu varsayımıyla hesaplanır.') +
+        '</p>' +
+        Array.from({ length: 7 }, (_, j) => {
+          const d = C.operate(s, lot, p, b.rate, E.market(s, s.day + j))
+          return line(E.calendar(s.day + j), d.sold + ' oda · ' + money(d.net))
+        }).join('') +
+        button('cancel', 'Ofise dön', 'cvWide')
+    }
     if (k === 'jump') {
       titleText = 'Tesis rotası'
       body =
+        button('reef', I('Waves', 18) + ' Resif Kulübü', 'cvWide') +
         '<p>Doğrudan bir noktaya geç veya ekranı sürükleyerek etrafa bak. Yürümek için zemine dokun.</p>' +
         [...p.cells, 8]
           .map((v, j) =>
@@ -476,6 +562,7 @@ export function builder(s, initial, opts) {
     opts.leave(next)
   }
   function tour(i) {
+    floor = null
     walk = i >= 0
     film = false
     move = -1
@@ -488,10 +575,36 @@ export function builder(s, initial, opts) {
       i = Number(v),
       p = C.copy(draft()),
       b = site()
-    if (['finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)) return dialog(a)
+    if (
+      ['levels', 'sales', 'manager', 'finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)
+    )
+      return dialog(a)
+    if (a === 'reef') return quit('reef:' + lot)
     if (a === 'cancel') return dialog('')
     if (sheet) dialog('')
     if (a === 'exit' || a === 'close') return quit(a === 'close' ? 'close' : '')
+    if (a === 'level') {
+      floor = levels[i]
+      walk = true
+      film = false
+      move = -1
+      sim.inside(floor, floor.office ? 1 : -1, active())
+      byId('cvMessage').hidden = true
+      draw()
+      return
+    }
+    if (a === 'room') {
+      sim.corridor(i)
+      return
+    }
+    if (a === 'tariff') {
+      C.edit(s, lot, p)
+      site().rate = i - 1
+      opts.save()
+      opts.chime()
+      return dialog('sales')
+    }
+    if (a === 'grounds') return tour(floor.slot)
     if (a === 'tab') {
       move = -1
       tab = i
@@ -590,9 +703,35 @@ export function builder(s, initial, opts) {
     return Math.hypot(sim.pos.x - p.x, sim.pos.z - p.z)
   }
   function route() {
+    if (floor) {
+      const j = location(floor, sim.pos),
+        key = 'floor' + j + sim.walking
+      if (lastStep === key) return
+      lastStep = key
+      root.querySelectorAll('.cvStrip button').forEach((el, k) => el.classList.toggle('on', k === j + 1))
+      byId('cvGuide').innerHTML = sim.walking
+        ? gold('Yürüyor…')
+        : j < 0
+          ? button('levels', I('Layers', 16) + ' Asansör', 'cvGo')
+          : floor.office
+            ? button(
+                ['sales', 'grounds', 'manager'][j],
+                ['Fiyatları yönet', 'Bahçeye çık', 'Raporu incele'][j],
+                'cvGo',
+              )
+            : button('room:-1', 'Koridora dön', 'cvGo')
+      return
+    }
     const arrived = active() && distance() < 1.09,
       done = count() === 3
-    const key = active() && !done ? count() + ' ' + arrived + ' ' + sim.walking : 'idle'
+    const door = sim.walking
+      ? -1
+      : levels.findIndex((f) => {
+          if (f.level) return false
+          const p = landing(f.slot, draft())
+          return Math.hypot(sim.pos.x - p.x, sim.pos.z - p.z) < 2.4
+        })
+    const key = (active() && !done ? count() + ' ' + arrived + ' ' + sim.walking : 'idle') + '/' + door
     if (lastStep === key) return
     lastStep = key
     byId('cvGuide').innerHTML =
@@ -607,6 +746,11 @@ export function builder(s, initial, opts) {
             'cvGo',
           )
         : gold(active() ? 'Bugünkü tur tamam' : 'ÜCRETSİZ ÖN İZLEME')
+    if (door >= 0)
+      byId('cvGuide').insertAdjacentHTML(
+        'beforeend',
+        button('level:' + door, I('ArrowUpRight', 17) + levels[door].name + ' · İçeri gir', 'cvGo cvDoor'),
+      )
   }
   listen(root, 'click', (e) => {
     e.stopPropagation()

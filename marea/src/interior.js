@@ -1,0 +1,307 @@
+import * as T from 'three'
+import { batch } from './bay.js'
+import { navigatorFor } from './navigation.js'
+import { guests } from './world.js'
+
+export function wings(p) {
+  const floors = []
+  const lobby = p.cells.indexOf(1)
+  if (lobby !== -1)
+    floors.push({
+      slot: lobby,
+      name: 'Ana lobi',
+      level: 0,
+      places: ['Satış müdürü', 'Resepsiyon', 'Genel müdür'],
+      office: true,
+    })
+  p.cells.forEach((v, i) => {
+    if (v !== 2 && v !== 3) return
+    for (let k = 0; k < (v === 2 ? 2 : 1); k++)
+      floors.push({
+        slot: i,
+        name: (v === 2 ? 'Otel ' : 'Villa ') + String(i + 1).padStart(2, '0'),
+        level: k,
+        places: Array.from({ length: v === 2 ? 3 : 2 }, (_, j) => String((i + 1) * 100 + k * 10 + j + 1)),
+      })
+  })
+  return floors
+}
+export const levelName = (f) => f.name + ' · ' + (f.level ? '1. kat' : 'Zemin')
+const center = (f, j) => (j - (f.places.length - 1) / 2) * 8
+export const stopAt = (f, j) =>
+  j === -1
+    ? { x: -4 * f.places.length + 1.3, yaw: -Math.PI / 2, z: 1.94, pitch: -0.066 }
+    : { x: center(f, j), z: f.office ? -0.62 : -1.39, yaw: f.office ? 0 : 0.17, pitch: -0.115 }
+export function location(f, p) {
+  if (p.z >= 0) return -1
+  return Math.max(0, Math.min(f.places.length - 1, Math.floor((p.x + f.places.length * 4) / 8)))
+}
+export function interior(f, p, atlas, open) {
+  const group = new T.Group(),
+    { part, flush } = batch(group),
+    obstacles = [],
+    materials = {},
+    n = f.places.length,
+    W = 4 * n
+  const { PI, sin, cos } = Math,
+    oak = [0x693624, 0x452b21, 0x815332][p.style],
+    fabric = [0x164262, 0xb9533c, 0x52755a][p.fabric],
+    cloth = [0xf6ebd4, 0xd8b68c, 0x497184][p.decor],
+    sand = 0xefe0ca,
+    brass = 0xd7a361,
+    dark = 0x1c2732
+  const box = (x, y, z, w, h, d, c = oak) => part('block', c, x, y, z, w, h, d)
+  const stop = (x, z, w, d) =>
+    obstacles.push([x - w / 2 - 0.24, x + w / 2 + 0.24, z - d / 2 - 0.24, z + d / 2 + 0.24])
+  function block(x, y, z, w, h, d, c) {
+    box(x, y, z, w, h, d, c)
+    stop(x, z, w, d)
+  }
+  const glow = (x, y, z, w, h, d) => part('light', 0xffdc92, x, y, z, w, h, d)
+  function finish(id, g, x, y, z, a = 0, b = 0) {
+    const o = new T.Mesh(g, materials[id])
+    o.position.set(x, y, z)
+    o.rotation.set(a, b, 0)
+    group.add(o)
+  }
+  function tile(id, x, y, z, w, h, ry = 0, rx = 0) {
+    const [u, v] = [
+        [1, 1],
+        [0, 2],
+        [1, 2],
+        [2, 1],
+        [0, 1],
+      ][id],
+      geo = new T.PlaneGeometry(w, h),
+      uv = geo.attributes.uv
+    for (let k = 0; k < uv.count; k++)
+      uv.setXY(k, (u + 0.01 + 0.98 * uv.getX(k)) / 3, (2 - v + 0.01 + 0.98 * uv.getY(k)) / 3)
+    materials[id] ??= new T.MeshBasicMaterial({
+      map: atlas,
+      color: [0xcab397, 0xe5d8ce, 0xffffff, 0xffffff, 0xefe2da][id],
+    })
+    finish(id, geo, x, y, z, rx, ry)
+  }
+  function label(str, x, y, z, w, h, rot = 0, bg = '#0e323a') {
+    const key = 'sign' + str
+    if (!materials[key]) {
+      const c = document.createElement('canvas')
+      c.width = 768
+      c.height = Math.round((768 * h) / w)
+      const g = c.getContext('2d')
+      g.fillStyle = bg
+      g.fillRect(0, 0, c.width, c.height)
+      g.lineWidth = 4
+      g.strokeStyle = '#bd9461'
+      g.strokeRect(7, 7, c.width - 14, c.height - 14)
+      g.font = '600 ' + c.height * 0.46 + 'px Georgia, serif'
+      g.textAlign = 'center'
+      g.textBaseline = 'middle'
+      g.fillStyle = '#ffe9ba'
+      g.fillText(str, c.width / 2, c.height * 0.54, c.width * 0.92)
+      const tex = new T.CanvasTexture(c)
+      tex.colorSpace = T.SRGBColorSpace
+      tex.anisotropy = 4
+      materials[key] = new T.MeshBasicMaterial({ map: tex })
+    }
+    finish(key, new T.PlaneGeometry(w, h), x, y, z, 0, rot)
+  }
+  function pot(x, z) {
+    stop(x, z, 0.52, 0.52)
+    part('pole', 0xb46c45, x, 0.406, z, 0.64, 0.57, 0.64)
+    part('pole', brass, x, 0.695, z, 0.663, 0.064, 0.663)
+    for (let i = 0; i < 14; i++) {
+      const a = 2.4 * i
+      part(
+        'oval',
+        i % 2 ? 0x346444 : 0x5d8652,
+        x + 0.26 * cos(a),
+        1.27 + 0.26 * cos(2 * a),
+        z + 0.26 * sin(a),
+        0.217,
+        1.34,
+        0.116,
+        0.52 * sin(a),
+        0,
+        -0.55 * cos(a),
+      )
+    }
+  }
+  function pendant(x, z, y = 2.69) {
+    part('pole', brass, x, (y + 3.68) / 2, z, 0.026, 3.68 - y, 0.026)
+    part('oval', brass, x, y + 0.095, z, 0.53, 0.257, 0.53)
+    glow(x, y - 0.016, z, 0.344, 0.134, 0.344)
+  }
+  function chair(x, z, front, c = cloth) {
+    block(x, 0.52, z, 0.84, 0.237, 0.88, c)
+    box(x, 0.91, z + front * 0.388, 0.84, 0.72, 0.166, c)
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) box(x + a * 0.34, 0.31, z + b * 0.34, 0.062, 0.39, 0.065, brass)
+  }
+  block(0, 1.97, 4.125, 2 * W, 3.78, 0.23, sand)
+  for (const a of [-W, W]) block(a, 1.98, -1.67, 0.18, 3.78, 11.5, sand)
+  box(0, 0.067, -1.7, W * 2, 0.13, 11.5, sand)
+  box(0, 3.834, -1.7, W * 2, 0.22, 11.5, sand)
+  block(0, 1.93, -7.34, W * 2, 3.73, 0.19, sand)
+  // A continuous gallery with a runner, brass borders, numbered doors and open thresholds.
+  box(0, 0.15, 1.98, 2 * W, 0.03, 1.94, fabric)
+  for (const z of [1.11, 2.85]) {
+    box(0, 0.169, z, 2 * W, 0.01, 0.037, brass)
+    box(0, 3.62, z, 2 * W, 0.16, 0.16, oak)
+    glow(0, 3.56, z + 0.105, 2 * W, 0.026, 0.049)
+  }
+  for (let j = 0; j < n; j++) {
+    const x = center(f, j),
+      lobby = f.office && j === 1,
+      door = lobby ? 2.31 : 1.04
+    tile(0, x, 0.145, -3.57, 7.97, 7.28, 0, -PI / 2)
+    tile(1, x, 0.154, -3.36, 5.3, 4.84, 0, -PI / 2)
+    if (j) block(x - 4, 1.96, -3.58, 0.176, 3.64, 7.16, sand)
+    box(x, 3.35, 0, door * 2, 0.78, 0.22, oak)
+    for (const side of [-1, 1]) {
+      const dx = x + side * (door + 4) * 0.5
+      block(dx, 1.96, 0, 4 - door, 3.65, 0.21, sand)
+      box(x + side * door, 1.57, 0.04, 0.15, 2.93, 0.34, oak)
+      box(x + side * (door + 0.103), 1.57, 0.133, 0.022, 2.9, 0.018, brass)
+      box(dx, 0.34, 0.12, 4 - door, 0.418, 0.078, oak)
+      for (let i = -2; i <= 2; i++) box(dx + i * 0.122, 1.96, 0.129, 0.043, 3.63, 0.061, oak)
+      glow(dx, 2.08, 0.18, 0.107, 0.84, 0.095)
+      glow(x + side * 2.91, 3.699, -3.68, 0.078, 0.032, 6.85)
+      box(x + side * 3.08, 3.589, -3.64, 0.21, 0.25, 7, oak)
+      pendant(x + side * 1.167, -3.57)
+    }
+    const text = f.places[j].toLocaleUpperCase('tr')
+    label(text, x, 3.306, 0.123, lobby ? 3.38 : 1.99, 0.523)
+    label(text, x + door + 0.59, 1.77, 0.134, 0.974, 0.269)
+    label('M A R E A    /    ' + (f.level ? '01' : 'G'), x, 2.19, 3.95, 2.85, 0.54, PI)
+    box(x, 1.88, 3.99, 4.5, 3.4, 0.086, oak)
+    for (const a of [-1, 1]) {
+      pot(x + 3.25 * a, 3.33)
+      glow(x + 1.97 * a, 1.98, 3.91, 0.047, 2.94, 0.045)
+    }
+    pendant(x, 1.94, 3.01)
+    const light = new T.PointLight(0xffdb9c, 10, 8, 2)
+    light.position.set(x, 2.93, -2.58)
+    group.add(light)
+    if (lobby) {
+      for (let k = -20; k <= 20; k++) box(x + k * 0.157, 1.92, -7.105, 0.109, 3.65, 0.2, oak)
+      label('M A R E A', x, 2.47, -6.97, 4.51, 0.98)
+      block(x, 0.785, -4.57, 4.48, 1.28, 1.11, oak)
+      tile(4, x, 0.819, -4.005, 4.39, 1.058)
+      box(x, 1.442, -4.57, 4.74, 0.116, 1.29, dark)
+      glow(x, 0.288, -3.991, 4.43, 0.062, 0.018)
+      part('oval', brass, x - 0.82, 1.59, -4.36, 0.269, 0.187, 0.269)
+      for (const a of [-1, 1]) {
+        pot(x + a * 2.96, -5.68)
+        chair(x + a * 3.16, -2.19, -1)
+        box(x + a * 2.34, 2.5, -6.964, 0.056, 1.39, 0.06, brass)
+      }
+    } else {
+      tile(2, x + 1.6, 1.97, -7.196, 3.75, 3.31)
+      for (const a of [-1, 1])
+        for (let k = 0; k < 4; k++)
+          part('pole', cloth, x + 1.63 + a * (1.62 + 0.084 * k), 1.96, -6.99, 0.131, 3.49, 0.18)
+      if (f.office && j === 0) {
+        box(x - 2.02, 2.014, -7.116, 3.032, 1.84, 0.146, dark)
+        label('S A T I Ş    /    M A R E A', x - 2.02, 2.622, -7.032, 2.772, 0.419)
+        for (let k = 0; k < 7; k++) {
+          const h = [0.48, 0.7, 0.52, 0.86, 0.93, 0.74, 1.05][k]
+          box(x - 3.196 + k * 0.389, 1.242 + h / 2, -7.031, 0.222, h, 0.039, k < 5 ? 0x50acaa : brass)
+        }
+      } else if (f.office) {
+        for (let k = -6; k <= 6; k++) box(x - 2.05 + k * 0.234, 1.919, -7.005, 0.195, 3.53, 0.166, oak)
+        label('M A R E A', x - 2.05, 2.409, -6.885, 2.78, 0.797)
+        for (let k = -1; k <= 1; k++) {
+          part('pole', brass, x - 2.05 + k * 0.49, 1.49, -6.766, 0.178, 0.42, 0.182)
+          part('oval', brass, x - 2.05 + k * 0.49, 1.722, -6.766, 0.418, 0.359, 0.329)
+        }
+        box(x - 2.05, 1.239, -6.823, 2.55, 0.116, 0.517, dark)
+      } else {
+        box(x - 2.1, 2.08, -7.18, 2.7, 1.97, 0.087, oak)
+        tile(2, x - 2.1, 2.08, -7.125, 2.55, 1.82)
+      }
+      if (f.office) {
+        block(x, 0.636, -4.38, 3.48, 0.93, 1.19, j === 0 ? fabric : oak)
+        box(x, 1.143, -4.38, 3.69, 0.119, 1.39, dark)
+        label(text, x, 0.72, -3.77, 1.89, 0.396)
+        chair(x, -5.69, -1, fabric)
+        for (const a of [-1, 1]) chair(x + 1.161 * a, -2.73, 1)
+        block(x - 3.34, 1.36, -4.51, 0.72, 2.48, 4.06, oak)
+        for (let k = 0; k < 4; k++) {
+          box(x - 2.938, 0.38 + k * 0.582, -4.51, 0.155, 0.06, 3.91, brass)
+          for (let m = 0; m < 14; m++)
+            box(
+              x - 2.974,
+              0.61 + k * 0.582,
+              -6.21 + m * 0.233,
+              0.135,
+              0.362 + sin(m) * 0.067,
+              0.177,
+              [fabric, cloth, brass][(m + k) % 3],
+            )
+        }
+        pot(x + 3, -4.45)
+      } else {
+        block(x - 2.29, 0.479, -4.29, 2.87, 0.685, 2.31, oak)
+        box(x - 2.29, 0.937, -4.29, 2.91, 0.318, 2.377, 0xffefd8)
+        box(x - 1.41, 1.101, -4.29, 0.729, 0.09, 2.404, fabric)
+        box(x - 3.768, 1.176, -4.29, 0.153, 2.086, 3.101, fabric)
+        for (const a of [-1, 1]) {
+          part('oval', 0xfff6df, x - 3.17, 1.202, -4.29 + a * 0.551, 0.861, 0.314, 1.03)
+          pendant(x - 3.277, -4.29 + a * 1.62, 2.01)
+        }
+        chair(x + 2.18, -5.14, -1)
+        pot(x + 3.18, -5.866)
+        block(x + 3.45, 0.768, -3.22, 0.771, 1.22, 2.22, oak)
+        box(x + 3.846, 2.151, -3.46, 0.09, 1.201, 2.134, dark)
+      }
+    }
+    if (f.office) {
+      const z = lobby ? -4.8 : -4.59,
+        y = lobby ? 1.751 : 1.509
+      box(x + 0.876, y, z, 1.06, 0.59, 0.087, dark)
+      box(x + 0.876, y - 0.326, z, 0.073, 0.287, 0.12, brass)
+      box(x + 0.876, y, z + 0.061, 0.84, 0.023, 0.02, brass)
+    }
+  }
+  for (const a of [-1, 1]) {
+    for (const d of [-1, 1]) box(a * (W - 0.14), 1.57, 1.97 + d * 0.57, 0.098, 2.87, 1.111, brass)
+    label(f.level ? '01' : 'G', a * (W - 0.22), 3.281, 1.96, 0.842, 0.389, (-a * PI) / 2)
+  }
+  flush()
+  if (open && f.office) {
+    const crowd = guests(group, (i) => ({
+      x: center(f, [1, 0, 2][i]) - 0.44,
+      z: i === 0 ? -5.61 : -5.324,
+      yaw: 0,
+      height: 0.15,
+      moving: false,
+    }))
+    crowd(0, 3, { position: { x: 0, z: 11 } })
+  }
+  const clear = (x, z) =>
+    Math.abs(x) < W - 0.43 &&
+    z < 3.711 &&
+    z > -6.71 &&
+    !obstacles.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)
+  const visible = (a, b) => {
+    const n = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) / 0.066)
+    for (let i = 1; i <= n; i++)
+      if (!clear(a.x + ((b.x - a.x) * i) / n, a.z + ((b.z - a.z) * i) / n)) return false
+    return true
+  }
+  let nav
+  return {
+    group,
+    clear,
+    path: (a, b) => (nav ??= navigatorFor(clear, visible))(a, b),
+    dispose() {
+      group.traverse((m) => {
+        if (m.isInstancedMesh) m.dispose()
+        m.geometry?.dispose()
+        if (m.material?.map && m.material.map !== atlas) m.material.map.dispose()
+        m.material?.dispose()
+      })
+    },
+  }
+}

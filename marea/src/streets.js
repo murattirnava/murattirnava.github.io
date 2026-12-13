@@ -84,16 +84,19 @@ export function pathFor(seq, lane = 1.95) {
       add(end)
       continue
     }
-    const pivot = shift(b, incoming, -sign * lane, lane)
-    for (let i = 1; i <= 24; i++) {
-      const t = i / 24
-      add(start.map((x, d) => x * (1 - t) ** 2 + 2 * t * (1 - t) * pivot[d] + t * t * end[d]))
+    // A quarter-circle with exact tangents at both ends, sampled by arc length.
+    const bend = turns.at(-1),
+      radius = 11 - sign * lane
+    for (let i = 1; i <= 48; i++) {
+      const angle = (i * Math.PI) / 96
+      add(start.map((v, k) => v + radius * (incoming[k] * Math.sin(angle) + out[k] * (1 - Math.cos(angle)))))
     }
+    bend.end = len
   }
   add(shift(last, unit(nodes[seq.at(-2)], last), 0, lane))
   return { seq, points, turns, len }
 }
-export function sample(path, d) {
+function along(path, d) {
   const a = path.points
   let i = 0,
     j = a.length - 1
@@ -107,6 +110,33 @@ export function sample(path, d) {
     dz = a[j][1] - z,
     u = Math.max(0, Math.min(1, (d - t) / (a[j][2] - t)))
   return { x: x + dx * u, z: z + dz * u, yaw: Math.atan2(dx, -dz) }
+}
+export function sample(path, d) {
+  d = Math.max(0, Math.min(path.len, d))
+  const p = along(path, d),
+    before = along(path, d - 1.38),
+    after = along(path, d + 1.38)
+  p.yaw = Math.atan2(after.x - before.x, before.z - after.z)
+  return p
+}
+const deltaAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+export function chassis(r) {
+  const at = sample(r.path, r.d),
+    future = sample(r.path, r.d + 3.6),
+    rear = sample(r.path, r.d - 1.54)
+  const curvature = deltaAngle(future.yaw - rear.yaw) / 5.14
+  const bend = r.path.turns.find((b) => b.sign && b.at - 24 < r.d && b.end > r.d)
+  return {
+    ...at,
+    vip: r.vip,
+    speed: r.speed,
+    wheel: r.wheel || 0,
+    braking: r.braking,
+    steering: Math.atan(2.78 * curvature),
+    roll: Math.max(-0.088, Math.min(0.088, r.speed * r.speed * curvature * 0.0046)),
+    signal: bend?.sign || 0,
+    look: deltaAngle(sample(r.path, r.d + 5.8).yaw - at.yaw),
+  }
 }
 export function startDrive(from, to, day, vip = false) {
   if (from === to || !places[from] || !places[to]) return
@@ -153,11 +183,19 @@ export function tickDrive(r, gas, brake, dt) {
   while (left > 0) {
     const delta = Math.min(1 / 60, left)
     left -= delta
-    const target = brake ? 0 : gas ? 23 : r.cruise ? 12 : 0
+    let target = brake ? 0 : gas ? 23 : r.cruise ? 12 : 0
+    const bend = r.path.turns.find((b) => b.sign && b.end > r.d)
+    if (bend) {
+      const v = gas ? 13.2 : bend.sign > 0 ? 6.65 : 8.15
+      target = Math.min(target, Math.sqrt(v * v + 2 * 7 * Math.max(0, bend.at - r.d)))
+    }
+    if (!r.roam || r.park) target = Math.min(target, Math.sqrt(2 * 8 * (r.path.len - r.d)))
+    r.braking = brake || r.speed > target + 0.035
     r.speed += Math.max(-19 * delta, Math.min(8 * delta, target - r.speed))
     const t = junction(r)
     r.d += r.speed * delta
-    if (t && r.d >= t.at - 0.1 && r.speed > 16.67) r.rough++
+    r.wheel = ((r.wheel || 0) + (r.speed * delta) / 0.363) % (Math.PI * 2)
+    if (t && r.d >= t.at - 0.1 && (r.speed > 16.67 || (t.sign && r.speed > 11.2))) r.rough++
     if (r.d >= r.path.len) {
       if (r.roam && !r.park) {
         const carry = r.d - r.path.len

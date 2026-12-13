@@ -1,3 +1,5 @@
+import { club } from './club.js'
+import * as Rf from './reef.js'
 import * as Cove from './coast.js'
 import { builder } from './builder.js'
 import * as N from './night.js'
@@ -219,6 +221,11 @@ function draw() {
       'cove',
       I('Construction', 17) + 'Kıyı Mimarı' + I('ChevronRight', 14),
       'gChip glass cvHome',
+    )
+    $('mission').innerHTML += btn(
+      'reef',
+      I('Waves', 17) + 'Resif Kulübü' + I('ChevronRight', 14),
+      'gChip glass reefHome',
     )
   }
   $('pins').innerHTML =
@@ -520,6 +527,7 @@ function breakdown(q) {
       line('Maaşlar', tl(-q.payroll)) +
       line('Sabit giderler', tl(-q.fixed)) +
       (q.branch ? line('Diğer oteller · net', tl(q.branch)) : '') +
+      (q.reef ? line('Resif Kulübü', tl(q.reef)) : '') +
       (q.coast ? line('Kıyı otelleri · net', tl(q.coast)) : '') +
       (q.district ? line('Şehir otelleri · net', tl(q.district)) : '') +
       (q.installment ? line('Kredi faizi', tl(-3000)) : '') +
@@ -578,7 +586,10 @@ function content(id) {
     case 'galaPrice':
       return confirmPrice(s, priceIdx)
     case 'marina':
-      return marina(s, { action, box, p, section, line, tiles, tile })
+      return (
+        action('reef', 'Resif Kulübü · Su altı kamerası', 'Camera') +
+        marina(s, { action, box, p, section, line, tiles, tile })
+      )
     case 'atelier':
       return architect.render(s)
     case 'cancelWork':
@@ -1076,6 +1087,12 @@ function content(id) {
           calendar(report.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
         summary(report.q, report.site) +
+        (report.q.reef
+          ? box(
+              line('Resif Kulübü', signed(report.q.reef)) +
+                (report.reef ? p(Rf.zones[report.reef.zone].reply) : ''),
+            )
+          : '') +
         (report.night
           ? box(
               section(
@@ -1499,6 +1516,23 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'reef': {
+      speed = 0
+      if (walk) stopWalk()
+      save()
+      show()
+      seaFrame = club(s, {
+        save,
+        reduce,
+        chime,
+        zone: b === undefined ? undefined : i,
+        leave() {
+          seaFrame = null
+          show()
+        },
+      })
+      return
+    }
     case 'cove': {
       speed = 0
       if (walk) stopWalk()
@@ -1510,7 +1544,8 @@ function command(value) {
         chime,
         leave(next) {
           seaFrame = null
-          show(next)
+          if (next?.startsWith('reef:')) command(next)
+          else show(next)
         },
       })
       return

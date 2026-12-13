@@ -1,3 +1,4 @@
+import * as Reef from './reef.js'
 import * as Cove from './coast.js'
 import * as N from './night.js'
 import * as G from './galas.js'
@@ -699,6 +700,7 @@ export function quote(s, d = s.day) {
   const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
   const branch = branchIncome(s, m, d),
     district = earnings(s, m, d),
+    reef = Reef.income(s, d, count),
     coast = Cove.earnings(s, m, d)
   const installment = s.term > d - s.day ? instalment : 0
   const profit =
@@ -710,6 +712,7 @@ export function quote(s, d = s.day) {
     fixed +
     branch +
     district +
+    reef +
     coast -
     (installment ? 3000 : 0)
   const flow = profit - offset - (installment ? 25000 : 0)
@@ -752,6 +755,7 @@ export function quote(s, d = s.day) {
     branch,
     district,
     coast,
+    reef,
     flow,
     offset,
     crew,
@@ -818,6 +822,8 @@ export function advance(s) {
   settleBranches(s, q.m)
   closeTown(s, q, note)
   Cove.close(s, q.m, note)
+  const reef = Reef.signed(s, s.day - 1)
+  Reef.close(s, q, note)
   s.cash += q.flow
   s.total += q.profit
   s.yearProfit += q.profit
@@ -897,7 +903,17 @@ export function advance(s) {
   s.minute = 480
   if (s.auto) s.rates = recommended(s)
   if (s.cash < -500000) s.over = true
-  return { ...report, q, earned, changes, yearly, season, gala, night }
+  return {
+    ...report,
+    q,
+    earned,
+    changes,
+    yearly,
+    season,
+    gala,
+    night,
+    reef: reef?.plan === 1 ? reef : undefined,
+  }
 }
 export function borrow(s) {
   if (s.debt || s.over) return false
@@ -974,6 +990,7 @@ export function validSave(s) {
     s.v === 1 &&
     G.valid(s) &&
     N.valid(s) &&
+    Reef.valid(s) &&
     Cove.valid(s) &&
     validCity(s) &&
     validSea(s) &&

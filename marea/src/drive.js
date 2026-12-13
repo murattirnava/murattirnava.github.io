@@ -375,7 +375,7 @@ export function drive(s, opts) {
                   place(dest) +
                   ' · ' +
                   cash(fee) +
-                  '<br>Kavşaklarda 60 km/sa altında kal, 7.500 ₺ prim al.',
+                  '<br>Düz kavşakta 60, virajda 40 km/sa altında kal, 7.500 ₺ prim al.',
               ) + btn('vip', I('Users', 17) + ' VIP transferine başla', 'primary')
             : p('Bugünün transferi tamam. Ücretsiz gezmeye devam edebilirsin.')) +
           btn('map', I('Map', 17) + ' Şehir haritası', job ? 'secondary' : 'primary')
@@ -606,8 +606,7 @@ export function drive(s, opts) {
         origin = r.from
       R.tickDrive(r, pedals.includes('gas'), pedals.includes('brake'), dt)
       if (origin !== r.from && r.roam) hud.querySelector('.mini').outerHTML = map(spot, r)
-      state = R.sample(r.path, r.d)
-      state.vip = r.vip
+      state = R.chassis(r)
       sound(r.speed)
       if (before !== r.rough) opts.chime()
       if (r.done) {

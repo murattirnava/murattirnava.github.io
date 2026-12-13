@@ -5254,3 +5254,441 @@ nav button[data-act='open:season'] {
     gap: 4px;
   }
 }
+#cvTools .cvFloors {
+  height: 36px;
+  border-radius: 18px;
+  background: #ffe2a9;
+  color: #183740;
+  padding: 0 11px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 3px 15px #0026342a;
+}
+.cvWalk #cvTools {
+  justify-items: end;
+}
+.cvStrip {
+  display: flex;
+  position: absolute;
+  top: 11px;
+  left: var(--edge);
+  gap: 3px;
+  background: #052337de;
+  padding: 4px;
+  border-radius: 15px;
+  max-width: calc(100% - var(--edge) * 2 - 44px);
+}
+.cvStrip button {
+  height: 38px;
+  padding: 0 8px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+}
+.cvWalk:has(.cvStrip) #cvHead strong {
+  font-size: 18px;
+}
+@media (max-width: 440px) {
+  .cvStrip button {
+    font-size: 10px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 360px) {
+  #cvTools {
+    gap: 4px;
+  }
+  #cvTools .cvFloors {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+}
+/* Resif Kulübü */
+.reefHome {
+  background: linear-gradient(110deg, #033e58, #134063);
+  border-color: #42e2ff84;
+  color: #c6f8ff;
+}
+@media (max-height: 745px) and (orientation: portrait), (max-height: 460px) and (orientation: landscape) {
+  #mission .reefHome {
+    display: none;
+  }
+}
+#reef {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  background: #031e2d;
+  isolation: isolate;
+  touch-action: none;
+  color: #fff;
+}
+#reef canvas,
+#rfHud {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#rfHud {
+  background: linear-gradient(
+    180deg,
+    #061a32b0,
+    transparent 21%,
+    transparent 47%,
+    #041d3085 65%,
+    #021424 97%
+  );
+}
+#reef button {
+  font: 750 13px Manrope;
+  gap: 6px;
+  touch-action: manipulation;
+}
+#reef .rfBar,
+#reef .rfBase,
+#reef .rfOps,
+.rfSubjects {
+  position: absolute;
+  left: var(--l);
+  right: var(--r);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rfBar {
+  top: var(--t);
+  text-shadow: 0 2px 9px #09384a;
+}
+.rfBar > div {
+  flex: 1;
+}
+.rfBar b,
+#reef h2 {
+  font:
+    600 29px/1.05 Cormorant,
+    serif;
+  margin: 0;
+}
+#reef h2 {
+  font-size: 34px;
+  margin: 12px 0;
+  color: var(--cream);
+}
+#reef .rfIcon,
+#reef .rfMinor,
+.rfTabs,
+.rfSubjects button,
+#reef .rfRight button {
+  border-radius: 17px;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid #e0fffb48;
+  background: #062236b8;
+  color: #fff;
+}
+#reef .rfCap {
+  display: block;
+  font: 800 10px Manrope;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  color: #fece88;
+}
+#reef .rfBase {
+  bottom: var(--b);
+  flex-direction: column;
+  max-width: 530px;
+  margin: auto;
+}
+.rfTabs,
+#reef .rfSubjects {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+}
+.rfTabs {
+  width: 100%;
+  border-radius: 18px;
+}
+#reef .rfTabs button,
+#reef .rfSubjects button {
+  font-size: 11px;
+  padding: 6px;
+  min-height: 38px;
+  flex: 1;
+  line-height: 1.3;
+  border-radius: 13px;
+}
+#reef .current,
+#reef .rfRight .current {
+  background: #b1f2df;
+  color: #092e37;
+}
+.rfLetter {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 21px;
+  background: #041d2acc;
+  border: 1px solid #e0fffb38;
+}
+#reef p {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 11px 0;
+  color: #d4e4e7;
+}
+#reef .rfLetter p {
+  margin: 3px 0 0;
+}
+#reef .rfPrimary,
+#reef .rfMinor {
+  width: 100%;
+  height: 48px;
+  border-radius: 16px;
+}
+#reef .rfPrimary {
+  background: linear-gradient(120deg, #ffe3a5, #eeb466);
+  color: #102438;
+  font-size: 14px;
+}
+#reef .rfSubjects {
+  top: calc(var(--t) + 53px);
+  padding: 0;
+}
+#reef .rfSubjects button {
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 3px;
+  font-size: 10px;
+}
+#reef .rfSubjects small {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+#reef .rfOps {
+  bottom: var(--b);
+  justify-content: space-between;
+  max-width: 670px;
+  margin: auto;
+}
+#rfStick,
+#reef .rfSnap {
+  width: 96px;
+  height: 96px;
+  border: 1px solid #b7ffe587;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #0819346e;
+  touch-action: none;
+}
+#rfStick i {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #eeffffcf;
+  box-shadow: 0 3px 12px #00192466;
+  pointer-events: none;
+}
+#reef .rfSnap {
+  width: 72px;
+  height: 72px;
+  background: #f5f8f6;
+  color: #142a37;
+  outline: 2px solid #fff;
+  outline-offset: 5px;
+}
+#reef[data-focus='3'] .rfSnap {
+  background: #ffd48b;
+  outline-color: #ffd48b;
+}
+#reef .rfRight {
+  display: grid;
+  gap: 7px;
+  width: 96px;
+}
+#reef .rfRight button {
+  padding: 0 5px;
+}
+#rfMeter {
+  position: absolute;
+  bottom: calc(var(--b) + 113px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 15px;
+  border-radius: 17px;
+  background: #042538ba;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 750;
+}
+#reef[data-focus='3'] #rfMeter {
+  color: #ffda93;
+}
+.rfSquare {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100vw, 100dvh);
+  height: min(100vw, 100dvh);
+  pointer-events: none;
+  outline: 1px solid #ffffff45;
+}
+#rfAim {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28%;
+  aspect-ratio: 1;
+  border: 1px dashed #fff7;
+  border-radius: 50%;
+}
+#reef[data-focus='0'] #rfAim:after {
+  content: '';
+  position: absolute;
+  right: -16px;
+  top: calc(50% - 5px);
+  border: 6px solid transparent;
+  border-left-color: #ffdb99;
+}
+#reef[data-focus='3'] #rfAim {
+  border: 1px solid #ffdc91bb;
+  box-shadow: 0 0 21px #ffcc742e;
+}
+.rfSheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  background: #02152173;
+  backdrop-filter: blur(8px);
+  padding-top: var(--t);
+}
+.rfSheet article {
+  width: min(100%, 490px);
+  justify-self: center;
+  max-height: calc(100dvh - var(--t));
+  overflow: auto;
+  background: #0a2736;
+  padding: 14px max(18px, var(--l)) var(--b);
+  border: 1px solid #b5e9ed43;
+  border-radius: 27px 27px 0 0;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.rfSheet .rfMinor,
+.rfSheet .rfPrimary {
+  margin-top: 10px;
+}
+.rfRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.rfRating {
+  color: var(--gold);
+  letter-spacing: 3px;
+}
+#reef .seaCard {
+  flex-direction: column;
+  padding: 9px;
+}
+#reef .seaCard img {
+  width: min(100%, 35vh);
+  height: auto;
+}
+.rfAlbum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#reef .rfAlbum button {
+  background: #193947;
+  border-radius: 13px;
+  padding: 6px;
+  flex-direction: column;
+  min-height: 85px;
+  font-size: 11px;
+}
+.rfAlbum img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 9px;
+}
+.rfAlbum small {
+  color: var(--gold);
+}
+@media (orientation: landscape) {
+  #reef .rfBase {
+    left: auto;
+    width: 38%;
+    max-height: calc(100% - var(--b) - var(--t) - 56px);
+    overflow: auto;
+    background: #062337ab;
+    padding: 10px;
+    border-radius: 19px;
+    gap: 6px;
+    touch-action: pan-y;
+  }
+  #reef .rfBase > * {
+    flex-shrink: 0;
+  }
+  #reef .rfSubjects {
+    max-width: 42%;
+    left: auto;
+    top: var(--t);
+    right: calc(var(--r) + 94px);
+  }
+  #rfMeter {
+    bottom: var(--b);
+  }
+  #reef .rfOps {
+    max-width: none;
+  }
+  #reef .rfSnap {
+    margin-left: auto;
+    margin-right: 15px;
+  }
+  .rfSheet {
+    align-items: center;
+  }
+  .rfSheet article {
+    border-radius: 23px;
+    margin-bottom: 6px;
+  }
+}
+@media (max-height: 670px) {
+  #reef .rfLetter p {
+    font-size: 11px;
+  }
+  #reef .rfLetter {
+    padding: 9px;
+  }
+  #reef .rfBase {
+    gap: 5px;
+  }
+  #rfMeter {
+    bottom: calc(var(--b) + 100px);
+  }
+}
+#cvGuide .cvDoor {
+  position: absolute;
+  right: 0;
+  bottom: 59px;
+  width: max-content;
+  background: #ffe2a9;
+  box-shadow: 0 3px 16px #072a3b44;
+}
+.cvWalk #cvMessage {
+  max-width: calc(100% - 2 * var(--edge) - 96px);
+  left: var(--edge);
+  transform: none;
+}

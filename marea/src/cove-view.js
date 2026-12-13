@@ -1,3 +1,4 @@
+import { interior, stopAt } from './interior.js'
 import * as T from 'three'
 import { horizon } from './bay.js'
 import { model, landing, at } from './cove-model.js'
@@ -62,11 +63,32 @@ export function coastView(canvas, plan, lot, reduce) {
     if (k === 2) env.add(new T.HemisphereLight(0xf5e2d6, 0xffdab2, 0.62))
     gl.shadowMap.needsUpdate = true
   }
+  let hall, level, arrive
+  function inside(f, j, opened) {
+    if (hall && level !== f) {
+      scene.remove(hall.group)
+      hall.dispose()
+      hall = null
+    }
+    level = f
+    w = 0
+    if (site) site.group.visible = !f
+    route = []
+    arrive = null
+    if (!f) return
+    if (!hall) {
+      hall = interior(f, plan, atlas, opened)
+      scene.add(hall.group)
+    }
+    walk = true
+    pos = stopAt(f, j)
+  }
   function set(p, i) {
     if (site) {
       scene.remove(site.group)
       site.dispose()
     }
+    inside(null)
     plan = p
     lot = i
     site = model(plan, lot, atlas)
@@ -88,14 +110,16 @@ export function coastView(canvas, plan, lot, reduce) {
       gl.setPixelRatio(Math.min(1.85, devicePixelRatio, Math.sqrt(1240000 / w / h)))
       gl.setSize(w, h, false)
       eye.aspect = w / h
-      eye.fov = w < h ? 78 : 63
+      eye.fov = w < h ? (hall ? 87 : 78) : 63
       eye.updateProjectionMatrix()
     }
     if (walk) {
+      const terrain = hall || site
       let dx = 0,
         dz = 0
       if (axes.x || axes.z) {
         route = []
+        arrive = null
         const v = dt * 4.8
         dx = (axes.x * cos(pos.yaw) + axes.z * sin(pos.yaw)) * v
         dz = (-axes.x * sin(pos.yaw) + axes.z * cos(pos.yaw)) * v
@@ -115,8 +139,16 @@ export function coastView(canvas, plan, lot, reduce) {
       for (let i = 0; i < count; i++) {
         const x = pos.x + dx / count,
           z = pos.z + dz / count
-        if (site.clear(x, pos.z)) pos.x = x
-        if (site.clear(pos.x, z)) pos.z = z
+        if (terrain.clear(x, pos.z)) pos.x = x
+        if (terrain.clear(pos.x, z)) pos.z = z
+      }
+      if (!route.length && arrive) {
+        const d = arrive.yaw - pos.yaw,
+          a = Math.atan2(sin(d), cos(d)),
+          k = reduce ? 1 : 1 - Math.exp(-dt * 7)
+        pos.yaw += a * k
+        pos.pitch += (arrive.pitch - pos.pitch) * k
+        if (Math.abs(a) < 0.005) arrive = null
       }
       eye.position.set(pos.x, 1.78 + (reduce || !count ? 0 : 0.025 * sin(t * 10)), pos.z)
       eye.rotation.set(pos.pitch, pos.yaw, 0)
@@ -148,11 +180,16 @@ export function coastView(canvas, plan, lot, reduce) {
     site.water(t)
     sky.update({ x: 350, z: 410, yaw: 0, speed: 0 }, t)
     const cam = walk || film ? eye : bird
-    site.animate(t, occupants, cam)
+    if (!hall) site.animate(t, occupants, cam)
     gl.render(scene, cam)
   }
   return {
     set,
+    inside,
+    corridor(j) {
+      arrive = stopAt(level, j)
+      route = hall.path(pos, arrive)
+    },
     occupancy(n) {
       occupants = n
     },
@@ -176,6 +213,7 @@ export function coastView(canvas, plan, lot, reduce) {
       return route.length > 0
     },
     view(i) {
+      inside(null)
       walk = i >= 0
       route = []
       if (walk) pos = landing(i, plan)
@@ -186,6 +224,7 @@ export function coastView(canvas, plan, lot, reduce) {
     },
     steer(dx, dy) {
       drift = false
+      arrive = null
       if (walk) {
         route = []
         pos.yaw -= dx * 0.005
@@ -214,7 +253,8 @@ export function coastView(canvas, plan, lot, reduce) {
       ray.setFromCamera(new T.Vector2((x / w) * 2 - 1, 1 - (2 * y) / h), walk ? eye : bird)
       if (!ray.ray.intersectPlane(ground, v)) return -1
       if (walk) {
-        route = site.path(pos, v)
+        arrive = null
+        route = (hall || site).path(pos, v)
         return route.length
       }
       const a = Math.round(v.x / 11) + 1,
@@ -222,6 +262,7 @@ export function coastView(canvas, plan, lot, reduce) {
       return a < 0 || a > 2 || b < 0 || b > 2 ? -1 : a + b * 3
     },
     dispose() {
+      hall?.dispose()
       site.dispose()
       atlas.dispose()
       sky.dispose()

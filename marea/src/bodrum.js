@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { grantour } from './gt.js'
 import { batch, horizon, launch } from './bay.js'
 import { rand } from './engine.js'
 import { town, vessel } from './district.js'
@@ -42,77 +42,6 @@ function sign(scene, title, x, y, z, w, ry = 0, bg) {
     z,
     ry,
   )
-}
-function roadster(scene, paint, night) {
-  const car = new T.Group()
-  scene.add(car)
-  const { part, flush } = batch(car)
-  const body = new T.MeshStandardMaterial({ color: paint, metalness: 0.24, roughness: 0.27 })
-  const round = (x, y, z, w, h, d, r, mat = body) =>
-    mesh(car, new RoundedBoxGeometry(w, h, d, 3, r), mat, x, y, z)
-  const black = new T.MeshStandardMaterial({ color: 0x101a23, roughness: 0.5 }),
-    chrome = new T.MeshStandardMaterial({ color: 0xe2dac8, roughness: 0.27 })
-  const seat = new T.MeshStandardMaterial({ color: 0xba633a })
-  round(0, 0.55, 0, 2.04, 0.67, 4.32, 0.23)
-  round(0, 0.87, -1.42, 1.97, 0.32, 1.47, 0.14).rotation.x = -0.06
-  round(0, 0.85, 1.42, 2.01, 0.39, 1.53, 0.16)
-  round(0, 0.85, 0.01, 1.77, 0.18, 1.89, 0.08, black)
-  round(0, 0.31, 0, 2.05, 0.13, 4.23, 0.06, black)
-  round(0, 0.78, 2.136, 1.94, 0.23, 0.1, 0.05, black)
-  round(0, 0.48, 2.16, 1.96, 0.083, 0.1, 0.04, chrome)
-  round(0, 0.99, 2.05, 1.87, 0.05, 0.2, 0.02, black)
-  for (const s of [-1, 1]) {
-    round(s * 0.93, 0.9, 0, 0.19, 0.28, 2.16, 0.08)
-    round(s * 0.45, 1.055, 0.43, 0.667, 0.61, 0.28, 0.12, seat).rotation.x = 0.16
-    round(s * 0.45, 1.348, 0.487, 0.42, 0.28, 0.19, 0.085, seat)
-    round(s * 1.06, 1.084, -0.53, 0.3, 0.138, 0.21, 0.055)
-    round(s * 0.879, 1.226, -0.57, 0.048, 0.56, 0.06, 0.015, chrome).rotation.x = 0.63
-    part('light', night ? 0xff3423 : 0xec1d24, s * 0.593, 0.793, 2.193, 0.683, 0.084, 0.042)
-    part('light', 0xffefd1, s * 0.682, 0.775, -2.139, 0.47, 0.095, 0.045)
-    for (const z of [-1.31, 1.34]) {
-      part('pole', 0x0b1419, s * 0.96, 0.372, z, 0.755, 0.248, 0.755, 0, 0, PI / 2)
-      part('pole', 0xced6d7, s * 1.088, 0.372, z, 0.56, 0.026, 0.56, 0, 0, PI / 2)
-      part('pole', 0x192630, s * 1.105, 0.372, z, 0.494, 0.02, 0.494, 0, 0, PI / 2)
-      for (let a = 0; a < PI; a += PI / 6)
-        part('block', 0xd9dddd, s * 1.119, 0.372, z, 0.024, 0.488, 0.037, a)
-      part('pole', 0xaf8d58, s * 1.13, 0.372, z, 0.159, 0.019, 0.159, 0, 0, PI / 2)
-    }
-    part('pole', 0x323c42, s * 0.66, 0.295, 2.155, 0.152, 0.2, 0.152, PI / 2)
-  }
-  const glass = new T.MeshPhongMaterial({ color: 0x588999, transparent: true, opacity: 0.64 })
-  round(0, 1.225, -0.57, 1.74, 0.545, 0.047, 0.02, glass).rotation.x = 0.63
-  round(0, 1.461, -0.403, 1.81, 0.051, 0.08, 0.018, chrome)
-  part('oval', 0xf0e8cf, -0.46, 1.163, 0.15, 0.594, 0.534, 0.39)
-  part('oval', 0xb57a54, -0.46, 1.512, 0.094, 0.32, 0.399, 0.36)
-  part('oval', 0x36271f, -0.46, 1.605, 0.115, 0.357, 0.279, 0.392)
-  part('oval', 0xfaab55, -0.46, 1.659, 0.092, 0.38, 0.198, 0.41)
-  part('light', 0xfad580, 0, 0.78, 2.198, 0.106, 0.076, 0.023)
-  sign(car, 'M A R E A', 0, 0.602, 2.194, 0.623)
-  const shade = mesh(
-    car,
-    new T.PlaneGeometry(3.66, 5.88),
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      vertexShader:
-        'varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:
-        'varying vec2 v; void main(){vec2 p=abs(v-.5);float k=length(max(p-vec2(.18,.28),0.));gl_FragColor=vec4(.008,.014,.023,.67*(1.-smoothstep(.02,.24,k)));}',
-    }),
-    0,
-    0.049,
-    0,
-  )
-  shade.rotation.x = -PI / 2
-  if (night) {
-    const light = new T.SpotLight(0xffe3ab, 100, 27, 0.63, 0.7, 1.24)
-    light.position.set(0, 0.91, -2.3)
-    light.target.position.set(0, 0, -8)
-    car.add(light, light.target)
-  }
-
-  flush()
-  return car
 }
 function seafront(scene, mode) {
   const water = mesh(
@@ -539,16 +468,10 @@ export function buildTown(canvas, s, mode) {
       traffic.push({ g, circuit, bias: i * 0.25 + 0.06 + j * 0.14 })
     }
   }
-  const car = roadster(scene, cityPaint(s), mode === 2)
-  const rider = new T.Group(),
-    ra = batch(rider)
-  ra.part('oval', 0xfff3ed, 0.47, 1.128, 0.174, 0.54, 0.62, 0.39)
-  ra.part('oval', 0xac6542, 0.47, 1.481, 0.131, 0.34, 0.42, 0.337)
-  ra.part('oval', 0x622e1f, 0.47, 1.517, 0.18, 0.39, 0.433, 0.367)
-  ra.part('pole', 0xf6dfbc, 0.47, 1.707, 0.118, 0.579, 0.063, 0.58)
-  ra.part('oval', 0xffead9, 0.47, 1.762, 0.118, 0.377, 0.269, 0.377)
-  ra.flush()
-  car.add(rider)
+  const { car, drive } = grantour(scene, cityPaint(s), mode === 2, sign)
+  let lastTime = 0,
+    follow = null,
+    lastView
   const marker = new T.Group()
   mesh(marker, new T.OctahedronGeometry(0.93), new T.MeshBasicMaterial({ color: 0xffcf6f }), 0, 0, 0)
   mesh(marker, new T.TorusGeometry(1.31, 0.065, 6, 40), new T.MeshBasicMaterial({ color: 0xffe0a3 }), 0, 0, 0)
@@ -566,13 +489,20 @@ export function buildTown(canvas, s, mode) {
       camera.fov = w < h ? 68 : 54
       camera.clearViewOffset()
       if (framed) camera.setViewOffset(w, h, w < h ? 0 : Math.min(179, w * 0.22), w < h ? h * 0.163 : 0, w, h)
+      camera.updateProjectionMatrix()
       renderer.setPixelRatio(Math.min(devicePixelRatio, Math.sqrt(1170000 / (w * h)), 1.65))
       renderer.setSize(w, h, false)
     }
     const { x, z, yaw } = state,
       sn = sin(yaw),
       cs = cos(yaw)
-    rider.visible = !!state.vip
+    const dt = Math.min(0.25, Math.max(0, t - lastTime))
+    drive(state, t, dt)
+    lastTime = t
+    if (parked || lastView !== view || follow === null) follow = yaw
+    lastView = view
+    const gap = yaw + (state.look || 0) * 0.24 - follow
+    follow += Math.atan2(sin(gap), cos(gap)) * (1 - Math.exp(-dt * 6.4))
     car.position.set(x, 0, z)
     car.rotation.y = -yaw
     crowd.forEach(({ person, legs }, i) => {
@@ -601,10 +531,24 @@ export function buildTown(canvas, s, mode) {
     const hood = view === 1,
       aerial = view === 2,
       portrait = w < h
-    const d = hood ? -0.82 : aerial ? 13 : framed ? 10.5 : portrait ? 8.67 : 8.6
-    const y = hood ? 1.44 : aerial ? 19 : portrait ? 3.78 : 3.32
-    camera.position.set(x - d * sn, y, z + d * cs)
-    camera.lookAt(x + sn * 7, hood ? 1.29 : aerial ? 0.62 : 2.22, z - cs * 7)
+    const arm = hood ? yaw : framed ? yaw - 0.56 : follow
+    const d = hood
+      ? -1.21
+      : aerial
+        ? 13
+        : framed
+          ? portrait
+            ? 8.8
+            : 7.7
+          : (portrait ? 7.43 : 6.41) + 0.055 * (state.speed || 0)
+    const y = hood ? 1.45 : aerial ? 19 : framed ? 2.13 : portrait ? 3.05 : 2.65
+    camera.position.set(x - d * sin(arm), y, z + d * cos(arm))
+    const ahead = framed ? 0 : hood ? 9 : aerial ? 5 : 4.8
+    camera.lookAt(
+      x + sn * ahead,
+      hood ? 1.263 : aerial ? 0.62 : framed ? 0.86 : portrait ? 1.81 : 1.342,
+      z - cs * ahead,
+    )
     if (parked && stop !== 0) {
       const a = [0, PI, PI / 2, -PI / 2, 0, 0, 0, -PI / 2, 0, PI / 2][stop]
       const X = places[stop][2],

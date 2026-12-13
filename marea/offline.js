@@ -1,5 +1,5 @@
 // Only the game is cached. This worker is registered below /marea/.
-const version = 'marea-coast-26-r1'
+const version = 'marea-hotel-27-r1'
 const files = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const files = [
   './davet.html',
   './gece.html',
   './koy.html',
+  './katlar.html',
   ...Array.from({ length: 10 }, (_, i) => './assets/coast/' + i + '.webp'),
   './style.css',
   './game.js',

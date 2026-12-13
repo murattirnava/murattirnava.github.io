@@ -1,3 +1,22 @@
+# Marea 2.7 • Otelin İçinde
+
+[Oyuna gir](https://murattirnava.github.io/marea/katlar.html)
+
+<img src="preview/lobi27.jpg" width="188" alt="Ana lobi" /> <img src="preview/koridor27.jpg" width="188" alt="Otel 07 koridoru" /> <img src="preview/oda27.jpg" width="188" alt="712 numaralı oda" />
+
+**Kıyı Mimarı → Katlar → Ana lobi** ile başla. Taslakta ücretsiz gezebilirsin. İşletme açıldığında ekip masalarına geçer. Bahçede gezerken lobiye, otele veya villaya yaklaşınca **İçeri gir** düğmesi çıkar. Katlar menüsündeki **Bahçeye çık** seni aynı binanın önüne götürür.
+
+- Resepsiyondan **Satış müdürü** odasına yürü. Üç tarifenin doluluğa ve net gelire etkisini karşılaştır, birini seç. **Genel müdür** odasında yatırımı, kasayı ve yeni tarifenin yedi günlük tahminini incele.
+- Katlar menüsü asansör gibi çalışır. Her otel bloğunda iki kat ve her katta üç oda, villalarda tek katta iki oda var. Sedef Koyu’nun ilk planında **Otel 07 · 1. kat → 712** yolunu dene. Odaların arasında yürümek için üstteki hedefe veya zemine dokun. Sol alttaki kol yürütür, ekranda sürüklemek bakış yönünü değiştirir.
+
+<img src="preview/satis27.jpg" width="188" alt="Satış müdürü" /> <img src="preview/mudur27.jpg" width="188" alt="Genel müdür" />
+
+**Bodrum → Serbest sürüş** ile yeni GT’ye bin. Kavşaktan önce yönünü seç, gaz ve freni sen yönet. Şerit takibi açık. Araç viraja yaklaşınca yavaşlar, ön tekerlekler dönüş açısını izler. Kamera viraj çıkışında yeniden hizalanır.
+
+**Mavi Rota → Resif Kulübü** veya kıyıda **Gez → Rota → Resif Kulübü** ile dalışa geç. Kadraj altın rengine geldiğinde çek. Üç bölgedeki dokuz türü albüme eklediğinde son konuğu arayabilirsin. Günde bir teklif seç. Fotoğrafları hemen satabilir veya sergi masrafını bugün karşılayıp yarın ana otelindeki dolu oda sayısına göre gelir kazanabilirsin.
+
+<img src="preview/gt27.jpg" width="188" alt="GT" /> <img src="preview/bodrum27.jpg" width="188" alt="Bodrum'da sürüş" /> <img src="preview/resif27.jpg" width="188" alt="Sedef Resifi" />
+
 # Marea 2.6 • Kıyı Mimarı
 
 [Otelini tasarla](https://murattirnava.github.io/marea/koy.html)
@@ -10,7 +29,7 @@ Ana otelden **Kıyı Mimarı**’na gir. İlk taslak Sedef Koyu’nda 14 odalı 
 - **Arsa seçmek için** sol üstteki koy adına dokun. Üç arsayı da satın alabilirsin. Sedef Koyu’nda iskele, Çam Burnu’nda spa ile bahçe, Ay Adası’nda en az iki villa ekstra talep yaratır. Arsa tek başına da alınabilir.
 - **Manzara ve komşuluklar** işletmenin gelirini değiştirir. 01, 02 ve 03 denize sıfırdır. Restoran havuzun yanında daha çok talep yaratır. Otel bloğunun yanında gürültü yapar. Villaları ve spayı bahçeye yaklaştır. İşletme sekmesinden tarife değiştir. Projeyi incele ekranında yedi günlük tahmini kontrol et.
 - **Açılış** büyüklüğe göre bir ila üç oyun günü sürer. Açık tesisin geliri grup kasasına, odaları sıralamaya eklenir. Sonraki taslakları onaylayana kadar eski tesis çalışır. Yenileme bir oyun günü sürer. Planlar menüsünden inşa edilen plana geri dönebilirsin.
-- **Denetim** için açık bir tesiste Tura başla’ya dokun. Lobiyi, bir konaklama birimini ve iskeleyi veya sahili sırayla denetle. Hedef düğmesi yürütür, Rota doğrudan götürür. Her tesis günde bir kez 12.500 ₺ prim ve 0,025 puan verir. Üst katlar dış cephe olarak görünür. Yürüyüş alanları zemin katlar, açık alanlar ve iskeledir.
+- **Denetim** için açık bir tesiste Tura başla’ya dokun. Lobiyi, bir konaklama birimini ve iskeleyi veya sahili sırayla denetle. Hedef düğmesi yürütür, Rota doğrudan götürür. Her tesis günde bir kez 12.500 ₺ prim ve 0,025 puan verir. Denetim noktaları bahçede ve kıyıda yer alır.
 - **Fotoğraf** için İskele → 01 seç, ardından Yapılar’da 01 numaralı villaya dokun. Gez’e bas, güneş simgesiyle gün batımına geç, kamera ile kartpostalını çek. Yerleşim ekranında kamera havadan çekim yapar. Kareyi ayarlamak için sürükle.
 
 <img src="preview/havadan.jpg" width="245" alt="Havadan Sedef Koyu" /> <img src="preview/iskele.jpg" width="245" alt="Oyun içi gün batımı kartpostalı" />
@@ -55,7 +74,7 @@ Bodrum otelinde **İskele Geceleri**’ne dokun. Düğün, yelken kupası, üret
 
 Ana ekranda **Bodrum** düğmesine veya lobide **Otomobile bin** seçeneğine dokun. Bodrum’dan esinlenen bu kurgusal kıyı kasabasında 10 durak var. Gezi sırasında otel saati durur. Sağ üstteki güneşle sahne ışığını değiştirebilirsin. Sol üstten otele dönersin. Tamamlanan işlemler anında kaydolur. Yarım kalan sürüşler ve transferler kaydedilmez.
 
-- **VIP transferi** her oyun gününde farklı bir yolcuyu taşır. İşler beş günde bir döner. Kavşaklara 60 km/sa altında girersen 7.500 ₺ ek prim alırsın. İlk gün yeni evli çifti marinaya götür.
+- **VIP transferi** her oyun gününde farklı bir yolcuyu taşır. İşler beş günde bir döner. Düz geçişlere 60, virajlara 40 km/sa altında girersen 7.500 ₺ ek prim alırsın. İlk gün yeni evli çifti marinaya götür.
 - **Şehir haritası** ile bir hedef seç. Otomobil yolu ve şeridi takip eder. Sol oklar bir sonraki kavşakta yön değiştirir. Düz yol varsa aynı oka tekrar dokunmak dönüşü iptal eder. Sağda fren ve gaz var. Hız sabitlemeyi kapatınca ilerlemek için gazı basılı tut. Kamera simgesi takip, kaput ve havadan görünüm arasında geçiş yapar. Klavyede oklar veya WASD, C, boşluk ve Esc çalışır.
 - **Serbest sürüş** durakları geçerek devam eder. İstediğin konum üstte göründüğünde **Durakta in** düğmesine bas. On durağı da ziyaret ettikten sonra otomobil sonraki şehir gezinde bakır rengine bürünür.
 - **Luna ve Riva** dört geceliğine ek talep getirir. Fiyatlarını incele, anlaşmayı doğrudan imzala veya daha düşük teklifle pazarlık yap. **Kale meydanında** beş günlük alım anlaşmasıyla misafire bağlı gideri düşürebilirsin.
