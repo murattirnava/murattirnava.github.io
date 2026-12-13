@@ -1,3 +1,17 @@
+# Marea 2.3 • İskele Geceleri
+
+[İskele Geceleri’ni oyna](https://murattirnava.github.io/marea/davet.html)
+
+<img src="preview/davet.jpg" width="245" alt="Düğün sözleşmesi" /> <img src="preview/dans.jpg" width="245" alt="İskelede ilk dans" /> <img src="preview/gece.jpg" width="245" alt="Davet sonucu" />
+
+Bodrum otelinde **İskele Geceleri**’ne dokun. Düğün, yelken kupası, üretici sofrası ve caz festivali sırayla gelir. Sözleşme imzalanınca %25 avans kasaya girer. Üçüncü günün kapanışında ekip yarım kalan daveti tamamlar. Yeni sözleşme ilk imzadan üç gün sonra gelir.
+
+- Konuk notundan menü, müzik ve dekoru seç. İstersen Kale meydanından malzemeleri al ve tekne görevini tamamla. Yağmur ve servis kadrosu bütçeyi etkiler.
+- **Geceyi başlat** ile son dakika kararını ver. Üç işarette halka yeşilken dokun veya boşluk tuşuna bas. Beklersen halka tekrar gelir. Çıkışta son işaret kaydedilir.
+- Hoparlör müziği açar, kamera üç açı arasında geçiş yapar. Göz simgesi arayüzü gizler. WebGL 2 açılamazsa etkinlik sabit görselle oynanır.
+- 90 puanla kalıcı indirim veren bir rozet kazanırsın. Arşivde son 12 davetin sahnesini yeniden izleyebilirsin. Tekrarlar ödeme yapmaz. Finans ekranı tüm davetlerin netini gösterir.
+- Kayıt aynı tarayıcıda kalır. Cihaz değiştirirken ayarlardan yedek al. Tüm davet bütçeleri oyun parasıdır.
+
 # Marea 2.2 • Bodrum Sokakları
 
 [Bodrum Sokakları’nı oyna](https://murattirnava.github.io/marea/bodrum.html)

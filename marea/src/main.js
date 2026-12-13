@@ -14,6 +14,10 @@ import { createWorld } from './world.js'
 const $ = (id) => document.getElementById(id),
   map = setupMap(),
   key = 'marea.hotel.v1'
+import * as G from './galas.js'
+import { invite, confirmPrice } from './invite.js'
+import { playGala } from './show.js'
+let priceIdx = 0
 let seaFrame
 let preview = -1,
   acquisition = 0
@@ -194,6 +198,18 @@ function draw() {
         '%"></i></span>' +
         I('ChevronRight', 14),
       'seasonChip glass',
+    )
+    const gb = G.pending(s)
+    $('mission').innerHTML += btn(
+      'open:gala',
+      I(G.client(s).icon, 17) +
+        (gb
+          ? gb.choice < 0
+            ? 'Davet · ' + (Number(gb.city) + Number(gb.sea)) + '/2'
+            : 'Sahneye dön'
+          : 'İskele Geceleri') +
+        I('ChevronRight', 14),
+      'gChip glass',
     )
   }
   $('pins').innerHTML =
@@ -528,8 +544,16 @@ function content(id) {
   const q = E.quote(s),
     m = q.m
   if (Object.hasOwn(deskTitles, id)) return office.render(id, s, q, meeting())
+  const closing = id === 'close' ? G.closingFlow(s, E) : 0
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'gala':
+    case 'badges':
+    case 'archive':
+    case 'galaIssue':
+      return invite(s, id)
+    case 'galaPrice':
+      return confirmPrice(s, priceIdx)
     case 'marina':
       return marina(s, { action, box, p, section, line, tiles, tile })
     case 'atelier':
@@ -652,6 +676,7 @@ function content(id) {
       )
     case 'deal':
       return (
+        action('open:gala', 'İskele Geceleri', 'Music') +
         action('open:marina', 'İskele · Mavi Rota', 'Sailboat', 'secondary') +
         action('open:auction', 'Grup ihalesi · ' + S.tender(s).title, 'Handshake') +
         action('open:planner', '14 günlük satış planı', 'CalendarDays', 'secondary') +
@@ -785,6 +810,7 @@ function content(id) {
       )
     case 'finance':
       return (
+        (s.gala ? action('open:archive', 'Davet neti · ' + signed(s.gala.net), 'Music', 'secondary') : '') +
         tiles(tile('Kasa', cash(s.cash)), tile('Yıllık sonuç', cash(s.yearProfit), positive(s.yearProfit))) +
         section(s.owned.length ? 'Grup tahmini' : 'Gün sonu tahmini', calendar(s.day)) +
         breakdown(q) +
@@ -961,11 +987,22 @@ function content(id) {
           calendar(s.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
         summary(q, E.current(s) < 0 ? null : E.branchQuote(s, E.current(s))) +
+        (G.pending(s)
+          ? action(
+              'open:gala',
+              s.day >= G.pending(s).start + 2
+                ? 'Son gece · Kapanışta ekip devralır'
+                : 'Davet · Son gece ' + calendar(G.pending(s).start + 2),
+              'Music',
+              'secondary',
+            )
+          : '') +
         (!s.decision ? decision() : '') +
         box(
           line('Mevcut kasa', cash(s.cash)) +
             line('Kapanış hareketi', signed(q.flow)) +
-            line('Beklenen kasa', cash(s.cash + q.flow), positive(s.cash + q.flow)),
+            (closing ? line('Davet · avans sonrası', signed(closing)) : '') +
+            line('Beklenen kasa', cash(s.cash + q.flow + closing), positive(s.cash + q.flow + closing)),
         ) +
         alerts(q) +
         action('finish', 'Günü tamamla', 'ChevronsRight', 'primary', !s.decision) +
@@ -980,6 +1017,9 @@ function content(id) {
           calendar(report.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
         summary(report.q, report.site) +
+        (report.gala
+          ? action('open:archive', 'Ekip daveti tamamladı · ' + signed(report.gala.net), 'Music')
+          : '') +
         (report.yearly != null ? box(line('Yıllık faaliyet sonucu', signed(report.yearly))) : '') +
         box(
           line('Günlük nakit değişimi', signed(report.flow), positive(report.flow)) +
@@ -1144,6 +1184,11 @@ function content(id) {
   return ''
 }
 const titles = {
+  gala: 'İskele Geceleri',
+  badges: 'Rozetler',
+  archive: 'Davet arşivi',
+  galaIssue: 'Son dakika',
+  galaPrice: 'Teklif',
   marina: 'Marina',
   ...deskTitles,
   atelier: 'Mimarlık atölyesi',
@@ -1311,6 +1356,25 @@ function finish() {
   chime(true)
   show('report')
 }
+function launchGala(replay) {
+  speed = 0
+  if (walk) stopWalk()
+  save()
+  show()
+  seaFrame = playGala(
+    s,
+    {
+      save,
+      reduce,
+      ac: muted ? null : ac,
+      leave() {
+        seaFrame = null
+        show(replay ? 'archive' : 'gala')
+      },
+    },
+    replay,
+  )
+}
 function command(value) {
   const [a, b, c] = value.split(':'),
     i = Number(b),
@@ -1354,6 +1418,36 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'quoteGala':
+      priceIdx = i
+      show('galaPrice')
+      return
+    case 'offerGala': {
+      const ok = G.bid(s, i, E)
+      save()
+      show('gala')
+      chime(ok)
+      return
+    }
+    case 'gSet':
+      G.plan(s, i, j)
+      save()
+      show('gala', true)
+      return
+    case 'perform':
+      if (!G.pending(s)) return
+      if (G.pending(s).choice < 0) {
+        show('galaIssue')
+        return
+      }
+      launchGala()
+      return
+    case 'resolve':
+      if (G.choose(s, i)) launchGala()
+      return
+    case 'replay':
+      if (G.record(s).history[i]) launchGala(G.record(s).history[i])
+      return
     case 'city': {
       speed = 0
       if (walk) stopWalk()
@@ -1363,11 +1457,11 @@ function command(value) {
         seaFrame = drive(s, {
           chime,
           save,
-          dest: [1, 5, 6, 7].includes(i) ? i : 0,
+          dest: [1, 5, 6, 7, 8].includes(i) ? i : 0,
           ac: muted ? null : ac,
           leave(link) {
             seaFrame = null
-            show(link)
+            show(link || (c === 'gala' ? 'gala' : ''))
           },
         })
       } catch (e) {
@@ -1386,13 +1480,14 @@ function command(value) {
       show()
       try {
         seaFrame = sail(s, r, {
+          link: c,
           chime,
           save,
           reduce,
           ac: muted ? null : ac,
           leave() {
             seaFrame = null
-            show('marina')
+            show(c === 'gala' ? 'gala' : 'marina')
           },
         })
       } catch {

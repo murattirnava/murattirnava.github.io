@@ -123,12 +123,14 @@ export function transfer(s) {
     ['Basın gezisi', 2, 24500],
   ][(s.day - 1) % 5]
 }
+import { supply } from './galas.js'
 export function arrive(s, id, E, trip) {
   if (s.over || !int(id, 9)) return ''
   const c = town(s)
   if (id === 9) c.intel = roundOf(s.day)
   c.visits |= 1 << id
   s.city = c
+  const pickup = supply(s, 'city', id)
   if (
     !trip?.done ||
     !trip.vip ||
@@ -138,7 +140,7 @@ export function arrive(s, id, E, trip) {
     id !== transfer(s)[1] ||
     c.ride === s.day
   )
-    return ''
+    return pickup ? 'Davet teslimatı hazır · 16.500 ₺ tasarruf' : ''
   const value = transfer(s)[2] + (trip.rough ? 0 : 7500)
   E.book(s, 'Bodrum · ' + transfer(s)[0], value)
   c.ride = s.day

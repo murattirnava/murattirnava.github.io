@@ -1,3 +1,4 @@
+import * as G from './galas.js'
 import { earnings, closeTown, referrals, validCity } from './district.js'
 import { validSea } from './voyage.js'
 import { reserved, validWork } from './atelier.js'
@@ -811,6 +812,7 @@ export function advance(s) {
   s.rating = clamp(s.rating + (q.satisfaction - s.rating) * 0.16, 4, 10)
   s.morale = clamp(s.morale + clamp((q.crew.eff - 1) * 16, -8, 2) + s.training * 0.18 - 0.65, 15, 100)
   s.condition = clamp(s.condition - (0.65 + 0.8 * q.occ) / q.crew.coverage[3], 10, 100)
+  const gala = G.settle(s, { book, note, clamp, money, market }, true)
   const season = S.settle(s, q)
   s.contracts = s.contracts.filter((c) => {
     if (c.start > s.day) return true
@@ -879,7 +881,7 @@ export function advance(s) {
   s.minute = 480
   if (s.auto) s.rates = recommended(s)
   if (s.cash < -500000) s.over = true
-  return { ...report, q, earned, changes, yearly, season }
+  return { ...report, q, earned, changes, yearly, season, gala }
 }
 export function borrow(s) {
   if (s.debt || s.over) return false
@@ -954,6 +956,7 @@ export function validSave(s) {
   return (
     validPortfolio(s) &&
     s.v === 1 &&
+    G.valid(s) &&
     validCity(s) &&
     validSea(s) &&
     validWork(s) &&

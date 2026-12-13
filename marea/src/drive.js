@@ -383,6 +383,7 @@ export function drive(s, opts) {
         html +=
           btn('venue', hotel ? 'Oteli yönet' : plot?.plan ? 'İnşaatı incele' : actions[spot], 'primary') +
           group(btn('map', I('Map', 16) + ' Harita') + btn('go:0', 'Otele sür'))
+      if (spot === 8 && opts.dest === 8) html += btn('exit', 'Davete dön', 'secondary')
       html += btn('roam', I('CarFront', 17) + ' Serbest sürüş', 'roadPlain rideFree')
     } else if (page === 'pause')
       html =
@@ -393,7 +394,7 @@ export function drive(s, opts) {
         p('Klavye ile yön tuşları veya WASD, kamera için C, duraklatmak için Esc.') +
         btn('resume', 'Devam et', 'primary') +
         btn('cancel', 'Son durağa dön') +
-        btn('exit', 'Otelde bitir')
+        btn('exit', opts.dest === 8 ? 'Davete dön' : 'Otelde bitir')
     else if (page === 'map') html = overview(s, spot)
     else if (page === 'venue')
       html =

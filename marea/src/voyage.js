@@ -220,7 +220,9 @@ export function reward(r) {
   const rating = Math.max(-0.07, 0.04 + (r.choice === 'swim' ? 0.1 : r.photo ? 0.04 : 0) - r.hits * 0.035)
   return { base, souvenir, tip, damage, paid, rating, skipper, sprint }
 }
+import { supply } from './galas.js'
 export function settle(s, r, E) {
+  if (r.phase === 'done' && !s.over && r.day === s.day) supply(s, 'sea', r.index)
   if (r.phase !== 'done' || r.practice || s.over || s.day !== r.day || chart(s).day === s.day) return false
   const l = chart(s),
     i = r.index,

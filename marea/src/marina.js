@@ -290,7 +290,7 @@ export function sail(s, r, opts) {
     root.dataset.phase = page
     const name = V.routes[r.index].name
     let text = ''
-    const done = call('leave', 'Marinaya dön', true)
+    const done = call('leave', opts.link === 'gala' ? 'Davete dön' : 'Marinaya dön', true)
     if (paused)
       text =
         '<small>SEFER DURAKLATILDI</small><h2>' +
@@ -348,8 +348,9 @@ export function sail(s, r, opts) {
             (r.index !== 2 && s.sea.stamps[r.index] === 1 && s.sea.stamps[1 - r.index]
               ? '<p>Yakamoz rotası açıldı.</p>'
               : '')) +
+        (opts.link === 'gala' && s.gala?.booking?.sea ? '<p>Davet için tekne görevi tamamlandı.</p>' : '') +
         card(r.index, postcard) +
-        call('leave', 'Marinaya dön')
+        call('leave', opts.link === 'gala' ? 'Davete dön' : 'Marinaya dön')
     }
     sheet.innerHTML = text ? '<article>' + text + '</article>' : ''
   }
