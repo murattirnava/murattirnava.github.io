@@ -6,8 +6,8 @@ android {
         applicationId 'com.murattirnava.marea'
         minSdk 28
         targetSdk 36
-        versionCode 30001
-        versionName '3.0.0-beta.1'
+        versionCode 30002
+        versionName '3.0.0-beta.2'
     }
     buildTypes { debug { applicationIdSuffix '.preview' } }
     sourceSets.main.assets.srcDir 'build/bundle/assetsSrc'

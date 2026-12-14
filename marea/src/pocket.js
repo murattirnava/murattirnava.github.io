@@ -110,7 +110,7 @@ function away(s) {
 }
 function home(s,q) {
   return '<div class="pkHome"><section><small class="pkOver">BODRUM &nbsp; / &nbsp; '+calendar(s.day,{day:'numeric',month:'long',weekday:'long'}).toLocaleUpperCase('tr')+'</small><h2>Marea</h2><div class="pkStats">'+stat('Grup kasası',tl(s.cash))+stat('Doluluk',pct(q.occ))+stat('Puan',E.number(s.rating))+'</div>'+
-  main('dismiss','Otele gir')+'</section><aside>'+title('ANA OTEL  /  '+q.count+' DOLU ODA','Günün akışı')+
+  main('mainHotel','Otele gir')+'</section><aside>'+title('ANA OTEL  /  '+q.count+' DOLU ODA','Günün akışı')+
   route('open:partner','Handshake','Acente masası',s.contracts.some(c=>c.mandate)?'Aktif kontratın':E.agencies[Math.floor((s.day-1)/7)%6]+' · 28 gece')+
   route('duty','KeyRound','Misafirleri karşıla','Resepsiyon ve kat ekibi')+
   route('dinner','Utensils','Akşam servisi','Gün batımı sofrası')+
@@ -118,7 +118,7 @@ function home(s,q) {
 }
 function apps() {
   return '<div class="pkApps">'+[
-    ['walk','Footprints','Tesisi gez'],['foyer','Layers','Lobi ve katlar'],['cove','Construction','Kıyı Mimarı'],
+    ['mainHotel','Hotel','Ana otel'],['dismiss','Map','Tesis yönetimi'],['walk','Footprints','Tesisi gez'],['foyer','Layers','Kıyı oteli'],['cove','Construction','Kıyı Mimarı'],
     ['open:finance','Wallet','Finans'],['open:rates','BedDouble','Fiyatlar'],['open:deal','FileSignature','Kontratlar'],
     ['open:team','Users','Personel'],['open:chain','Globe','Otel pazarı'],['open:news','Bell','Mesajlar'],
     ['open:press','NotebookText','Kıyı Postası'],['open:planner','CalendarDays','Takvim'],['open:settings','Settings','Ayarlar'],

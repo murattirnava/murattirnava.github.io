@@ -5,7 +5,7 @@ import { horizon } from './bay.js'
 import { model, landing, at } from './cove-model.js'
 const { sin, cos, PI } = Math
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
-export function coastView(canvas, plan, lot, reduce) {
+export function coastView(canvas, plan, lot, reduce, insideOnly=false) {
   const gl = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0, alpha: false })
   gl.shadowMap.enabled = !!profile.shadow
   gl.shadowMap.type = T.PCFSoftShadowMap
@@ -78,6 +78,7 @@ export function coastView(canvas, plan, lot, reduce) {
     arrive = null
     if (!f) return
     if (!hall) {
+      gl.shadowMap.needsUpdate=true
       hall = interior(f, plan, atlas, opened, rooms, visitors)
       scene.add(hall.group)
     }
@@ -87,7 +88,7 @@ export function coastView(canvas, plan, lot, reduce) {
   function set(p, i) {
     if (site) {
       scene.remove(site.group)
-      site.dispose()
+      site?.dispose()
     }
     inside(null)
     plan = p
@@ -96,7 +97,7 @@ export function coastView(canvas, plan, lot, reduce) {
     scene.add(site.group)
     gl.shadowMap.needsUpdate = true
   }
-  set(plan, lot)
+  if(!insideOnly)set(plan, lot)
   light(0)
   let film = false,
     drift = false,
@@ -182,7 +183,7 @@ export function coastView(canvas, plan, lot, reduce) {
       bird.lookAt(0, 0.85, 12)
     }
     if (!reduce) t += dt
-    site.water(t)
+    if(!hall)site.water(t)
     sky.update({ x: 350, z: 410, yaw: 0, speed: 0 }, t)
     const cam = walk || film ? eye : bird
     if (!hall) site.animate(t, occupants, cam)
@@ -270,7 +271,7 @@ export function coastView(canvas, plan, lot, reduce) {
     },
     dispose() {
       hall?.dispose()
-      site.dispose()
+      site?.dispose()
       atlas.dispose()
       sky.dispose()
       env.traverse((o) => {

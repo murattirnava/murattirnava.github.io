@@ -192,7 +192,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β2'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -1304,7 +1304,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 3.0.0 β', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β2', 'Layers', 'secondary') +
         action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
@@ -1351,7 +1351,7 @@ function content(id) {
 }
 const titles = {
   phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
-  destinations: 'MAREA · 3.0.0 β',
+  destinations: 'MAREA · 3.0.0 β2',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1650,6 +1650,7 @@ function command(value) {
       })
       return
     }
+    case 'mainHotel':
     case 'roomVisit':
     case 'foyer':
     case 'cove': {
@@ -1664,13 +1665,15 @@ function command(value) {
       const start = bays.find((slot) => Cove.opened(s, slot)) ?? bays[0] ?? 0
       seaFrame = builder(s, foyer ? start : i, {
         foyer,
+        mainHotel:a==='mainHotel',
+        unavailable:()=>toast('3B odalar için WebGL 2 gerekli.'),
         room: a === 'roomVisit' ? c : undefined,
         save,
         reduce,
         chime,
         leave(next) {
           seaFrame = null
-          if (next === 'dinner' || next?.startsWith('reef:') || next?.startsWith('duty:')) command(next)
+          if (next === 'night' || next === 'dinner' || next?.startsWith('reef:') || next?.startsWith('duty:')) command(next)
           else show(next)
         },
       })
@@ -2260,7 +2263,7 @@ if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 if(recovered) {save();toast('Kariyer yerel yedekten kurtarıldı.')}
 if(s.away) resumeAway()
 else if(!s.over) {
-  const route = { '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
+  const route = { '#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
   if(route) command(route)
   else show('phone')
 }

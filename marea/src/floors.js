@@ -21,7 +21,7 @@ export function wings(p) {
   })
   return floors
 }
-export const levelName = (f) => f.name + ' · ' + (f.level ? '1. kat' : 'Zemin')
+export const levelName = (f) => f.name + ' · ' + (f.admin ? 'B1' : f.level ? f.level+'. kat' : 'Zemin')
 export const center = (f, j) => (j - (f.places.length - 1) / 2) * 8
 export const stopAt = (f, j) =>
   j === -1

@@ -62,7 +62,7 @@ export function company(group, f, open, visitors = []) {
       : []
   const residents = visitors
     .filter((e) => f.places.includes(e.room.no))
-    .map((e) => visitor(e.g.id, center(f, e.room.index) + 0.49, -3.95, 0.28, false, false))
+    .map((e) => visitor(e.g.id, center(f, e.room.index) + (f.main?0.20:0.49), f.main?-3.40:-3.95, 0.28, false, false))
   const shade = new T.InstancedMesh(
     new T.CircleGeometry(0.5, 22),
     new T.MeshBasicMaterial({ color: 0x190e04, transparent: true, opacity: 0.19, depthWrite: false }),
@@ -111,7 +111,8 @@ export function company(group, f, open, visitors = []) {
   }
   return (t, cam, actors) => {
     const background = open && actors === undefined ? parade(f, t) : []
-    if (residents.length) background.splice(1, 1, ...residents)
+    if(f.main&&!f.office)background.splice(1,1,...residents)
+    else if (residents.length) background.splice(1, 1, ...residents)
     people = [...uniforms, ...(actors ?? background)].map((p) => ({ ...p, height: 0.16 }))
     shade.count = 0
     k = 0

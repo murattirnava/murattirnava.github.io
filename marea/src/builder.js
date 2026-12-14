@@ -1,4 +1,5 @@
 import { schedule, review, recover, visitEvents, kits } from './shift.js'
+import { mainHotel } from './house-view.js'
 import { cast } from './night.js'
 import { wings, location, levelName } from './interior.js'
 import { snapshot, card } from './postcard.js'
@@ -60,6 +61,7 @@ export function builder(s, initial, opts) {
     sheet = '',
     pressed = {},
     touch = null
+  const house=opts.mainHotel?mainHotel(s,button):null
   const site = () => C.get(s, lot)
   const draft = () => site().draft
   const active = () => C.opened(s, lot) && C.same(site().live, draft())
@@ -78,7 +80,7 @@ export function builder(s, initial, opts) {
     walk = false
   }
   try {
-    sim = coastView(canvas, draft(), lot, opts.reduce)
+    sim = coastView(canvas, house?C.preset(0):draft(), lot, opts.reduce, !!house)
   } catch (e) {
     fallback()
   }
@@ -195,7 +197,7 @@ export function builder(s, initial, opts) {
     root.classList.toggle('cvFilm', film)
     const tour = button('walk', I('Footprints', 18) + ' Gez', 'cvGo', !sim)
     byId('cvHead').innerHTML =
-      tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', walk ? 'Tasarıma dön' : 'Otele dön') +
+      tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', house?'Telefona dön':walk ? 'Tasarıma dön' : 'Otele dön') +
       (walk
         ? '<div>' +
           gold(floor ? 'İÇ MEKÂN' : active() ? 'TESİS TURU' : 'ÖN İZLEME') +
@@ -470,7 +472,14 @@ export function builder(s, initial, opts) {
       }
       body += button('cancel', 'Kameraya dön', 'cvWide')
     }
-    if (k === 'levels') {
+    if(house && (k==='concierge'||k.startsWith('extra:'))){
+      titleText='Özel istek'
+      body=house.enquiry(k==='concierge'?undefined:Number(k.split(':')[1]))
+    }
+    if(house && k==='levels'){
+      titleText='Kat rehberi'
+      body=house.directory()
+    } else if (k === 'levels') {
       levels = wings(p)
       titleText = 'Kat rehberi'
       body =
@@ -550,7 +559,7 @@ export function builder(s, initial, opts) {
     }
     modal.innerHTML =
       '<article><div class="cvSheet">' +
-      gold(C.lots[lot].name) +
+      gold(house?'MAREA • ANA OTEL':C.lots[lot].name) +
       tool('cancel', 'X', 'Kapat') +
       '</div><h2>' +
       titleText +
@@ -584,6 +593,23 @@ export function builder(s, initial, opts) {
       ['levels', 'sales', 'manager', 'finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)
     )
       return dialog(a)
+    if(house) {
+      if(a==='back'||a==='exit')return quit('phone')
+      if(a==='desk')return quit(v)
+      if(a==='locate'){
+        const dest=house.arrive()
+        if(dest){act('level:'+dest[0]); act('room:'+dest[1])}
+        return
+      }
+      if(a==='concierge')return dialog('concierge')
+      if(a==='selectExtra')return dialog('extra:'+i)
+      if(a==='sellExtra'){
+        dialog('')
+        const result=house.sell(i,Number(key.split(':')[2]))
+        if(result){ opts.save();opts.chime(true);lastStep='';message(result.reason+' · '+money(result.delta)) }
+        return
+      }
+    }
     if(a==='revenue')return quit('lab')
     if (a === 'dinner') return quit('dinner')
     if (a === 'duty') return quit('duty:' + lot)
@@ -596,6 +622,13 @@ export function builder(s, initial, opts) {
       walk = true
       film = false
       move = -1
+      if(house){
+        byId('cvMessage').hidden=true;toastTime=0
+        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied?[{room:{no:r.no,index},g:{id:r.visitor??((+r.no+s.day)%6)}}]:[])
+        sim.inside(floor,floor.office?1:-1,true,[],visitors)
+        draw()
+        return
+      }
       const shift = active() && b.shift?.day === s.day ? schedule(p, s.day, lot) : null
       visitors = b.shift?.recovery ? visitEvents(b,s.day,lot) : shift ? review(shift, b.shift.moves).events : []
       sim.inside(floor, floor.office ? 1 : -1, active(), shift?.rooms, visitors)
@@ -728,6 +761,10 @@ export function builder(s, initial, opts) {
       if (lastStep === key) return
       lastStep = key
       root.querySelectorAll('.cvStrip button').forEach((el, k) => el.classList.toggle('on', k === j + 1))
+      if(house&&!sim.walking){
+        byId('cvGuide').innerHTML=house.guide(floor,sim.pos)
+        return
+      }
       byId('cvGuide').innerHTML = sim.walking
         ? gold('Yürüyor…')
         : j < 0
@@ -871,7 +908,7 @@ export function builder(s, initial, opts) {
   }
   listen(window,'blur',stopTouch)
   listen(document,'visibilitychange',stopTouch)
-  draw()
+  if(!house)draw()
   if (opts.room && sim) {
     levels = wings(draft())
     const j = levels.findIndex((f) => f.places.includes(opts.room))
@@ -879,6 +916,11 @@ export function builder(s, initial, opts) {
       act('level:' + j)
       act('room:' + floor.places.indexOf(opts.room))
     }
+  }
+  if(house){
+    levels=house.levels
+    if(sim)act('level:0')
+    else {quit('phone');opts.unavailable?.();return null}
   }
   if (opts.foyer) {
     levels = wings(draft())
@@ -897,6 +939,7 @@ export function builder(s, initial, opts) {
       })
     } catch (e) {
       console.error(e)
+      if(house){quit('phone');return}
       fallback()
       film = false
       draw()

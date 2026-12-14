@@ -1,3 +1,4 @@
+import { validRequest } from './house.js'
 import { validSupper } from './supper.js'
 import * as Reef from './reef.js'
 import * as Cove from './coast.js'
@@ -937,7 +938,7 @@ export function validSave(s) {
     if (node === null || typeof node !== 'object') return false
     return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
   }
-  if (!safe(s)) return false
+  if (!safe(s) || !validRequest(s)) return false
   if (s.returnLog!==undefined && (!s.returnLog || typeof s.returnLog.stop!=='string' ||
     ![s.returnLog.occ,s.returnLog.net,s.returnLog.profit,s.returnLog.count,s.returnLog.spend].every(Number.isFinite)))return false
   if (s.lastClock!==undefined && !Number.isSafeInteger(s.lastClock))return false

@@ -8,6 +8,7 @@ import { center } from './floors.js'
 export { wings, levelName, stopAt, location } from './floors.js'
 export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   const doors=[]
+  const levelTag=f.admin?'B1':f.level?String(f.level).padStart(2,'0'):'G'
   const group = new T.Group(),
     { part, flush } = batch(group),
     obstacles = [],
@@ -123,7 +124,8 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   }
   for (let j = 0; j < n; j++) {
     const x = center(f, j),
-      lobby = f.office && j === 1,
+      type=f.units?.[j].type,
+      lobby = f.office && !f.admin && j === 1,
       door = lobby ? 2.31 : 1.04
     tile(0, x, 0.145, -3.57, 7.97, 7.28, 0, -PI / 2)
     tile(1, x, 0.154, -3.36, 5.3, 4.84, 0, -PI / 2)
@@ -160,7 +162,7 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
     const text = f.places[j].toLocaleUpperCase('tr')
     label(text, x, 3.306, 0.123, lobby ? 3.38 : 1.99, 0.523)
     label(text, x + door + 0.59, 1.77, 0.134, 0.974, 0.269)
-    label('M A R E A    /    ' + (f.level ? '01' : 'G'), x, 2.19, 3.95, 2.85, 0.54, PI)
+    label('M A R E A    /    ' + (levelTag), x, 2.19, 3.95, 2.85, 0.54, PI)
     box(x, 1.88, 3.99, 4.5, 3.4, 0.086, oak)
     for (const a of [-1, 1]) {
       pot(x + 3.25 * a, 3.33)
@@ -196,7 +198,7 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
           part('pole', cloth, x + 1.63 + a * (1.62 + 0.084 * k), 1.96, -6.99, 0.131, 3.49, 0.18)
       if (f.office && j === 0) {
         box(x - 2.02, 2.014, -7.116, 3.032, 1.84, 0.146, dark)
-        label('S A T I Ş    /    M A R E A', x - 2.02, 2.622, -7.032, 2.772, 0.419)
+        label(f.admin?'M A L İ    T A B L O':'S A T I Ş    /    M A R E A', x - 2.02, 2.622, -7.032, 2.772, 0.419)
         for (let k = 0; k < 7; k++) {
           const h = [0.48, 0.7, 0.52, 0.86, 0.93, 0.74, 1.05][k]
           box(x - 3.196 + k * 0.389, 1.242 + h / 2, -7.031, 0.222, h, 0.039, k < 5 ? 0x50acaa : brass)
@@ -217,7 +219,20 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
           part('oval',k%2?brass:cloth,x-2.1+a,2.09+.15*sin(k),-7.091,.21,.96+.4*sin(k*1.43),.034,0,0,-.24)
         }
       }
-      if (f.office) {
+      if(f.admin && j===1) {
+        block(x,.84,-4.46,4.66,.16,1.91,oak)
+        for(const side of [-1,1]){
+          box(x+side*1.58,.48,-4.46,.34,.68,1.41,brass)
+          for(let n=-1;n<=1;n++){
+            chair(x+n*1.43,-4.46+side*1.48,side,fabric)
+            box(x+n*1.43,.928,-4.46+side*.636,.58,.019,.38,cloth)
+            part('pole',0xa7cbd2,x+n*1.43+.42,1.013,-4.46+side*.46,.126,.18,.126)
+          }
+        }
+        for(let i=-4;i<=4;i++)part('oval',i%2?0xffffff:0xc25b82,x+i*.12,1.07,-4.46,.238,.224,.23)
+        pot(x+3,-5.35)
+        pot(x-3,-5.35)
+      } else if (f.office) {
         block(x, 0.636, -4.38, 3.48, 0.93, 1.19, j === 0 ? fabric : oak)
         box(x, 1.143, -4.38, 3.69, 0.119, 1.39, dark)
         label(text, x, 0.72, -3.77, 1.89, 0.396)
@@ -254,7 +269,26 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
         }
         box(x+1.58,1.91,-7.165,.049,3.21,.048,dark)
         box(x+1.58,.913,-7.16,3.51,.055,.039,dark)
-        chair(x + 2.18, -5.14, -1)
+        if(type===2){
+          block(x+1.49,.45,-5.84,2.56,.52,.94,cloth)
+          box(x+1.49,.926,-6.22,2.56,.69,.22,cloth)
+          for(const a of [-1,1]){
+            box(x+1.49+a*1.19,.77,-5.84,.24,.48,.94,cloth)
+            part('oval',a===1?0xa76238:0x1a6970,x+1.49+a*.68,.986,-5.94,.616,.672,.33)
+          }
+          block(x+1.47,.48,-4.22,1.77,.11,.75,oak)
+          for(const a of [-1,1])box(x+1.47+a*.62,.314,-4.22,.1,.34,.54,brass)
+          part('pole',brass,x+1.8,.65,-4.22,.2,.25,.2)
+          for(let i=-3;i<=3;i++)part('oval',0xcc4a82,x+1.8+i*.041,.81+.055*sin(i),-4.22,.137,.159,.148)
+        }else {
+          chair(x + 2.18, -5.14, -1)
+          if(type===0)pot(x+1,-6.04)
+          if(type===1){
+            part('pole',brass,x+1.19,.5,-5.43,.068,.76,.068)
+            part('pole',oak,x+1.19,.893,-5.43,.829,.06,.829)
+            part('pole',cloth,x+1.19,1.01,-5.43,.198,.186,.198)
+          }
+        }
         pot(x + 3.18, -5.866)
         block(x + 3.45, 0.768, -3.22, 0.771, 1.22, 2.22, oak)
         box(x + 3.846, 2.151, -3.46, 0.09, 1.201, 2.134, dark)
@@ -293,7 +327,7 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
             )
       }
     }
-    if (f.office) {
+    if (f.office && !(f.admin && j===1)) {
       const z = lobby ? -4.8 : -4.59,
         y = lobby ? 1.751 : 1.509
       box(x + 0.876, y, z, 1.06, 0.59, 0.087, dark)
@@ -303,7 +337,7 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   }
   for (const a of [-1, 1]) {
     for (const d of [-1, 1]) box(a * (W - 0.14), 1.57, 1.97 + d * 0.57, 0.098, 2.87, 1.111, brass)
-    label(f.level ? '01' : 'G', a * (W - 0.22), 3.281, 1.96, 0.842, 0.389, (-a * PI) / 2)
+    label(levelTag, a * (W - 0.22), 3.281, 1.96, 0.842, 0.389, (-a * PI) / 2)
   }
   flush()
   const guests=company(group,f,open,visitors)
