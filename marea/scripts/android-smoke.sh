@@ -8,6 +8,8 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
+# Avoid the first-run navigation tutorial obscuring the game on fresh AVDs.
+adb shell settings put secure immersive_mode_confirmations confirmed
 start_game() {
   adb shell am start -W -n "$pkg/com.murattirnava.marea.GameActivity"
 }
@@ -21,7 +23,7 @@ home_ready() {
     grep -Eiq 'Acente masası|Pazarlık|Otele gir|Bodrum GT' "/tmp/ui-$1.xml" && return 0
   done
   adb logcat -d -t 1200 | grep -Ei 'fatal exception|chromium|uncaught|AndroidRuntime|Marea|WebViewFactory' | tail -35 || true
-  head -c 600 "/tmp/ui-$1.xml" || true
+  head -c 3200 "/tmp/ui-$1.xml" || true
   return 1
 }
 start_game

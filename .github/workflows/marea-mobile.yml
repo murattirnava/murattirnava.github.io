@@ -29,6 +29,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           python scripts/mobile-smoke.py
+          python scripts/world-smoke.py
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
