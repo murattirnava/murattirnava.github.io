@@ -45,7 +45,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - run: gradle -p native/android :app:assembleDebug --no-daemon
+      - name: Assemble preview with Gradle or the installed Android SDK
+        run: gradle -p native/android :app:assembleDebug --no-daemon || bash scripts/package-android.sh
       - name: Enable KVM for the ephemeral emulator
         run: sudo chown "$(id -un)" /dev/kvm
       - name: Launch packaged game twice on API 35
