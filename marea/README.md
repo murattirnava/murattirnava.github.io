@@ -1,3 +1,35 @@
+# MAREA 3.0.0-beta.2 • Ana otel
+
+[**Mobil betayı oyna**](https://murattirnava.github.io/marea/mobile/?v=3002) · [Sürüm notları, testler ve devam planı](docs/MOBILE-3.md) · [2.9 denetimi](docs/BASELINE.md)
+
+Telefonu yatay çevir ve **Otele gir** düğmesine dokun. Katlar menüsünde sarı satırdan günün misafirine git. Yeni kariyerin ilk gününde 503'te Ege mutfağını merak eden bir çift var. İsteklerini dinle, menünü seç ve bütçelerini düşünerek teklif ver. Sonra 501'deki Panorama Süit'e uğra. B1 katında toplantı salonundan satış takvimine, muhasebeden finans ekranına ve insan kaynaklarından personel kararlarına geçebilirsin.
+
+| [Ana lobi](https://murattirnava.github.io/marea/mobile/?v=3002#anaotel) | Kat rehberi |
+|---|---|
+| ![Resepsiyon](preview/mobile/lobi.png) | ![Asansör paneli](preview/mobile/directory.png) |
+| Oda 503 | Özel istek |
+| ![Misafir ziyareti](preview/mobile/503.png) | ![Teklif seçenekleri](preview/mobile/request.png) |
+| Panorama Süit | Yönetim katı |
+| ![Süit](preview/mobile/suite.png) | ![Toplantı odası](preview/mobile/meeting.png) |
+
+## 3.0.0-beta.1 • Pocket CEO
+
+Telefonu yatay çevir. İlk teklifte 10 odaya %80 avans iste. Paylaşımlı yetkideki EB talebini tek yetkiyle karşılaştır. İmzadan önce kâr farkına ve vazgeçtiğin bireysel gecelemelere bak. Tahmin sekmesinde satış takvimini düzenle. Sonra marinaya doğru bir tur at.
+
+[![Pocket CEO](preview/mobile/home.png)](https://murattirnava.github.io/marea/mobile/)
+
+| [Bodrum GT](https://murattirnava.github.io/marea/mobile/#gt) | [Lobi ve katlar](https://murattirnava.github.io/marea/mobile/#lobi) |
+|---|---|
+| ![Sürüş sırasında kokpit](preview/mobile/drive.png) | ![Otel 07 • 712](preview/mobile/room.png) |
+| [Acente masası](https://murattirnava.github.io/marea/mobile/#acente) | [90 günlük tahmin](https://murattirnava.github.io/marea/mobile/#gelir) |
+| ![Teklif](preview/mobile/partner.png) | ![Tahmin](preview/mobile/lab.png) |
+| [Havuz başı](https://murattirnava.github.io/marea/mobile/#tur) | [Otel 07](https://murattirnava.github.io/marea/mobile/#lobi) |
+| ![Tur](preview/mobile/walk.png) | ![Koridor](preview/mobile/hall.png) |
+
+Ekranlar çalışan oyundan alınmıştır. İlk açılışta internet gerekir. Aynı tarayıcıda 2.9 kaydın varsa beta onu ilk yuvaya kopyalar. İki sürüm bağımsız ilerler. Değiştirmeden önce Ayarlar’dan bir yedek indir.
+
+---
+
 # Marea 2.9 • Gün batımı sofrası
 
 [Akşam servisine gir](https://murattirnava.github.io/marea/sofra29.html#sofra) · [Tüm oyun](https://murattirnava.github.io/marea/sofra29.html)
