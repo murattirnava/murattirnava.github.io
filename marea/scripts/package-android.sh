@@ -30,7 +30,7 @@ Path(sys.argv[1],'AndroidManifest.xml').write_text(m)
 PY
 aapt2 compile --dir "$tmp/res" -o "$tmp/res.zip"
 aapt2 link -I "$jar" --manifest "$tmp/AndroidManifest.xml" -o "$tmp/app.apk" -A "$tmp/assets" "$tmp/res.zip"
-javac -source 8 -target 8 -bootclasspath "$jar" -d "$tmp/classes" "$src"/java/com/murattirnava/marea/*.java
+javac --release 8 -classpath "$jar" -d "$tmp/classes" "$src"/java/com/murattirnava/marea/*.java
 d8 --min-api 28 --lib "$jar" --output "$tmp/dex" "$tmp"/classes/com/murattirnava/marea/*.class
 zip -qj "$tmp/app.apk" "$tmp/dex/classes.dex"
 zipalign -f 4 "$tmp/app.apk" "$tmp/aligned.apk"
