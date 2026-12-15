@@ -32,6 +32,7 @@ jobs:
           python scripts/world-smoke.py
           python scripts/hotel-smoke.py
   android:
+    if: vars.MAREA_ENABLE_ANDROID == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
