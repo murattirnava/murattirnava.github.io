@@ -5936,3 +5936,28 @@ nav button[data-act='open:season'] {
 @media(max-width:430px){.hmFloor{padding:8px}.hmFloor strong{font-size:12px}.hmTotal{gap:4px;font-size:11px}}
 #cvGuide .hmListen{background:#ffe2a9;margin-right:6px}
 @media(max-width:490px){#cvGuide .hmListen{display:block;margin:0 0 6px auto}}
+
+/* iPhone • career navigation */
+.pkExplore{padding:12px var(--edge) 22px}
+.pkExplore h3{font:600 1.75em/1.1 'Cormorant Garamond',Georgia,serif;color:#f9e2b7;margin:17px 0 6px}
+.pkExplore .pkApps{padding:0;column-gap:16px}
+.pkExplore .pkLink,.pkHub .pkLink{gap:8px;min-width:0;width:100%;min-height:45px}
+.pkExplore .pkLink span,.pkHub .pkLink span{overflow-wrap:anywhere;min-width:0}
+.pkExplore .pkLink svg,.pkHub .pkLink svg{flex:none}
+.pkTours{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.journey{position:relative;height:clamp(87px,24vh,170px);border:1px solid #f5d49c45;overflow:hidden;border-radius:13px;isolation:isolate;text-align:left;justify-content:start;align-items:end;padding:12px}
+.journey img,.journey:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.journey:after{content:"";background:linear-gradient(5deg,#041c2df5 4%,#0b1c2a55 83%);z-index:-1}
+.journey:nth-child(2) img{object-position:50% 39%}.journey svg{position:absolute;right:10px;top:9px}
+.journey small{display:block;color:#ffdc9f;letter-spacing:1.4px;font-size:.7em}
+.journey strong{font:600 clamp(19px,3.1vw,35px)/1.15 'Cormorant Garamond',Georgia,serif}
+.pkHub section{justify-content:start;min-width:0}
+.pkHub .pkLink{padding:8px 0}
+.pkHub .pkLink:disabled{opacity:.57}
+.pkHub section:first-child{background:linear-gradient(135deg,#07323cdd,#06202ff5),url(assets/late.webp) center/cover}
+.stayLine{padding-bottom:7px}
+.miniBuy{color:#f5db9f;border:1px solid #f5db9f60;border-radius:11px;padding:8px;min-height:44px;width:100%}
+.rivalLine{border-top:1px solid #fff2;padding:6px 0}
+.rivalLine b{color:#f3d69d}
+.pkHead .pkVersion{letter-spacing:.7px;color:#f5daaa;font-size:.74em}
+@media(max-width:610px){.pkTours{gap:6px}.journey{padding:7px}.journey strong{font-size:16px}.journey small{letter-spacing:.5px}.pkHub section{padding:16px}.pkExplore .pkLink{font-size:.92em}}

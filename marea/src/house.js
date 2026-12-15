@@ -1,4 +1,5 @@
 // The physical room book is a projection of today's quote, never another source of accommodation income.
+import * as Stay from './stays.js'
 import { rooms as vipRooms, table, cast } from './night.js'
 
 const blocks = [
@@ -22,6 +23,12 @@ export function roomBook(s,q) {
     if(agent)guaranteed--
     else sold[source]--
   }
+  for(const a of Stay.active(s)){
+    const r=rooms.find(x=>x.no===String(a.no))
+    fill(r,r.type)
+    r.stay=a
+  }
+  for(const a of Stay.turnover(s)) rooms.find(x=>x.no===String(a.no)).dirty=true
   for(const entry of desk) {
     const r=rooms.find(x=>x.no===String(vipRooms[entry.room].no))
     const source=sold[r.type]>0?r.type:sold.findIndex(n=>n>0)
@@ -29,7 +36,7 @@ export function roomBook(s,q) {
     fill(r,Math.max(0,source),source<0)
     r.visitor=entry.id
   }
-  const free=rooms.filter(r=>!r.occupied)
+  const free=rooms.filter(r=>!r.occupied&&!r.dirty)
   // Assign the remaining quota first. Never displace a confirmed VIP or duplicate an occupied room.
   for(const r of free) if(!r.type && guaranteed)fill(r,0,true)
   for(const r of free) if(!r.occupied&&sold[r.type])fill(r,r.type)
@@ -72,7 +79,7 @@ export function request(s,rooms) {
   const r=list.find(r=>r.visitor!==undefined)||list[(s.day*17+5)%list.length]
   const item=(s.day-1+Number(r.type))%3
   const x=extras[item]
-  return {r,item,guest:r.visitor!==undefined?cast[r.visitor].name:x.party,
+  return {r,item,guest:r.stay?Stay.profiles[r.stay.id][0]:r.visitor!==undefined?cast[r.visitor].name:x.party,
     note:x.note,budget:x.base+300*r.type+Math.round(Math.max(0,s.rating-8)*500)}
 }
 export function offer(s,choice,price,E) {

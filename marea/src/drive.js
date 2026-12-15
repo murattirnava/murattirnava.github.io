@@ -366,7 +366,7 @@ export function drive(s, opts) {
       const location = hotel ? D.projects[plot.plan - 1].name : plot?.plan ? 'Şantiye' : R.places[spot][1]
       html =
         (message ? '<div class="roadNotice">' + message + '</div>' : '') +
-        title('MAREA GT · 3.0 β &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
+        title((s.personal?.car?'MERCAN GT S':'MAREA GT')+' · 3.0 β3 &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
       if (spot === 0)
         html +=
           (job
@@ -611,7 +611,7 @@ export function drive(s, opts) {
       const pedals = [...held.values()]
       const before = r.rough,
         origin = r.from
-      R.tickDrive(r, pedals.includes('gas'), pedals.includes('brake'), dt)
+      R.tickDrive(r, pedals.includes('gas'), pedals.includes('brake'), dt, !!s.personal?.car)
       if (origin !== r.from && r.roam) hud.querySelector('.mini').outerHTML = map(spot, r)
       state = R.chassis(r)
       sound(Math.abs(r.speed))

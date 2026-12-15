@@ -49,7 +49,11 @@ export function company(group, f, open, visitors = []) {
   let people = []
   const cast = guests(group, (i) => people[i])
   const uniforms =
-    f.office && open
+    f.venue && open ? [
+      attendant(-8,-5.7,0,false,false),
+      attendant(.1,-3.97,.48,false,false),
+      attendant(8,-4.7,0,false,false)
+    ] : f.office && open
       ? [1, 0, 2].map((j, i) => ({
           x: center(f, j) - 0.44,
           z: i === 0 ? -5.61 : -5.324,
@@ -111,6 +115,16 @@ export function company(group, f, open, visitors = []) {
   }
   return (t, cam, actors) => {
     const background = open && actors === undefined ? parade(f, t) : []
+    if(f.main&&!f.office&&!f.private){
+      residents.forEach((person,i)=>{
+        const phase=(t+i*4)%20
+        // A short unobstructed path between the entry and the foot of the bed.
+        const d=Math.max(0,Math.min(1,(phase-4)/2,(12-phase)/2))
+        person.z=-3.4+d*1.45
+        person.moving=d>0&&d<1
+        person.yaw=.26+Math.PI*Math.max(0,Math.min(1,phase-8,14-phase))
+      })
+    }
     if(f.main&&!f.office)background.splice(1,1,...residents)
     else if (residents.length) background.splice(1, 1, ...residents)
     people = [...uniforms, ...(actors ?? background)].map((p) => ({ ...p, height: 0.16 }))

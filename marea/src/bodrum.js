@@ -392,7 +392,7 @@ function architecture(scene, s, mode) {
   flush()
   return wheels
 }
-const cityPaint = (s) => (town(s).visits === 1023 ? 0xb97430 : 0x0c8786)
+const cityPaint = (s) => s.personal?.car?0xb52329:(town(s).visits === 1023 ? 0xb97430 : 0x0c8786)
 export function buildTown(canvas, s, mode) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -456,6 +456,23 @@ export function buildTown(canvas, s, mode) {
     scene.add(person)
     crowd.push({ person, legs })
   }
+  // Distant sails share the harbour lighting. Disable them at the lowest tier.
+  const sails=[]
+  if(profile.shadow){
+    for(let j=0;j<3;j++){
+      const g=new T.Group(),a=batch(g)
+      a.part('oval',0xf7eed5,0,.48,0,3.1,1.22,10.3)
+      a.part('pole',0x8f6f48,0,6.4,0,.097,12,.097)
+      a.part('light',0xf8d996,0,12.36,0,.15,.15,.15)
+      a.flush()
+      const cloth=new T.BufferGeometry()
+      cloth.setAttribute('position',new T.Float32BufferAttribute([0,1.4,.11,0,12,.11,0,1.8,4.3,0,1.7,-.2,0,9.7,-.2,0,1.7,-4.2],3))
+      cloth.computeVertexNormals()
+      g.add(new T.Mesh(cloth,new T.MeshLambertMaterial({side:T.DoubleSide,color:j===1?0xd4865c:0xfff5d9})))
+      scene.add(g)
+      sails.push(g)
+    }
+  }
   const traffic = []
   for (let j = 0; j < 2; j++) {
     const loop = [10, 13, 16, 17, 18, 15, 12, 11, 10]
@@ -510,6 +527,10 @@ export function buildTown(canvas, s, mode) {
     follow += Math.atan2(sin(gap), cos(gap)) * (1 - Math.exp(-dt * 6.4))
     car.position.set(x, 0, z)
     car.rotation.y = -yaw
+    sails.forEach((g,j)=>{
+      g.position.set(-91+j*88+23*sin(t*.022+j),.14*sin(t*1.14+j),44+13*j)
+      g.rotation.set(.035*sin(t+j),-1.23+.29*j,.046*cos(t*.96+j))
+    })
     crowd.forEach(({ person, legs }, i) => {
       const side = i % 2 ? 1 : -1
       person.position.set(

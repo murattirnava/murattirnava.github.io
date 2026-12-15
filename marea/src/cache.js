@@ -2,7 +2,7 @@ const prefix='pocket-ceo-', version=prefix+'BUILD_HASH'
 const url=path=>new URL(path,self.registration.scope).href
 const shell=url('index.html')
 const files=['index.html','analyst.js','manifest.webmanifest',
-  ...['sofra29','karsilama28','gt27','lobi27','resif27'].map(n=>'../preview/'+n+'.jpg'),
+  ...['kiyi','havadan','sofra29','karsilama28','gt27','lobi27','resif27'].map(n=>'../preview/'+n+'.jpg'),
   ...['icon-192.png','icon-512.png','sun.svg','day.webp','davet.webp','gece.webp','ani.webp',
   'night.webp','rooms.webp','tall.webp','late.webp','materials.webp',
   ...Array.from({length:10},(_,i)=>'coast/'+i+'.webp'),

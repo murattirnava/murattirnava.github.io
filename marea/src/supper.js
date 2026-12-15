@@ -1,3 +1,4 @@
+import {active} from './stays.js'
 import { schedule, review, visitEvents } from './shift.js'
 export const dishes = [
   ['Kekikli levrek', 0, 12, 7600],
@@ -63,6 +64,9 @@ export function snapshot(s) {
       if (!guests.some((g) => g.id === e.g.id) && guests.length < 3)
         guests.push({ id: e.g.id, room: +e.room.no, stars: e.stars })
     }
+  }
+  for(const a of active(s).reverse()){
+    if(guests.length<3&&!guests.some(g=>g.id===a.id))guests.push({id:a.id,room:a.no,stars:a.gift?5:3,main:true})
   }
   for (let n = 0; guests.length < 3; n++) {
     const id = (s.day + 1 + n) % 6

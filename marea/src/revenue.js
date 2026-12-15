@@ -1,3 +1,4 @@
+import {quotas,releases,lags} from './allotment.js'
 import * as E from './engine.js'
 import * as S from './season.js'
 
@@ -43,7 +44,9 @@ export function negotiate(s,o) {
   const i=Math.floor((s.day-1)/7)%6,agent=E.agencies[i],trust=s.season?.trust[i]||0
   const {rooms:q,deposit,eb,exclusive}=o,n=28
   const rack=Math.round(E.sum(Array.from({length:n},(_,j)=>E.recommended(s,s.day+j)[0]))/n/50)*50
-  const commission=exclusive?16:13
+  const {flex=0,release=5,lag=0}=o
+  if(!quotas.includes(flex)||!releases.includes(release)||!lags.includes(lag))return
+  const commission=(exclusive?16:13)-lag/7
   const target=280
   const kickback=q*n>=target ? 3 : 0
   const net=Math.round(rack*(100-eb)/100*(100-commission-kickback)/100)
@@ -53,7 +56,7 @@ export function negotiate(s,o) {
   const reason=s.over?'Kariyer kapalı':s.contracts.some(c=>c.mandate)?'Aktif dönem var':
     exclusive && s.contracts.length?'Önce diğer kontratlar sona ermeli':
     E.free(s,n)<q?'Ortak kontenjan yetersiz':eb<need?'Acente en az %'+need+' EB istiyor':''
-  const c={agent,q,n,left:n,net,advance,amount,mandate:true,exclusive,eb,commission,kickback,deposit,rack}
+  const c={agent,q,n,left:n,net,advance,amount,mandate:true,exclusive,eb,commission,kickback,deposit,rack,flex,release,lag,stop:false,pickups:Array(n).fill(0)}
   let delta=0,lost=0
   if(E.free(s,n)>=q) {
     const withDeal={...s,contracts:[...s.contracts,c]}

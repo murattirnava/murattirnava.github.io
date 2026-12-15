@@ -61,7 +61,12 @@ export function builder(s, initial, opts) {
     sheet = '',
     pressed = {},
     touch = null
-  const house=opts.mainHotel?mainHotel(s,button):null
+  const home=opts.residence
+  const house=home?{
+    levels:[{name:'Gümüşlük evi',main:true,private:true,level:0,places:['Mutfak','Salon','Deniz süiti'],zones:['kitchen','lounge',null],units:[{type:0},{type:0},{type:2}]}],
+    guide:()=>button('desk:life','Dekoru değiştir','cvGo')+button('desk:phone','İşe dön','cvGo'),
+    directory:()=>button('desk:life','Kişisel hesaba dön','cvWide')
+  }:opts.mainHotel?mainHotel(s,button):null
   const site = () => C.get(s, lot)
   const draft = () => site().draft
   const active = () => C.opened(s, lot) && C.same(site().live, draft())
@@ -80,7 +85,7 @@ export function builder(s, initial, opts) {
     walk = false
   }
   try {
-    sim = coastView(canvas, house?C.preset(0):draft(), lot, opts.reduce, !!house)
+    sim = coastView(canvas, home?{...C.preset(0),style:1,decor:s.personal.decor,fabric:s.personal.decor}:house?C.preset(0):draft(), lot, opts.reduce, !!house)
   } catch (e) {
     fallback()
   }
@@ -214,7 +219,7 @@ export function builder(s, initial, opts) {
               I('ChevronDown', 16),
             'cvTitle',
           )) +
-      (walk
+      (home?button('desk:life','Evden çık','cvGo'):walk
         ? button(
             floor ? 'levels' : 'jump',
             I(floor ? 'Layers' : 'Map', 17) + (floor ? ' Katlar' : ' Rota'),
@@ -315,6 +320,7 @@ export function builder(s, initial, opts) {
           : s.cash < quote.total
             ? 'Kasada ' + tl(quote.total - s.cash) + ' eksik.'
             : ''
+    const plan=ok&&!now?C.feasibility(s,lot,E):null
     const notes = [
       d.front
         ? d.front + ' odanın deniz manzarası fiyatı yükseltiyor.'
@@ -339,6 +345,9 @@ export function builder(s, initial, opts) {
           line(b.live ? 'Yenileme' : 'Yapılar ve tasarım', tl(quote.work)) +
           line('Ödenecek', tl(quote.total)) +
           line('İşlem sonrası kasa', tl(s.cash - quote.total)) +
+          (plan?'<h3>Açılıştan itibaren 30 gece</h3>'+plan.forecasts.map(r=>button('projectRate:'+r.rate,
+            (r.rate===b.rate?'✓ ':'')+['Ekonomik','Dengeli','Premium'][1+r.rate]+' · '+r.sold+' oda-gece · '+money(r.net),'cvWide')).join('')+
+            line('Kapalı dönem fırsat maliyeti',tl(plan.lost))+'<p>Tahmini işletme sonucu. Yatırım bedeli hariç. Seçilen tarife açık tesiste hemen uygulanır.</p>':'') +
           (bad
             ? '<p class="cvWarn">' + bad + '</p>'
             : '<p>' +
@@ -373,6 +382,7 @@ export function builder(s, initial, opts) {
             )
           }).join('')
         : '') +
+      (b.opens>s.day+1?button('expedite','İkinci ekip · 1 gün kazan · 45.000 ₺','cvWide',s.cash<45000):'')+
       button('cancel', 'Tasarıma dön', 'cvWide')
     )
   }
@@ -594,7 +604,7 @@ export function builder(s, initial, opts) {
     )
       return dialog(a)
     if(house) {
-      if(a==='back'||a==='exit')return quit('phone')
+      if(a==='back'||a==='exit')return quit(home?'life':'phone')
       if(a==='desk')return quit(v)
       if(a==='locate'){
         const dest=house.arrive()
@@ -624,8 +634,8 @@ export function builder(s, initial, opts) {
       move = -1
       if(house){
         byId('cvMessage').hidden=true;toastTime=0
-        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied?[{room:{no:r.no,index},g:{id:r.visitor??((+r.no+s.day)%6)}}]:[])
-        sim.inside(floor,floor.office?1:-1,true,[],visitors)
+        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied?[{room:{no:r.no,index},g:{id:r.stay?.id??r.visitor??((+r.no+s.day)%6)}}]:[])
+        sim.inside(floor,home||floor.office||floor.venue?1:-1,!home,[],visitors)
         draw()
         return
       }
@@ -711,6 +721,14 @@ export function builder(s, initial, opts) {
       site().rate = i - 1
       opts.save()
     }
+    if(a==='projectRate'&&[-1,0,1].includes(i)){
+      C.edit(s,lot,p)
+      site().rate=i
+      opts.save()
+      draw()
+      return dialog('review')
+    }
+    if(a==='expedite'&&C.accelerate(s,lot,E)){opts.save();draw();return dialog('finance')}
     if (a === 'buy' || a === 'build') {
       if (C.build(s, lot, a === 'buy', E)) {
         opts.save()
@@ -919,7 +937,11 @@ export function builder(s, initial, opts) {
   }
   if(house){
     levels=house.levels
-    if(sim)act('level:0')
+    if(sim){
+      const k=levels.findIndex(f=>f.units?.some(r=>r.no===opts.targetRoom))
+      act('level:'+Math.max(0,k))
+      if(k>=0)act('room:'+levels[k].places.indexOf(opts.targetRoom))
+    }
     else {quit('phone');opts.unavailable?.();return null}
   }
   if (opts.foyer) {

@@ -253,6 +253,15 @@ export function grantour(scene, paint, night, brand) {
     }
   }
   for (let i = -3; i <= 3; i++) box(i * 0.123, 0.304, 2.29, 0.023, 0.149, 0.103, black)
+  if(paint===0xb52329){
+    // A double-post rear wing, splitter and dark sill blades for the GT S.
+    for(const x of [-.61,.61]){
+      box(x,1.13,1.98,.055,.28,.11,black)
+      box(x*1.55,.25,0,.084,.072,2.38,black)
+    }
+    box(0,1.29,1.98,1.82,.06,.24,black)
+    box(0,.18,-2.25,1.78,.054,.26,black)
+  }
   const shadow = put(
     car,
     new T.PlaneGeometry(3.93, 6.32),

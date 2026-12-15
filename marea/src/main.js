@@ -1,3 +1,6 @@
+import * as Stay from './stays.js'
+import * as Life from './life.js'
+import {toggle} from './allotment.js'
 import * as Mobile from './mobile.js'
 import * as Phone from './pocket.js'
 import * as Away from './away.js'
@@ -192,7 +195,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β2'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β3'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -297,7 +300,7 @@ function draw() {
     $('camera').innerHTML = clean
       ? iconBtn('clean', 'Eye', 'Kontrolleri göster', 'glass')
       : `<div class="glass camgroup">${iconBtn('sound', muted ? 'VolumeX' : 'Volume2', muted ? 'Sesi aç' : 'Sesi kapat')}${iconBtn('center', 'Focus', 'Havuz terası')}${iconBtn('clean', 'EyeOff', 'Kontrolleri gizle')}</div>`
-    world.joy(0, 0)
+    world?.joy(0, 0)
     const b = isBranch ? E.branchState(s, id) : null
     const terrain = isBranch ? { ...s, level: [0, 0, b.projects[1], 0, b.projects[0], b.projects[2], 0] } : s
     world.update(terrain, shown, id, preview >= 0)
@@ -402,6 +405,7 @@ function tourInfo(location) {
   world.renderPlan()
 
   const stick = $('stick')
+  let activeStick=null
   function move(e) {
     const box = stick.getBoundingClientRect(),
       x = e.clientX - box.left - box.width / 2,
@@ -411,13 +415,17 @@ function tourInfo(location) {
     world.joy(x / n, y / n)
   }
   stick.onpointerdown = (e) => {
+    if(activeStick!==null)return
+    activeStick=e.pointerId
     stick.setPointerCapture(e.pointerId)
     move(e)
   }
   stick.onpointermove = (e) => {
     if (stick.hasPointerCapture(e.pointerId)) move(e)
   }
-  stick.onlostpointercapture = () => {
+  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+    if(activeStick!==e.pointerId)return
+    activeStick=null
     stick.firstElementChild.style.transform = ''
     world.joy(0, 0)
   }
@@ -535,12 +543,14 @@ function developments(q) {
 function breakdown(q) {
   return box(
     line('Bireysel satış', tl(q.individual)) +
-      line('Garantili oda geliri', tl(q.deal)) +
+      line('Acente oda geliri', tl(q.deal)) +
+      (q.confirmed?line('Bireysel gelire dahil sabit fiyatlı oda',tl(q.confirmed)):'') +
       line('Ek hizmetler', tl(q.extra)) +
       line('Kanal komisyonu', tl(-q.fee)) +
       line('Oda ve servis giderleri', tl(-q.serviceCost)) +
       line('Maaşlar', tl(-q.payroll)) +
-      line('Sabit giderler', tl(-q.fixed)) +
+      line('Sabit giderler', tl(-q.fixed+q.upkeep)) +
+      line('Enerji, sigorta ve yenileme · 28 günde tam gider', tl(-q.upkeep)) +
       (q.branch ? line('Diğer oteller · net', tl(q.branch)) : '') +
       (q.reef ? line('Resif Kulübü', tl(q.reef)) : '') +
       (q.coast ? line('Kıyı otelleri · net', tl(q.coast)) : '') +
@@ -548,6 +558,8 @@ function breakdown(q) {
       (q.installment ? line('Kredi faizi', tl(-3000)) : '') +
       '<hr>' +
       line('Faaliyet sonucu', signed(q.profit), positive(q.profit)) +
+      (q.deferred ? line('Vadeli satış · henüz tahsil edilmedi',tl(-q.deferred)) : '') +
+      (q.collection ? line('Acente tahsilatı',tl(q.collection)) : '') +
       (q.offset ? line('Avans mahsubu', tl(-q.offset)) : '') +
       (q.installment ? line('Anapara ödemesi', tl(-25000)) : '') +
       line('Kapanışta kasaya yansıyacak', signed(q.flow), positive(q.flow)),
@@ -593,6 +605,9 @@ function content(id) {
   const closing = id === 'close' ? G.closingFlow(s, E) : 0
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'stays':
+    case 'life':
+    case 'board':
     case 'phone':
     case 'partner':
     case 'lab':
@@ -910,6 +925,7 @@ function content(id) {
       )
     case 'finance':
       return (
+        (s.bills?.length?box(line('Acente alacakları',tl(sum(s.bills.map(b=>b.amount))))+s.bills.map(b=>line(calendar(b.day),tl(b.amount))).join('')):'') +
         (s.gala ? action('open:archive', 'Davet neti · ' + signed(s.gala.net), 'Music', 'secondary') : '') +
         tiles(tile('Kasa', cash(s.cash)), tile('Yıllık sonuç', cash(s.yearProfit), positive(s.yearProfit))) +
         section(s.owned.length ? 'Grup tahmini' : 'Gün sonu tahmini', calendar(s.day)) +
@@ -1304,7 +1320,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 3.0.0 β2', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β3', 'Layers', 'secondary') +
         action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
@@ -1350,8 +1366,8 @@ function content(id) {
   return ''
 }
 const titles = {
-  phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
-  destinations: 'MAREA · 3.0.0 β2',
+  stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
+  destinations: 'MAREA · 3.0.0 β3',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1601,6 +1617,24 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'checkin':
+    case 'personal':
+    case 'incorporate':
+    case 'treat':
+    case 'cleanRoom':
+    case 'stopSale': {
+      const draft=JSON.parse(JSON.stringify(s))
+      const ok=a==='checkin'?Stay.checkIn(draft,i,E):a==='personal'?Life.trade(draft,i,E):
+        a==='incorporate'?Life.incorporate(draft,E):a==='stopSale'?toggle(draft):
+        Stay.service(draft,i,a==='cleanRoom',E)
+      if(!ok||broken)return toast('İşlem yapılamadı. Bakiyeyi ve kayıt durumunu kontrol et.')
+      const before=s
+      s=draft
+      if(!save()){s=before;return}
+      chime(true)
+      show(panel,a!=='checkin')
+      return
+    }
     case 'reef': {
       speed = 0
       if (walk) stopWalk()
@@ -1628,7 +1662,7 @@ function command(value) {
         reduce,
         leave() {
           seaFrame = null
-          show('destinations')
+          show('apps')
         },
       })
       return
@@ -1645,11 +1679,12 @@ function command(value) {
         leave(next) {
           seaFrame = null
           if (next) command(next)
-          else show('destinations')
+          else show('apps')
         },
       })
       return
     }
+    case 'residence':
     case 'mainHotel':
     case 'roomVisit':
     case 'foyer':
@@ -1658,6 +1693,7 @@ function command(value) {
       if (walk) stopWalk()
       save()
       show()
+      if(a==='residence'&&!s.personal?.items[1])return show('life')
       const foyer = a === 'foyer'
       const bays = Cove.lots
         .map((_, slot) => slot)
@@ -1666,6 +1702,8 @@ function command(value) {
       seaFrame = builder(s, foyer ? start : i, {
         foyer,
         mainHotel:a==='mainHotel',
+        residence:a==='residence',
+        targetRoom:a==='mainHotel'?b:undefined,
         unavailable:()=>toast('3B odalar için WebGL 2 gerekli.'),
         room: a === 'roomVisit' ? c : undefined,
         save,
@@ -2219,6 +2257,7 @@ document.addEventListener('visibilitychange', () => {
   last = performance.now()
 })
 window.addEventListener('pagehide', save)
+window.addEventListener('blur',()=>{ world?.stop();save() })
 window.addEventListener('pageshow',e=>{if(e.persisted && s.away)resumeAway()})
 document.addEventListener('freeze',save)
 let last = performance.now(),
@@ -2263,7 +2302,7 @@ if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 if(recovered) {save();toast('Kariyer yerel yedekten kurtarıldı.')}
 if(s.away) resumeAway()
 else if(!s.over) {
-  const route = { '#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
+  const route = { '#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
   if(route) command(route)
   else show('phone')
 }

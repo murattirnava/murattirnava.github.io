@@ -1,3 +1,4 @@
+import { furnish } from './venues.js'
 import { profile } from './mobile.js'
 import * as T from 'three'
 import { batch } from './bay.js'
@@ -7,7 +8,7 @@ import { company } from './staff.js'
 import { center } from './floors.js'
 export { wings, levelName, stopAt, location } from './floors.js'
 export function interior(f, p, atlas, open, rooms = [], visitors = []) {
-  const doors=[]
+  const doors=[],windows=[]
   const levelTag=f.admin?'B1':f.level?String(f.level).padStart(2,'0'):'G'
   const group = new T.Group(),
     { part, flush } = batch(group),
@@ -181,6 +182,14 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
         part('pole',brass,x+cos(theta)*radius,(3.72+y)/2,-4.45+sin(theta)*radius,.014,3.72-y,.014)
         part('light',0xffedbf,x+cos(theta)*radius,y,-4.45+sin(theta)*radius,.061,.32,.061)
       }
+      for(const side of [-1,1]){
+        for(let k=0;k<5;k++)box(x+side*3.879,1.91,-3.51+k*.111,.043,3.48,.058,brass)
+        for(const z of [-1.2,-5.74]){
+          box(x+side*3.84,2,z,.093,1.69,.198,oak)
+          glow(x+side*3.75,2,z,.09,1.19,.081)
+        }
+        pot(x+side*3.1,-3.91)
+      }
       block(x, 0.785, -4.57, 4.48, 1.28, 1.11, oak)
       tile(4, x, 0.819, -4.005, 4.39, 1.058)
       box(x, 1.442, -4.57, 4.74, 0.116, 1.29, dark)
@@ -192,7 +201,24 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
         box(x + a * 2.34, 2.5, -6.964, 0.056, 1.39, 0.06, brass)
       }
     } else {
-      tile(2, x + 1.6, 1.97, -7.196, 3.75, 3.31)
+      // One panorama shared across the floor. Move the crop with the eye for parallax.
+      const view=new T.PlaneGeometry(3.75,3.31)
+      const uv=view.attributes.uv
+      for(let i=0;i<4;i++)uv.setXY(i,.13+.17*uv.getX(i),.671+.168*uv.getY(i))
+      materials.window??=new T.MeshBasicMaterial({map:atlas})
+      finish('window',view,x+1.6,1.97,-7.196)
+      windows.push({x:x+1.6,uv})
+      for(const a of [-1,1]){
+        box(x+1.6+a*1.78,1.95,-7.17,.07,3.38,.085,oak)
+        box(x+1.6,1.95+a*1.64,-7.17,3.63,.065,.085,brass)
+      }
+      // Flowering bougainvillea and the balcony railing outside the window.
+      for(let i=0;i<17;i++){
+        const dx=x+.27+i*.16, y=.53+.095*sin(2.7*i)
+        part('oval',i%2?0x245743:0x5b8039,dx,y,-7.08,.42,.31,.19)
+        if(profile.shadow)part('oval',i%3?0xac255d:0xec638b,dx,y+.15,-7.02,.18,.16,.12)
+      }
+      box(x+1.6,.75,-7.04,3.46,.052,.042,brass)
       for (const a of [-1, 1])
         for (let k = 0; k < 4; k++)
           part('pole', cloth, x + 1.63 + a * (1.62 + 0.084 * k), 1.96, -6.99, 0.131, 3.49, 0.18)
@@ -219,7 +245,9 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
           part('oval',k%2?brass:cloth,x-2.1+a,2.09+.15*sin(k),-7.091,.21,.96+.4*sin(k*1.43),.034,0,0,-.24)
         }
       }
-      if(f.admin && j===1) {
+      if(f.zones?.[j]) {
+        furnish(f.zones[j],x,{box,block,part,chair,pot,glow,oak,cloth,brass,fabric,dark,label})
+      }else if(f.admin && j===1) {
         block(x,.84,-4.46,4.66,.16,1.91,oak)
         for(const side of [-1,1]){
           box(x+side*1.58,.48,-4.46,.34,.68,1.41,brass)
@@ -342,7 +370,19 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   flush()
   const guests=company(group,f,open,visitors)
   let lastTime=0
-  function animate(t,cam,actors) {
+  function animate(t,cam,actors,mode=0) {
+    if(materials.window){
+      materials.window.color.setHex([0xffffff,0xffad77,0x4869a9][mode])
+      for(const pane of windows){
+        const dx=cam.position.x-pane.x
+        if(Math.abs(dx)>6)continue
+        const u=.126-.083*Math.tanh(dx/3)
+        if(Math.abs(pane.uv.getX(0)-u)>.0003){
+          for(let i=0;i<4;i++)pane.uv.setX(i,u+(i%2)*.17)
+          pane.uv.needsUpdate=true
+        }
+      }
+    }
     const dt=Math.max(0,t-lastTime)
     lastTime=t
     for(const {x,leaf} of doors){

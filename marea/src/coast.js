@@ -248,3 +248,28 @@ export function inspect(s, i, slot, E) {
   }
   return true
 }
+
+// Compare opening scenarios against the actual site and seasonal rates.
+export function feasibility(s,i,E){
+  const b=get(s,i),p=b.draft,quote=price(s,i),start=s.day+quote.wait
+  const forecasts=[-1,0,1].map(rate=>{
+    let net=0,sold=0
+    for(let d=start;d<start+30;d++){
+      const op=operate(s,i,p,rate,E.market(s,d))
+      net+=op.net
+      sold+=op.sold
+    }
+    return {rate,sold,net}
+  })
+  const lost=b.live?Array.from({length:quote.wait},(_,j)=>operate(s,i,b.live,b.rate,E.market(s,s.day+j)).net).reduce((a,b)=>a+b,0):0
+  return {forecasts,lost}
+}
+export function accelerate(s,i,E){
+  if(s.over||s.away||!int(i,0,2))return false
+  const b=get(s,i)
+  if(!b.live||b.opens<=s.day+1||s.cash<45000)return false
+  b.opens--
+  b.spent+=45000
+  E.book(s,lots[i].name+' · İkinci şantiye ekibi',-45000)
+  return true
+}

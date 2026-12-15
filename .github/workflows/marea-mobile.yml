@@ -31,6 +31,7 @@ jobs:
           python scripts/mobile-smoke.py
           python scripts/world-smoke.py
           python scripts/hotel-smoke.py
+          python scripts/integrated-smoke.py
   android:
     if: vars.MAREA_ENABLE_ANDROID == 'true'
     runs-on: ubuntu-24.04

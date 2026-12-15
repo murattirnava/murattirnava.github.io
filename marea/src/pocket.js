@@ -1,3 +1,5 @@
+import {explore,hub,pages} from './hub.js'
+import * as Stay from './stays.js'
 import {icon as I} from './icons.js'
 import * as E from './engine.js'
 import {money as tl,pct,calendar} from './engine.js'
@@ -16,13 +18,14 @@ function options(name,key,items,value,label=x=>x) {
 const pair=(left,right)=>'<div class="pkPair"><section>'+left+'</section><section>'+right+'</section></div>'
 const title=(pre,h)=>'<small class="pkOver">'+pre+'</small><h2>'+h+'</h2>'
 const main=(a,v,disabled=false)=>button(a,v+I('ArrowRight',18),'pkGold',disabled)
-const tabs=[['phone','Compass','Bugün'],['lab','ChartNoAxesCombined','Tahmin'],['partner','Handshake','Pazarlık'],['away','Clock','Devir'],['apps','LayoutGrid','Tümü']]
-export const isPhone=k=>tabs.some(t=>t[0]===k)
+const tabs=[['phone','Compass','Bugün'],['lab','ChartNoAxesCombined','Tahmin'],['partner','Handshake','Pazarlık'],['away','Clock','Devir'],['apps','LayoutGrid','Keşfet']]
+export const isPhone=k=>pages.includes(k)||tabs.some(t=>t[0]===k)
 let days=90, choice, index=0, terms={...R.opening}, policy={...A.rules}, worker, token=0
 export function option(key,n) {
   if(key==='days'){days=n;choice=undefined;index=0}
   if(key==='change') choice=n
   if(key==='index') index=n
+  if(['release','flex','lag'].includes(key))terms[key]=n
   if(key in R.terms) terms[key]=n
   if(key in A.limits && key!=='days') policy[key]=n
   if(key==='limit') policy.days=n
@@ -83,15 +86,23 @@ function partner(s) {
   const item=active||c
   const blocked=reason.includes('kontenjan')
   const info='<div class="pkStats">'+stat('Net oda',tl(item.net))+stat('Garanti',tl(item.amount))+stat('Avans',tl(item.advance))+stat('Gecelik mahsup',tl(item.advance/item.n))+'</div>'
-  if(active) return pair(title('İMZALANDI  /  '+active.left+' GECE KALDI',active.agent)+info,
-    title(active.exclusive?'TEK YETKİ':'PAYLAŞIMLI',active.q+' oda garantili')+'<p>Kalan avans mahsubu '+tl(active.advance*active.left/active.n)+'. Her gün kapanışta mahsup edilir.</p>'+route('open:deal','FileSignature','Tüm kontratlar')+route('open:lab','TrendingUp','Doluluk tahmini'))
+  const q=E.quote(s)
+  if(active) return pair(title('İMZALANDI  /  '+active.left+' GECE KALDI',active.agent)+info+
+      '<p>Bugün '+q.pickup+' ek oda · '+(active.release||0)+' gün release · '+(active.lag||0)+' gün vade<br>Bekleyen tahsilat '+tl(E.sum((s.bills||[]).map(b=>b.amount)))+'</p>'+
+      (active.flex?button('stopSale',active.stop?'Ek satışı aç':'Stop sale · ek satışı durdur','pkGold',active.left<=active.release+1):''),
+    title(active.exclusive?'TEK YETKİ':'PAYLAŞIMLI',active.q+' oda garantili')+
+    (active.flex?'<p>Ek kontenjan '+active.flex+' oda · '+(active.stop?'Satış kapalı':'Satış açık')+'. Kesinleşmiş oda-gece '+E.sum(active.pickups)+'. Stop sale mevcut rezervasyonu etkilemez.</p>':'')+'<p>Kalan avans mahsubu '+tl(active.advance*active.left/active.n)+'. Her gün kapanışta mahsup edilir.</p>'+route('open:deal','FileSignature','Tüm kontratlar')+route('open:lab','TrendingUp','Doluluk tahmini'))
   return pair(title('28 GECE  /  GÜVEN '+trust+' / 10',c.agent)+
     options('Garanti','rooms',R.terms.rooms,c.q,n=>n+' oda')+
     options('Avans','deposit',R.terms.deposit,c.deposit,n=>'%'+n)+
     options('Erken rez.','eb',R.terms.eb,c.eb,n=>'%'+n)+
-    options('Yetki','exclusive',[0,1],c.exclusive,n=>n?'Tek':'Paylaşımlı'),
+    options('Yetki','exclusive',[0,1],c.exclusive,n=>n?'Tek':'Paylaşımlı')+
+    options('Ek oda','flex',[0,2,4,6],c.flex)+
+    (c.flex?options('Release','release',[2,5,7],c.release,n=>n+' gün'):'')+
+    options('Vade','lag',[0,7,14],c.lag,n=>n?n+' gün':'Peşin'),
     title('KÂR FARKI  /  28 GECE',blocked?'Yer yok':signed(delta))+info+
     main('acceptMandate',reason||'Kontratı imzala',!!reason)+
+    '<p>Vade her 7 günde komisyonu 1 puan azaltır. Kâr karşılaştırması sadece garantili satışları içerir. Ek oda satışı release gününde kesinleşir.</p>'+
     '<p>Liste '+tl(c.rack)+' · Komisyon %'+c.commission+' · '+target+' oda-gecede %3 kickback. '+(blocked?'':lost+' bireysel oda-gece satışından vazgeçersin. ')+(c.exclusive?'Yeni acente ve grup anlaşmaları kapanır.':'Diğer acentelerle çalışabilirsin.')+'</p>')
 }
 function away(s) {
@@ -112,21 +123,12 @@ function home(s,q) {
   return '<div class="pkHome"><section><small class="pkOver">BODRUM &nbsp; / &nbsp; '+calendar(s.day,{day:'numeric',month:'long',weekday:'long'}).toLocaleUpperCase('tr')+'</small><h2>Marea</h2><div class="pkStats">'+stat('Grup kasası',tl(s.cash))+stat('Doluluk',pct(q.occ))+stat('Puan',E.number(s.rating))+'</div>'+
   main('mainHotel','Otele gir')+'</section><aside>'+title('ANA OTEL  /  '+q.count+' DOLU ODA','Günün akışı')+
   route('open:partner','Handshake','Acente masası',s.contracts.some(c=>c.mandate)?'Aktif kontratın':E.agencies[Math.floor((s.day-1)/7)%6]+' · 28 gece')+
-  route('duty','KeyRound','Misafirleri karşıla','Resepsiyon ve kat ekibi')+
+  route('open:stays','KeyRound','Konaklama',Stay.arriving(s)?'Oda '+Stay.arriving(s).no+' · Giriş yapıldı':Stay.profiles[Stay.request(s).id][0]+' · '+Stay.request(s).nights+' gece')+
   route('dinner','Utensils','Akşam servisi','Gün batımı sofrası')+
   route('city','CarFront','Bodrum GT','Marinaya sür')+'</aside></div>'
 }
-function apps() {
-  return '<div class="pkApps">'+[
-    ['mainHotel','Hotel','Ana otel'],['dismiss','Map','Tesis yönetimi'],['walk','Footprints','Tesisi gez'],['foyer','Layers','Kıyı oteli'],['cove','Construction','Kıyı Mimarı'],
-    ['open:finance','Wallet','Finans'],['open:rates','BedDouble','Fiyatlar'],['open:deal','FileSignature','Kontratlar'],
-    ['open:team','Users','Personel'],['open:chain','Globe','Otel pazarı'],['open:news','Bell','Mesajlar'],
-    ['open:press','NotebookText','Kıyı Postası'],['open:planner','CalendarDays','Takvim'],['open:settings','Settings','Ayarlar'],
-    ['open:marina','Sailboat','Marina'],['reef','Waves','Resif Kulübü'],['open:close','Sunset','Günü bitir']
-  ].map(x=>route(...x)).join('')+'</div>'
-}
 export function pocket(s,q,id) {
-  const body=id==='phone'?home(s,q):id==='lab'?'<div id="pkLab">Tahmin hesaplanıyor…</div>':id==='partner'?partner(s):id==='away'?away(s):apps()
-  return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><i></i>'+
+  const body=pages.includes(id)?hub(s,q,id):id==='phone'?home(s,q):id==='lab'?'<div id="pkLab">Tahmin hesaplanıyor…</div>':id==='partner'?partner(s):id==='away'?away(s):explore(s)
+  return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><span class="pkVersion">3.0 β3</span><i></i>'+
     button('open:settings',profile.name+' '+I('Settings',17),'pkSet')+button('dismiss',I('X',20)+'<span class="pkClose">Kapat</span>','pkX')+'</div><div class="pkMain">'+body+'</div><div class="pkTabs">'+tabs.map(([k,ic,n])=>button('open:'+k,I(ic,18)+n,k===id?'here':'')).join('')+'</div>'
 }

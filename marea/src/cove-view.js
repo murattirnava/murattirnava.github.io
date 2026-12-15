@@ -184,10 +184,10 @@ export function coastView(canvas, plan, lot, reduce, insideOnly=false) {
     }
     if (!reduce) t += dt
     if(!hall)site.water(t)
-    sky.update({ x: 350, z: 410, yaw: 0, speed: 0 }, t)
+    if(!hall)sky.update({ x: 350, z: 410, yaw: 0, speed: 0 }, t)
     const cam = walk || film ? eye : bird
     if (!hall) site.animate(t, occupants, cam)
-    else hall.animate(t, cam, shot?.actors)
+    else hall.animate(t, cam, shot?.actors,mode)
     measure(gl)
     gl.render(scene, cam)
   }

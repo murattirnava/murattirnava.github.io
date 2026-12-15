@@ -1,3 +1,4 @@
+import {profiles} from './stays.js'
 import * as E from './engine.js'
 import { hotel, request, extras, offer } from './house.js'
 import { cast } from './night.js'
@@ -6,6 +7,7 @@ import { levelName, location } from './floors.js'
 const tl=E.money
 export function mainHotel(s,button) {
   const q=E.quote(s),{rooms,levels}=hotel(s,q)
+  levels.push({main:true,slot:-3,level:0,name:'Kıyı katı',venue:true,places:['Mutfak','Restoran','Spa'],zones:['kitchen','dining','spa']})
   const pending=()=>request(s,rooms)
   const floorButton=(f,i)=>button('level:'+i,
     '<strong>'+levelName(f)+'</strong><span>'+f.places.join(' · ')+'</span>'+
@@ -16,21 +18,24 @@ export function mainHotel(s,button) {
     return '<div class="hmTotal"><span>'+q.count+' / '+rooms.length+' dolu</span><span>'+q.guaranteed+' garantili</span><span>'+E.pct(q.occ)+'</span></div>'+
       (t?button('locate','Oda '+t.r.no+' · '+t.guest+' seni bekliyor →','hmNote'):
         '<p>'+(s.concierge?.day===s.day?'Bugünkü talep yanıtlandı.':'Bekleyen talep yok.')+'</p>')+
-      '<div class="hmLevels">'+levels.map(floorButton).join('')+'</div>'
+      button('desk:stays','Resepsiyon · Konaklama ve oda atama →','cvWide')+
+      button('level:'+(levels.length-1),'Kıyı katı · Mutfak, restoran ve spa','cvWide')+
+      '<div class="hmLevels">'+levels.slice(0,-1).map(floorButton).join('')+'</div>'
   }
   function guide(f,pos) {
     const j=location(f,pos)
     if(j<0)return button('levels','Asansör','cvGo')
+    if(f.venue)return button(['desk:food','dinner','desk:pool'][j],['Menüyü düzenle','Akşam servisini aç','Spa yönetimi'][j],'cvGo')+button('levels','Katlar','cvGo cvDoor')
     if(f.office) {
       const labels=f.admin?['Nakit akışı','Satış takvimi','Ekibi yönet']:['Kontrat masası','Misafir defteri','Yetki ver']
       const actions=f.admin?['finance','planner','team']:['partner','night','away']
       return button('desk:'+actions[j],labels[j],'cvGo')+button('levels','Katlar','cvGo cvDoor')
     }
     const r=f.units[j],t=pending()
-    const prefix=r.visitor===undefined?(r.occupied?(r.agency?'Garanti':'Bireysel'):'Boş'):cast[r.visitor].name
+    const prefix=r.stay?profiles[r.stay.id][0]:r.dirty?'Temizlik bekliyor':r.visitor===undefined?(r.occupied?(r.agency?'Garanti':'Bireysel'):'Boş'):cast[r.visitor].name
     return '<div class="hmTag">'+prefix+' · '+E.categories[r.type]+'</div>'+
       (t?.r.no===r.no?button('concierge','Talebi dinle','cvGo hmListen'):'')+
-      button('room:-1','Koridora dön','cvGo')
+      (r.stay||r.dirty?button('desk:stays','Konaklama','cvGo'):'')+button('room:-1','Koridora dön','cvGo')
   }
   function enquiry(id) {
     const t=pending()

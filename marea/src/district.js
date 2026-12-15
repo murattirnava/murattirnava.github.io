@@ -32,7 +32,7 @@ export function town(s) {
     }
   )
 }
-export const vessel = (s) => fleet[town(s).yacht]
+export const vessel = (s) => s.personal?.yacht ? {name:'Ada 42',capacity:12,premium:1400,color:0xb78149} : fleet[town(s).yacht]
 export const roundOf = (d) => Math.ceil(d / 3)
 const int = (v, max, min = 0) => Number.isSafeInteger(v) && v >= min && v <= max
 export function validCity(s) {
@@ -164,6 +164,7 @@ export function transact(s, stop, what, n, E) {
       cost = c.fleet[n] ? 0 : boat.price
     if (c.yacht === n || cost > s.cash) return
     c.fleet[n] = 1
+    if(s.personal)s.personal.yacht=0
     c.yacht = n
     return confirm(boat.name + (cost ? ' filoya katıldı.' : ' sefere hazır.'), cost)
   }

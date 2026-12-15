@@ -1,3 +1,7 @@
+import * as Life from './life.js'
+import * as Rivals from './competition.js'
+import * as Stay from './stays.js'
+import * as Flex from './allotment.js'
 import { validRequest } from './house.js'
 import { validSupper } from './supper.js'
 import * as Reef from './reef.js'
@@ -395,7 +399,7 @@ export function market(s, d = s.day) {
     (d === 1 ? 0 : (rand(d, 13) - 0.5) * 0.13)
   const index = 0.53 + season * 0.47 + (weekend ? 0.09 : 0) + (fest ? 0.15 : 0) + (rand(d, 16) - 0.5) * 0.06
   const competitors = rivals.map(
-    (_, i) => round((4600 * (index + (i - 1.5) * 0.058 + (rand(d, 54 + i) - 0.5) * 0.085)) / 50) * 50,
+    (_, i) => round((4600 * (s.groups?.[i].failed ? 1 : index + (s.groups ? [.11,-.09,-.05,0][i]+s.groups[i].stars*.018+(s.groups[i].occ-75)*.001 : 0) + (i - 1.5) * 0.058 + (rand(d, 54 + i) - 0.5) * 0.085)) / 50) * 50,
   )
   return { rain, temperature, fest, demand, competitors, index: sum(competitors) / 4 / 4600, weekend, season }
 }
@@ -439,7 +443,7 @@ export function free(s, n = 14, start = s.day, inventoryOnly = false) {
   if (!inventoryOnly && s.contracts.some(c=>c.exclusive && active(s,c,start))) return 0
   let peak = 0
   for (let day = start; day < start + n; day++)
-    peak = Math.max(peak, sum(s.contracts.filter((c) => active(s, c, day)).map((c) => c.q)))
+    peak = Math.max(peak, sum(s.contracts.filter((c) => active(s, c, day)).map((c) => Flex.quantity(c,day-s.day))))
   return inventory(s)[0] - peak
 }
 export function sign(s, i) {
@@ -533,7 +537,7 @@ export function branchQuote(s, id, d = s.day, marketData = market(s, d)) {
   const guests = round(sold * (state.experience ? (m.rain ? 0.11 : 0.35) + rand(id, d + 152) * 0.26 : 0))
   const tours = guests * (820 + 30 * region)
   const overhead =
-    round(rooms * (920 + star * 115) * (1 - 0.12 * projects[2]) * (1 - 0.05 * S.level(s, 3))) +
+    round((s.holding ? .94 : 1) * rooms * (920 + star * 115) * (1 - 0.12 * projects[2]) * (1 - 0.05 * S.level(s, 3))) +
     (state.experience ? 200 * round(rooms * 0.7) : 0)
   const rent = state.until ? S.leaseTerms(id).rent : 0
   const costs =
@@ -647,12 +651,19 @@ export function quote(s, d = s.day) {
     inv = inventory(s),
     rooms = capacity(s),
     due = s.contracts.filter((c) => active(s, c, d))
-  const guaranteed = sum(due.map((c) => c.q)),
-    deal = sum(due.map((c) => c.net * c.q)),
+  const qty=c=>Flex.quantity(c,d-s.day)
+  const pickup=sum(due.map(c=>qty(c)-c.q))
+  const guaranteed = sum(due.map(qty)),
+    deal = sum(due.map((c) => c.net * qty(c))),
+    deferred=sum(due.map(c=>c.lag ? c.net*qty(c)-c.advance/c.n : 0)),
+    collection=Flex.due(s,d),
     offset = sum(due.map((c) => c.advance / c.n))
   const rates = S.price(s, d, s.auto && d > s.day ? recommended(s, d) : s.rates),
     bench = recommended(s, d)
+  const staying=Stay.active(s,d), dirty=Stay.turnover(s,d)
+  const locked=inv.map((_,i)=>staying.filter(a=>Stay.kind(a.no)===i).length)
   const sold = inv.map((num, i) => {
+    const blocked=dirty.filter(a=>Stay.kind(a.no)===i).length
     const appeal =
       0.78 * m.demand +
       referrals(s, d) +
@@ -663,13 +674,15 @@ export function quote(s, d = s.day) {
       s.level[1] * 0.013 +
       s.level[3] * (m.season < 0.86 ? 0.052 : 0.009) +
       (s.pool ? 0 : -0.042)
+    const pressure=s.groups?clamp((sum(m.competitors.filter((_,i)=>!s.groups[i].failed))/Math.max(1,s.groups.filter(r=>!r.failed).length)/4600/m.index-1)*.35,-.055,.055)+s.groups.filter(r=>r.failed).length*.023:0
     const ratio = rates[i] / bench[i]
-    const demand = appeal * Math.exp(-1.72 * (ratio - 1)) * (0.97 + rand(d, 9 + i) * 0.07)
-    return clamp(round(num * demand), 0, num - (i ? 0 : guaranteed))
+    const demand = (appeal+pressure) * Math.exp(-1.72 * (ratio - 1)) * (0.97 + rand(d, 9 + i) * 0.07)
+    return clamp(round(num * demand), locked[i], num - blocked - (i ? 0 : guaranteed))
   })
   const count = sum(sold) + guaranteed,
     occ = count / rooms
-  const individual = sum(sold.map((q, i) => q * rates[i])),
+  const confirmed=sum(staying.map(a=>a.rate))
+  const individual = confirmed + sum(sold.map((q, i) => (q-locked[i]) * rates[i])),
     revenue = individual + deal
   const direct = clamp(
     0.32 +
@@ -682,7 +695,7 @@ export function quote(s, d = s.day) {
     0,
     0.94,
   )
-  const fee = round(individual * (1 - direct) * 0.18)
+  const fee = round((individual-confirmed) * (1 - direct) * 0.18)
   const extra =
     count *
     ([400, 820, 1420][s.menu] +
@@ -690,7 +703,7 @@ export function quote(s, d = s.day) {
       (s.pool ? (m.rain ? 80 : 420) * s.level[2] + 175 : 0) +
       380 * s.level[3])
   const serviceCost = round(
-    (1 - 0.04 * S.level(s, 1)) *
+    (s.holding ? .94 : 1) * (1 - 0.04 * S.level(s, 1)) *
       (s.city?.supply && d >= s.city.supply && d - s.city.supply < 5 ? 0.83 : 1) *
       count *
       ([590, 780, 1020][s.service] +
@@ -700,7 +713,9 @@ export function quote(s, d = s.day) {
         s.level[2] * 88),
   )
   const payroll = sum(s.staff.map((v, i) => v * wages[i]))
-  const fixed = round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
+  // Renewals, utilities and insurance grow with the scale of the property.
+  const upkeep=round(clamp((d-1)/28,0,1)*(rooms*590+revenue*.055))
+  const fixed = upkeep+round((14200 + (rooms * 2480) / 10 + (s.pool ? 4300 : 0)) * (1 - 0.16 * s.level[5]))
   const branch = branchIncome(s, m, d),
     district = earnings(s, m, d),
     reef = Reef.income(s, d, count),
@@ -718,7 +733,7 @@ export function quote(s, d = s.day) {
     reef +
     coast -
     (installment ? 3000 : 0)
-  const flow = profit - offset - (installment ? 25000 : 0)
+  const flow = profit + collection - deferred - offset - (installment ? 25000 : 0)
   const crew = staffing(s, count)
   const value = count === guaranteed ? 1 : individual / Math.max(1, sum(sold.map((q, i) => q * bench[i])))
   const satisfaction = clamp(
@@ -744,6 +759,7 @@ export function quote(s, d = s.day) {
     count,
     rates,
     guaranteed,
+    pickup, confirmed, deferred, collection,
     occ,
     deal,
     individual,
@@ -752,7 +768,7 @@ export function quote(s, d = s.day) {
     extra,
     serviceCost,
     payroll,
-    fixed,
+    fixed, upkeep,
     revenue,
     profit,
     branch,
@@ -792,6 +808,7 @@ export function purchase(s, key, index) {
     s.selected = index
     s.portfolio ??= {}
     s.portfolio[index] = { ...branchState(s, index), paid: price, open: s.day }
+    if(s.groups && s.owners[index]!==undefined)s.groups[s.owners[index]].cash+=price
     delete s.owners[index]
   } else if (key === 'care') {
     if (s.condition >= 100 || s.maintenance) return 'Bakım tamamlandı.'
@@ -842,6 +859,8 @@ export function advance(s) {
   s.condition = clamp(s.condition - (0.65 + 0.8 * q.occ) / q.crew.coverage[3], 10, 100)
   const gala = G.settle(s, { book, note, clamp, money, market }, true)
   const season = S.settle(s, q)
+  Stay.settle(s,q,{clamp,note})
+  Flex.settle(s,q,{free,market,note,calendar,money,clamp})
   s.contracts = s.contracts.filter((c) => {
     if (c.start > s.day) return true
     if (--c.left === 0) {
@@ -854,17 +873,7 @@ export function advance(s) {
   if (q.occ >= 0.85) s.full++
   s.best = Math.max(s.best, s.rating)
   const earned = reward(s)
-  if (s.day % 6 === 0) {
-    const list = properties.filter(
-      (p) => !reserved(s, p.id) && !s.owned.includes(p.id) && s.owners[p.id] === undefined,
-    )
-    if (list.length) {
-      const p = list[Math.floor(rand(s.day, 8) * list.length)],
-        who = Math.floor(rand(s.day, 10) * rivals.length)
-      s.owners[p.id] = who
-      note(s, rivals[who] + ', ' + p.name + ' tesisini satın aldı.')
-    }
-  }
+  Rivals.settle(s,q,{properties,reserved,clamp,rand,note,rivals})
   const review =
     s.condition < 67
       ? 'Konum güzel ama odanın bakıma ihtiyacı var.'
@@ -938,7 +947,7 @@ export function validSave(s) {
     if (node === null || typeof node !== 'object') return false
     return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
   }
-  if (!safe(s) || !validRequest(s)) return false
+  if (!safe(s) || !validRequest(s) || !Stay.valid(s) || !Flex.valid(s) || !Life.valid(s) || !Rivals.valid(s)) return false
   if (s.returnLog!==undefined && (!s.returnLog || typeof s.returnLog.stop!=='string' ||
     ![s.returnLog.occ,s.returnLog.net,s.returnLog.profit,s.returnLog.count,s.returnLog.spend].every(Number.isFinite)))return false
   if (s.lastClock!==undefined && !Number.isSafeInteger(s.lastClock))return false
@@ -1076,6 +1085,7 @@ export function standings(s) {
     const ids = Object.keys(s.owners)
       .filter((id) => s.owners[id] === i)
       .map(Number)
+    if(s.groups?.[i].failed)return {name,rooms:0,count:0}
     return { name, rooms: 36 + i * 5 + sum(ids.map((id) => properties[id].rooms)), count: 1 + ids.length }
   })
   const custom = s.bays?.filter((v, i) => Cove.opened(s, i)) || []

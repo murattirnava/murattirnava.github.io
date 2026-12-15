@@ -184,7 +184,7 @@ export function gear(r) {
   r.cruise=false
   return true
 }
-export function tickDrive(r, gas, brake, dt) {
+export function tickDrive(r, gas, brake, dt, sport=false) {
   if (r.done) return
   let left = Math.min(0.25, dt)
   while (left > 0) {
@@ -207,7 +207,7 @@ export function tickDrive(r, gas, brake, dt) {
     }
     if (!r.roam || r.park) target = Math.min(target, Math.sqrt(2 * 8 * (r.path.len - r.d)))
     r.braking = brake || r.speed > target + 0.035
-    r.speed += Math.max(-19 * delta, Math.min(8 * delta, target - r.speed))
+    r.speed += Math.max(-19 * delta, Math.min((sport?10:8) * delta, target - r.speed))
     const t = junction(r)
     r.d += r.speed * delta
     r.wheel = ((r.wheel || 0) + (r.speed * delta) / 0.363) % (Math.PI * 2)

@@ -13,7 +13,8 @@ export function pref(k, fallback) {
 export function remember(k,v) {
   try { localStorage.setItem('mareamobile.'+k,String(v)); return true } catch { return false }
 }
-export let mode = Math.max(-1, Math.min(3, parseInt(pref('quality',-1),10)))
+const saved=Number(pref('quality',-1))
+export let mode=Number.isInteger(saved)&&profiles[saved]?saved:-1
 export let profile = profiles[mode] || profiles[autoProfile(globalThis.navigator)]
 export function select(level) {
   mode=level
@@ -40,7 +41,7 @@ export function measure(gl) {
   if(!o) return
   const now=performance.now(), ms=now-o.last
   o.last=now
-  if(ms>1800 || ms<=0) return
+  if(ms>1800 || ms<=0){o.time=o.count=0;return}
   o.count++
   o.time+=ms
   if(o.time<2000 || o.count<6) return

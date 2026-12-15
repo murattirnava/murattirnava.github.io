@@ -1,3 +1,4 @@
+import {profiles} from './stays.js'
 import * as D from './supper.js'
 import * as E from './engine.js'
 import { cast } from './night.js'
@@ -8,7 +9,7 @@ const tl = E.money
 const star = (n) => '★'.repeat(n) + '☆'.repeat(5 - n)
 const hot = (q) => D.stations[q.station]
 const avatar = (q) => '<span class="nFace nF' + q.id + '"></span>'
-const seat = (q, j) => 'Masa ' + (j + 1) + ' · ' + cast[q.id].name + (q.room ? ' · ' + q.room : '')
+const seat = (q, j) => 'Masa ' + (j + 1) + ' · ' + (q.main?profiles[q.id][0]:cast[q.id].name) + (q.room ? ' · ' + q.room : '')
 export function restaurant(s, { save, leave, chime, reduce }) {
   let a = D.evening(s),
     r = D.run(a.plan, a.moves),
