@@ -1,3 +1,4 @@
+import {parcels,projects,lotQuote} from './district.js'
 import * as Visits from './rituals.js'
 import * as Outings from './outings.js'
 import * as Stay from './stays.js'
@@ -80,6 +81,13 @@ function board(s){
  return pair(h('MAREA · '+n+' TESİS',s.holding?'Marea Holding':'Yönetim kurulu')+
  '<p>'+n+' / 3 otel · '+E.number(s.rating)+' / 8,5 puan<br>'+s.green+' / 14 kârlı gün · '+tl(s.cash)+' / 1.500.000 ₺</p>'+
  (s.holding?'<p>Merkezi satın alma aktif. Ana otelde servis ve şubelerde genel giderler %6 azaldı.</p>':link('incorporate','Holding kur · 500.000 ₺','Merkezi satın alma ile %6 tasarruf','Building2',!Life.eligible(s)))+
+ (s.city?.plots||[]).map((p,i)=>{
+   if(!p.paid)return ''
+   const q=lotQuote(s,i,E.market(s))
+   return link(q.rooms?'cityWalk:'+i:'city:'+(i+5),parcels[i].name+' · '+(p.plan?projects[p.plan-1].name:'Arsa'),
+     q.rooms?q.sold+'/'+q.rooms+' dolu · Lobiye gir':p.plan?'Şantiyeye sür · '+calendar(p.open)+' açılış':'Arsaya sür',q.rooms?'Footprints':'CarFront')
+ }).join('')+
+ link('city:5','Bodrum arsaları','Yel değirmeni ihalesine sür','CarFront')+
  link('open:chain','Yatırım pazarı','Satın al, kirala veya yenile','Globe')+link('cove','Yeni proje','Arsa ve mimari','Construction'),
  h('SON KAPANIŞ','Rakip gruplar')+Rivals.state(s).map((r,i)=>'<div class="rivalLine"><b>'+E.rivals[i]+' · '+Rivals.styles[i]+'</b><p>'+(r.failed?'İflas · '+E.calendar(r.failed):tl(r.cash)+' kasa · '+Object.values(s.owners).filter(x=>x===i).length+' ek tesis'+(r.rate?'<br>%'+r.occ+' doluluk · '+tl(r.rate)+' fiyat · '+tl(r.net)+' net':' · İlk kapanış bekleniyor'))+'</p></div>').join(''))
 }

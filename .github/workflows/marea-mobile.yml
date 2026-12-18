@@ -34,6 +34,7 @@ jobs:
           python scripts/integrated-smoke.py
           python scripts/partner-smoke.py
           python scripts/living-smoke.py
+          python scripts/architect-smoke.py
           python scripts/explore-smoke.py
   android:
     if: vars.MAREA_ENABLE_ANDROID == 'true'

@@ -1,3 +1,4 @@
+import {height} from './storeys.js'
 import * as T from 'three'
 import { guests } from './world.js'
 import { rand } from './engine.js'
@@ -254,10 +255,9 @@ export function model(p, lot, atlas,remaining=0) {
     }
     X = 0
   }
-  function room(v) {
+  function room(v,storeys) {
     // Access stays clear down the central aisle, including the front terrace.
-    const upper = v === 2,
-      H = 3.6
+    const H = 3.6
     shade(0, 0.143, 0, 12, 10.3)
     board(0, 0.151, 0, 8.68, 0.044, 7.84)
     wall(0, 1.9, 3.37, 8.43, 3.59, 0.22)
@@ -323,18 +323,19 @@ export function model(p, lot, atlas,remaining=0) {
       put('art', cream, -3.957, 2.24, 0.61, 2.37, 1.26, 1, 0, pi / 2)
       plant(-3.12, -2.12, 1.77)
     }
-    if (upper) {
-      box(0, H + 1.67, 0.44, 8.4, 3.31, 6.12, white)
-      box(0, 7, 0, 8.8, 0.29, 7.4, white)
+    for(let level=1;level<storeys;level++){
+      const dy=(level-1)*3.36
+      box(0, dy + H + 1.67, 0.44, 8.4, 3.31, 6.12, white)
+      box(0, dy+7, 0, 8.8, 0.29, 7.4, white)
       for (const a of [-1, 1]) {
-        put('view', cream, 2.01 * a, 5.39, -2.635, 3.5, 2.75, 1, 0, pi)
-        box(a * 3.98, 5.42, -2.96, 0.3, 3.35, 0.57, white)
-        board(a * 2, 4.97, -3.51, 4.24, 0.103, 0.107, wood)
-        for (let k = 0; k < 17; k++) box(a * (k + 0.5) * 0.246, 4.37, -3.51, 0.038, 1.16, 0.041, trim)
-        plant(3.56 * a, -3.01, 1.13, 3.81)
+        put('view', cream, 2.01 * a, dy+5.39, -2.635, 3.5, 2.75, 1, 0, pi)
+        box(a * 3.98, dy+5.42, -2.96, 0.3, 3.35, 0.57, white)
+        board(a * 2, dy+4.97, -3.51, 4.24, 0.103, 0.107, wood)
+        for (let k = 0; k < 17; k++) box(a * (k + 0.5) * 0.246, dy+4.37, -3.51, 0.038, 1.16, 0.041, trim)
+        plant(3.56 * a, -3.01, 1.13, dy+3.81)
       }
     }
-    const y = upper ? 7.15 : 3.79
+    const y = 3.79+(storeys-1)*3.36
     if (p.style === 0) {
       for (const a of [-1, 1]) {
         wall(0, y + 0.16, a * 3.52, 8.68, 0.34, 0.16)
@@ -395,14 +396,14 @@ export function model(p, lot, atlas,remaining=0) {
     ;({ x: X, z: Z } = at(k, p))
     if(remaining&&[1,2,3,5,6].includes(v)){
       // The last day includes finish work. Before that, show only the frame and slab.
-      const h=v===2?6.45:3.62
+      const h=3.62+(height(p,k)-1)*3.36
       if(remaining>=2){
         box(0,.23,0,8.5,.21,7.2,0xc9b9ac)
         for(const a of [-1,1])for(const d of [-1,1]){
           box(a*3.45,h*.5,d*2.76,.31,h,.31,0xbfb7ad)
           stop(a*3.45,d*2.76,.31,.31)
         }
-        if(v===2)box(0,3.26,0,7.8,.19,6.5,0xd5cab8)
+        for(let j=1;j<height(p,k);j++)box(0,3.36*j,0,7.8,.19,6.5,0xd5cab8)
         if(remaining===2)box(0,h,0,7.82,.16,6.53,0xd5cab8)
       }
       for(const side of [-1,1]){
@@ -411,7 +412,7 @@ export function model(p, lot, atlas,remaining=0) {
       }
       if(remaining>1)continue
     }
-    if ([1, 2, 3, 6].includes(v)) room(v)
+    if ([1, 2, 3, 6].includes(v)) room(v,height(p,k))
     if (v === 4) pool()
     if (v === 5) terrace()
     if (v === 7) {

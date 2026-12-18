@@ -144,6 +144,6 @@ function home(s,q) {
 }
 export function pocket(s,q,id) {
   const body=pages.includes(id)?hub(s,q,id):id==='phone'?home(s,q):id==='lab'?'<div id="pkLab">Tahmin hesaplanıyor…</div>':id==='partner'?partner(s):id==='away'?away(s):explore(s)
-  return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><span class="pkVersion">3.0 β5</span><i></i>'+
+  return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><span class="pkVersion">3.0 β6</span><i></i>'+
     button('open:settings',profile.name+' '+I('Settings',17),'pkSet')+button('dismiss',I('X',20)+'<span class="pkClose">Kapat</span>','pkX')+'</div><div class="pkMain">'+body+'</div><div class="pkTabs">'+tabs.map(([k,ic,n])=>button('open:'+k,I(ic,18)+n,k===id?'here':'')).join('')+'</div>'
 }

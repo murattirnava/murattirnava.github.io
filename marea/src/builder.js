@@ -1,3 +1,7 @@
+import {cityHouse} from './city-hotel.js'
+import {transact} from './district.js'
+import {studio} from './architect.js'
+import {resize,height,swap} from './storeys.js'
 import { schedule, review, recover, visitEvents, kits } from './shift.js'
 import { mainHotel } from './house-view.js'
 import { cast } from './night.js'
@@ -62,7 +66,8 @@ export function builder(s, initial, opts) {
     pressed = {},
     touch = null
   const home=opts.residence
-  const house=home?{
+  const urban=opts.urban
+  let house=urban!==undefined?cityHouse(s,urban,button):home?{
     levels:[{name:'Gümüşlük evi',main:true,private:true,level:0,places:['Mutfak','Salon','Deniz süiti'],zones:['kitchen','lounge',null],units:[{type:0},{type:0},{type:2}]}],
     guide:()=>button('desk:life','Dekoru değiştir','cvGo')+button('desk:phone','İşe dön','cvGo'),
     directory:()=>button('desk:life','Kişisel hesaba dön','cvWide')
@@ -86,7 +91,7 @@ export function builder(s, initial, opts) {
     walk = false
   }
   try {
-    sim = coastView(canvas, home?{...C.preset(0),style:1,decor:s.personal.decor,fabric:s.personal.decor}:house?C.preset(0):draft(), lot, opts.reduce, !!house,house?0:workDays())
+    sim = coastView(canvas, home?{...C.preset(0),style:1,decor:s.personal.decor,fabric:s.personal.decor}:house?(house.plan||C.preset(0)):draft(), lot, opts.reduce, !!house,house?0:workDays())
   } catch (e) {
     fallback()
   }
@@ -121,7 +126,7 @@ export function builder(s, initial, opts) {
   function planTools(p) {
     const v = p.cells[slot]
     const selected =
-      gold(cellNo(slot) + ' · ' + C.pieces[v][0]) +
+      (v===2?button('studio',cellNo(slot)+' · '+height(p,slot)+' kat ▾','arOpen'):gold(cellNo(slot) + ' · ' + C.pieces[v][0])) +
       '<div>' +
       button('move', I('RefreshCw', 14) + (move >= 0 ? 'Vazgeç' : 'Taşı'), move >= 0 ? 'on' : '', !v) +
       button('undo', I('RotateCcw', 16), '', !undo[lot].length, 'Geri al') +
@@ -203,10 +208,10 @@ export function builder(s, initial, opts) {
     root.classList.toggle('cvFilm', film)
     const tour = button('walk', I('Footprints', 18) + ' Gez', 'cvGo', !sim)
     byId('cvHead').innerHTML =
-      tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', house?'Telefona dön':walk ? 'Tasarıma dön' : 'Otele dön') +
+      tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', urban!==undefined?(opts.fromCar?'Araca dön':'Yönetim kuruluna dön'):house?'Telefona dön':walk ? 'Tasarıma dön' : 'Otele dön') +
       (walk
         ? '<div>' +
-          gold(floor ? 'İÇ MEKÂN' : active() ? 'TESİS TURU' : 'ÖN İZLEME') +
+          gold(floor ? (house||active()?'İÇ MEKÂN':'ÖN İZLEME') : active() ? 'TESİS TURU' : 'ÖN İZLEME') +
           '<strong>' +
           (floor ? levelName(floor) : C.lots[lot].name) +
           '</strong></div>'
@@ -399,11 +404,12 @@ export function builder(s, initial, opts) {
       b = site()
     let titleText,
       body = ''
+    if(k==='cityRates'){titleText='Satış ofisi';body=house.rates()}
     if (k === 'help') {
       titleText = 'Kıyı Mimarı'
       body =
         '<p>Katlar ile lobiye, yönetim ofislerine ve konaklama katlarına geç. Oda adına dokunarak yürüyebilirsin.</p><p>Numaraya dokun, ardından yapı seç. Lobi tektir. Yeni bir yere koyarsan eski yapıyla yer değiştirir. Taşı düğmesiyle diğer yapıları da değiştirebilirsin.</p>' +
-        '<p>Otel bloğu 6, villa 2 oda sağlar. Denize en yakın parseller 01, 02 ve 03. Bahçeye komşu villa veya spa, havuza komşu restoran daha fazla misafir çeker.</p>' +
+        '<p>Otel bloğunda her katta 3 oda, villada 2 oda bulunur. Planlar menüsünden kat ekleyebilirsin. Denize en yakın parseller 01, 02 ve 03. Bahçeye komşu villa veya spa, havuza komşu restoran daha fazla misafir çeker.</p>' +
         '<p>Kamera ile havadan veya yürürken kartpostal çek. Görüntüyü sürükleyerek çevir, iki parmakla yakınlaş. Gez ile seçtiğin planın içinde dolaş. Yön düğmesini sürükle veya zemine dokun. Rota menüsünden bir yapıya geçebilirsin.</p>' +
         '<p>Taslaklar otomatik kaydolur. Tapu ve inşaat için onay verdiğinde oyun kasandan ödeme alınır. Günleri otel ekranından ilerlet. Açılıştan sonra üç noktayı denetleyerek günlük 12.500 ₺ prim al.</p>' +
         '<p>Yenilemede taşınan her yapı 7.500 ₺, yıkılan her yapı 4.000 ₺. Eski yatırım iade edilmez. İşlem öncesi toplamı kontrol et.</p>'
@@ -443,10 +449,15 @@ export function builder(s, initial, opts) {
         '<p>Yalnızca arsa bedelini ödersin. Taslağı daha sonra inşa edebilirsin.</p>' +
         call('buy', 'Tapuyu al', s.cash < C.lots[lot].land)
     }
+    if(k==='studio'){
+      titleText='Kat tasarımı'
+      body=studio(s,lot,b,slot,button)
+    }
     if (k === 'plans') {
       titleText = 'Başlangıç planları'
       body =
         '<p>Seçim taslağı değiştirir. Geri al düğmesi önceki taslağı getirir.</p>' +
+        (p.cells.includes(2)?button('studio','Kat tasarımı · 2–5 kat','cvWide'):'')+
         C.templates
           .map((v, j) =>
             button('preset:' + j, v + ' · ' + C.design(C.preset(j), lot).rooms + ' oda', 'cvWide'),
@@ -570,7 +581,7 @@ export function builder(s, initial, opts) {
     }
     modal.innerHTML =
       '<article><div class="cvSheet">' +
-      gold(house?'MAREA • ANA OTEL':C.lots[lot].name) +
+      gold(urban!==undefined?house.name:house?'MAREA • ANA OTEL':C.lots[lot].name) +
       tool('cancel', 'X', 'Kapat') +
       '</div><h2>' +
       titleText +
@@ -600,11 +611,44 @@ export function builder(s, initial, opts) {
       i = Number(v),
       p = C.copy(draft()),
       b = site()
+    if(a==='studio'||a==='block'){
+      if(a==='block'&&p.cells[i]===2)slot=i
+      if(p.cells[slot]!==2)slot=p.cells.indexOf(2)
+      return dialog('studio')
+    }
+    if(a==='height'&&resize(p,slot,i)){
+      change(p)
+      return dialog('studio')
+    }
+    if(a==='penthouse'){
+      levels=wings(p)
+      const dest=levels.map(f=>f.slot).lastIndexOf(slot)
+      if(!sim||dest<0)return message('3B tur için WebGL 2 gerekli.')
+      dialog('')
+      act('level:'+dest)
+      act('room:2')
+      return
+    }
     if (
       ['levels', 'sales', 'manager', 'finance', 'review', 'deed', 'plans', 'help', 'lots', 'jump'].includes(a)
     )
       return dialog(a)
     if(house) {
+      if(urban!==undefined){
+        if(a==='returnCar'||(a==='back'&&opts.fromCar))return quit('parkCity:'+urban)
+        if(a==='back'||a==='exit')return quit('board')
+        if(a==='cityRates')return dialog('cityRates')
+        if(a==='cityPrice'&&[0,1,2].includes(i)&&s.city.plots[urban].price!==i-1){
+          const before=s.city.plots[urban].price
+          if(!transact(s,urban+5,'rate',i,E))return
+          if(!opts.save()){s.city.plots[urban].price=before;return}
+          house=cityHouse(s,urban,button)
+          levels=house.levels
+          act('level:0')
+          opts.chime(true)
+          return dialog('cityRates')
+        }
+      }
       if(a==='back'||a==='exit')return quit(home?'life':'phone')
       if(a==='desk')return quit(v)
       if(a==='locate'){
@@ -677,7 +721,7 @@ export function builder(s, initial, opts) {
       if (move !== -1) {
         const j = move
         move = -1
-        ;[p.cells[i], p.cells[j]] = [p.cells[j], p.cells[i]]
+        swap(p,i,j)
         return change(p)
       }
       tab = 0
@@ -685,6 +729,7 @@ export function builder(s, initial, opts) {
     if (a === 'move') move = move < 0 ? slot : -1
     if (a === 'part') {
       move = -1
+      if(i===2&&p.cells[slot]===2)return dialog('studio')
       C.place(p, slot, i)
       return change(p)
     }

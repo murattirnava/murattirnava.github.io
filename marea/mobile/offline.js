@@ -1,4 +1,4 @@
-const prefix='pocket-ceo-', version=prefix+'31f155415c3fde'
+const prefix='pocket-ceo-', version=prefix+'9bf9ce98fd03d7'
 const url=path=>new URL(path,self.registration.scope).href
 const shell=url('index.html')
 const files=['index.html','analyst.js','manifest.webmanifest',

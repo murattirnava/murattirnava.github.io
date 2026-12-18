@@ -1,3 +1,4 @@
+import {height} from './storeys.js'
 export function wings(p) {
   const floors = []
   const lobby = p.cells.indexOf(1)
@@ -11,11 +12,12 @@ export function wings(p) {
     })
   p.cells.forEach((v, i) => {
     if (v !== 2 && v !== 3) return
-    for (let k = 0; k < (v === 2 ? 2 : 1); k++)
+    for (let k = 0; k < height(p,i); k++)
       floors.push({
         slot: i,
         name: (v === 2 ? 'Otel ' : 'Villa ') + String(i + 1).padStart(2, '0'),
         level: k,
+        ...(k>=2?{units:[{type:1},{type:1},{type:k===height(p,i)-1?2:1}]}:{}),
         places: Array.from({ length: v === 2 ? 3 : 2 }, (_, j) => String((i + 1) * 100 + k * 10 + j + 1)),
       })
   })

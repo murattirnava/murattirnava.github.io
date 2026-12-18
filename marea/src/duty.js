@@ -177,7 +177,7 @@ export function duty(s, { lot, save, chime, leave, reduce }) {
             '</b><small>' +
             a.f.name +
             ' · ' +
-            (a.f.level ? '1. kat' : 'Zemin') +
+            (a.f.level ? a.f.level+'. kat' : 'Zemin') +
             ' · ' +
             minutes +
             ' dk</small></span><em class="' +

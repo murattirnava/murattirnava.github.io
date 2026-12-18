@@ -5961,3 +5961,15 @@ nav button[data-act='open:season'] {
 .rivalLine b{color:#f3d69d}
 .pkHead .pkVersion{letter-spacing:.7px;color:#f5daaa;font-size:.74em}
 @media(max-width:610px){.pkTours{gap:6px}.journey{padding:7px}.journey strong{font-size:16px}.journey small{letter-spacing:.5px}.pkHub section{padding:16px}.pkExplore .pkLink{font-size:.92em}}
+
+/* Coastal height comparison */
+.arBlocks,.arCompare {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#builder .arBlocks button,#builder .arCompare button,#builder button.arOpen {color:#f9e9ce;background:#193f4c;border:1px solid #48707b;border-radius:11px;padding:4px;font-size:12px;min-height:40px}
+#builder .arCompare button {display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 1px;line-height:1.2}
+#builder .arCompare em {font-size:clamp(9px,2.45vw,12px);font-weight:700;color:#ffd596;font-style:normal}
+#builder .arCompare small {font-size:clamp(9px,2.4vw,11px);color:#abd3d2}
+#builder .arCompare .selected,#builder .arBlocks .selected {background:#175951;border-color:#8ef0cc;color:#bcffe7}
+.arTower{display:flex;align-items:center;flex-direction:column;justify-content:end;gap:1px;height:49px;width:75%;border-bottom:2px solid #d3a964}
+.arTower i {display:block;width:90%;height:8px;background:repeating-linear-gradient(to right,#fdf0da 0 10%,#376378 10% 23%,#fdf0da 23% 33.33%);border-bottom:2px solid #ead7bb}
+.arTower i.top {width:78%;border-top:2px solid #ffbf69}
+#builder .cvEdit button.arOpen {min-height:32px;font-size:11px;white-space:nowrap;color:#ffe3a7}

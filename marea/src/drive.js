@@ -280,7 +280,7 @@ export function drive(s, opts) {
       throw e
     }
   }
-  let spot = 0,
+  let spot = [5,6,7].includes(opts.parked)?opts.parked:0,
     r = null,
     view = 0,
     t = 0,
@@ -289,7 +289,7 @@ export function drive(s, opts) {
     message = '',
     confirm = '',
     lastInfo = ''
-  let state = R.sample(R.pathFor(R.shortest(0, 1)), 0)
+  let state = R.sample(R.pathFor(R.shortest(spot,spot?0:1)), 0)
   const sound = engineSound(opts.ac)
   const held = new Map(),
     controller = new AbortController()
@@ -366,7 +366,7 @@ export function drive(s, opts) {
       const location = hotel ? D.projects[plot.plan - 1].name : plot?.plan ? 'Şantiye' : R.places[spot][1]
       html =
         (message ? '<div class="roadNotice">' + message + '</div>' : '') +
-        title((s.personal?.car?'MERCAN GT S':'MAREA GT')+' · 3.0 β5 &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
+        title((s.personal?.car?'MERCAN GT S':'MAREA GT')+' · 3.0 β6 &nbsp; / &nbsp; ' + location.toLocaleUpperCase('tr'), place(spot))
       if (spot === 0)
         html +=
           (job
@@ -382,6 +382,7 @@ export function drive(s, opts) {
           btn('map', I('Map', 17) + ' Şehir haritası', job ? 'secondary' : 'primary')
       else
         html +=
+          (hotel?btn('enterCity','Lobiye gir','primary'):'')+
           btn('venue', hotel ? 'Oteli yönet' : plot?.plan ? 'İnşaatı incele' : actions[spot], 'primary') +
           group(btn('map', I('Map', 16) + ' Harita') + btn('go:0', 'Otele sür'))
       if (spot === 8 && opts.dest === 8) html += btn('exit', 'Davete dön', 'secondary')
@@ -477,6 +478,7 @@ export function drive(s, opts) {
       draw('park')
       return
     }
+    if(a==='enterCity'&&spot>=5&&spot<=7&&D.lotQuote(s,spot-5,E.market(s)).rooms)return close('cityWalk:'+(spot-5)+':park')
     if (a === 'venue' && spot === 0) return close()
     if (a === 'ask') {
       const cost =
@@ -599,7 +601,7 @@ export function drive(s, opts) {
     if (document.hidden && page === 'road') draw('pause')
   })
   load()
-  D.arrive(s, 0, E)
+  if(!spot)D.arrive(s, 0, E)
   opts.save()
   if (opts.dest) depart(opts.dest)
   else draw('park')

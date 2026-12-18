@@ -197,7 +197,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β5'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β6'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -532,6 +532,7 @@ function developments(q) {
               : lot.plan
                 ? line('Açılış', calendar(lot.open))
                 : '') +
+            (info.rooms?action('cityWalk:'+i,'Otele gir','Footprints','secondary'):'')+
             action('city:' + (5 + i), 'Tesise git', 'CarFront', 'secondary'),
         )
       })
@@ -1334,7 +1335,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 3.0.0 β5', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β6', 'Layers', 'secondary') +
         action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
@@ -1381,7 +1382,7 @@ function content(id) {
 }
 const titles = {
   visits:'Kıyı programı',outings:'Bodrum deneyimleri',stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
-  destinations: 'MAREA · 3.0.0 β5',
+  destinations: 'MAREA · 3.0.0 β6',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1700,6 +1701,7 @@ function command(value) {
       })
       return
     }
+    case 'cityWalk':
     case 'residence':
     case 'visitFloor':
     case 'mainHotel':
@@ -1710,6 +1712,7 @@ function command(value) {
       if (walk) stopWalk()
       save()
       show()
+      if(a==='cityWalk'&&(![0,1,2].includes(i)||!s.city?.plots[i]?.paid||!lotQuote(s,i,E.market(s)).rooms))return show('board')
       if(a==='residence'&&!s.personal?.items[1])return show('life')
       const foyer = a === 'foyer'
       const bays = Cove.lots
@@ -1719,6 +1722,8 @@ function command(value) {
       seaFrame = builder(s, foyer || a==='visitFloor' ? start : i, {
         foyer,
         mainHotel:a==='mainHotel'||a==='visitFloor',
+        urban:a==='cityWalk'?i:undefined,
+        fromCar:c==='park',
         venue:a==='visitFloor'?i:undefined,
         residence:a==='residence',
         targetRoom:a==='mainHotel'?b:undefined,
@@ -1729,6 +1734,7 @@ function command(value) {
         chime,
         leave(next) {
           seaFrame = null
+          if(next?.startsWith('parkCity:'))return command(next)
           if (next === 'night' || next === 'dinner' || next?.startsWith('reef:') || next?.startsWith('duty:')) command(next)
           else show(next)
         },
@@ -1787,6 +1793,7 @@ function command(value) {
     case 'replay':
       if (G.record(s).history[i]) launchGala(G.record(s).history[i])
       return
+    case 'parkCity':
     case 'city': {
       speed = 0
       if (walk) stopWalk()
@@ -1796,10 +1803,12 @@ function command(value) {
         seaFrame = drive(s, {
           chime,
           save,
-          dest: [1, 5, 6, 7, 8].includes(i) ? i : 0,
+          parked:a==='parkCity'?i+5:0,
+          dest: a==='city'&&[1, 5, 6, 7, 8].includes(i) ? i : 0,
           ac: muted ? null : ac,
           leave(link) {
             seaFrame = null
+            if(link?.startsWith('cityWalk:'))return command(link)
             show(link || (c === 'gala' ? 'gala' : ''))
           },
         })

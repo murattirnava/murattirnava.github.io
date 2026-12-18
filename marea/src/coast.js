@@ -1,3 +1,4 @@
+import {extra,validFloors,swap,extensionWork} from './storeys.js'
 import { validShift } from './shift.js'
 // Coastal free-build sites have their own capital accounts. Only open sites contribute to room standings.
 export const lots = [
@@ -18,14 +19,16 @@ export const pieces = [
 export const styles = ['Bodrum', 'Taş ev', 'Tropik']
 export const fabrics = ['Lacivert', 'Mercan', 'Zeytin']
 export const furniture = ['Klasik', 'Hasır', 'Kadife']
-export const templates = ['Yazlık', 'Sakin avlu', 'Büyük otel', 'Boş arsa']
+export const templates = ['Yazlık', 'Sakin avlu', 'Büyük otel', 'Boş arsa','Panorama 36']
 export const patterns = [
   [3, 4, 5, 7, 1, 7, 2, 0, 2],
   [3, 7, 3, 4, 1, 6, 3, 5, 3],
   [5, 4, 3, 2, 1, 2, 2, 6, 2],
   [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [2, 4, 5, 7, 1, 6, 2, 7, 2],
 ]
 export function preset(i = 0) {
+  if(i===4)return {cells:[...patterns[i]],pier:1,style:0,fabric:2,decor:1,extraFloors:[2,0,0,0,0,0,2,0,2]}
   return { cells: [...patterns[i]], pier: [1, 0, 2, -1][i], style: i % 3, fabric: i % 3, decor: i % 3 }
 }
 export const freshSite = (i) => ({
@@ -43,17 +46,17 @@ export const freshSite = (i) => ({
 export function get(s, i) {
   return s.bays?.[i] || freshSite(i)
 }
-export const copy = (p) => ({ ...p, cells: [...p.cells] })
+export const copy = (p) => ({ ...p, cells: [...p.cells], ...(p.extraFloors?{extraFloors:[...p.extraFloors]}:{}) })
 export const same = (a, b) =>
   !!a &&
   !!b &&
-  a.cells.every((v, i) => v === b.cells[i]) &&
+  a.cells.every((v, i) => v === b.cells[i] && extra(a,i)===extra(b,i)) &&
   ['pier', 'style', 'fabric', 'decor'].every((k) => a[k] === b[k])
 const int = (v, min, max) => Number.isSafeInteger(v) && v >= min && v <= max
 export const planOK = (p) =>
   !!p &&
   Array.isArray(p.cells) &&
-  p.cells.length === 9 &&
+  p.cells.length === 9 && validFloors(p) &&
   p.cells.every((v) => int(v, 0, 7)) &&
   p.cells.filter((v) => v === 1).length <= 1 &&
   int(p.pier, -1, 2) &&
@@ -92,7 +95,8 @@ export function edit(s, i, plan) {
 export function place(p, idx, v) {
   if (!int(idx, 0, 8) || !int(v, 0, 7)) return
   const old = p.cells.indexOf(1)
-  if (v === 1 && old >= 0) p.cells[old] = p.cells[idx]
+  if (v === 1 && old >= 0) return swap(p,old,idx)
+  if(v!==2&&p.extraFloors)p.extraFloors[idx]=0
   p.cells[idx] = v
 }
 const near = (i, j) => Math.abs((i % 3) - (j % 3)) + Math.abs(Math.floor(i / 3) - Math.floor(j / 3)) === 1
@@ -107,14 +111,16 @@ export function design(p, i) {
     noise = 0
   g.forEach((type, j) => {
     const [, , cost, r, upkeep] = pieces[type]
-    rooms += r
+    const beds=r+extra(p,j)*3
+    rooms += beds
     building += cost
-    fixed += upkeep
-    if (j < 3) front += r
+    fixed += upkeep+extra(p,j)*2320
+    if (j < 3) front += beds
     const next = (v) => g.some((k, h) => k === v && near(j, h))
     if ((type === 3 && next(7)) || (type === 5 && next(4)) || (type === 6 && next(7))) combo++
     if (type === 2 && next(5)) noise++
   })
+  building+=extensionWork(p)
   const pier = p.pier >= 0
   const bonus = [pier, n(6) && n(7), n(3) >= 2][i] ? [0.06, 0.1, 0.12][i] : 0
   const amenities = Number(n(4) > 0) + Number(n(5) > 0) + Number(n(6) > 0) + Number(pier)
@@ -164,12 +170,13 @@ export function price(s, i, p = get(s, i).draft) {
       work += index >= 0 ? 7500 : pieces[type][2]
     }
     work += before.filter(Boolean).length * 4000
+    work += extensionWork(p,old)
     if (p.pier !== old.pier) work += old.pier === -1 ? 72000 : 10000
     if (p.style !== old.style) work += 38000 + p.style * 16000
     if (p.decor !== old.decor || p.fabric !== old.fabric) work += 15000 + p.decor * 12000
   }
   const land = site.paid ? 0 : lots[i].land
-  return { work, land, total: work + land, wait: old ? 1 : d.wait }
+  return { work, land, total: work + land, wait: old ? Math.min(3,1+Math.floor(extensionWork(p,old)/280000)) : d.wait }
 }
 export function operate(s, i, p, rate, m) {
   const d = design(p, i)
@@ -250,8 +257,8 @@ export function inspect(s, i, slot, E) {
 }
 
 // Compare opening scenarios against the actual site and seasonal rates.
-export function feasibility(s,i,E){
-  const b=get(s,i),p=b.draft,quote=price(s,i),start=s.day+quote.wait
+export function feasibility(s,i,E,p=get(s,i).draft){
+  const b=get(s,i),quote=price(s,i,p),start=s.day+quote.wait
   const forecasts=[-1,0,1].map(rate=>{
     let net=0,sold=0
     for(let d=start;d<start+30;d++){
