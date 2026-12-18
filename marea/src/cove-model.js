@@ -44,7 +44,7 @@ export function promenade(p, i, t) {
     height: 0.13,
   }
 }
-export function model(p, lot, atlas) {
+export function model(p, lot, atlas,remaining=0) {
   const group = new T.Group(),
     records = {},
     blocks = []
@@ -393,6 +393,24 @@ export function model(p, lot, atlas) {
   for (let k = 0; k < 9; k++) {
     const v = p.cells[k]
     ;({ x: X, z: Z } = at(k, p))
+    if(remaining&&[1,2,3,5,6].includes(v)){
+      // The last day includes finish work. Before that, show only the frame and slab.
+      const h=v===2?6.45:3.62
+      if(remaining>=2){
+        box(0,.23,0,8.5,.21,7.2,0xc9b9ac)
+        for(const a of [-1,1])for(const d of [-1,1]){
+          box(a*3.45,h*.5,d*2.76,.31,h,.31,0xbfb7ad)
+          stop(a*3.45,d*2.76,.31,.31)
+        }
+        if(v===2)box(0,3.26,0,7.8,.19,6.5,0xd5cab8)
+        if(remaining===2)box(0,h,0,7.82,.16,6.53,0xd5cab8)
+      }
+      for(const side of [-1,1]){
+        for(let j=-2;j<=2;j++)pole(4.42*side,h*.52,j*1.77,.075,h*1.04,0xcb871a)
+        for(let j=1;j<=Math.floor(h);j++)box(4.42*side,j,-.03,.1,.08,7.26,0xd69024)
+      }
+      if(remaining>1)continue
+    }
     if ([1, 2, 3, 6].includes(v)) room(v)
     if (v === 4) pool()
     if (v === 5) terrace()

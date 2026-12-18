@@ -5,7 +5,7 @@ import { horizon } from './bay.js'
 import { model, landing, at } from './cove-model.js'
 const { sin, cos, PI } = Math
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
-export function coastView(canvas, plan, lot, reduce, insideOnly=false) {
+export function coastView(canvas, plan, lot, reduce, insideOnly=false,workDays=0) {
   const gl = new T.WebGLRenderer({ canvas, antialias: profile.shadow > 0, alpha: false })
   gl.shadowMap.enabled = !!profile.shadow
   gl.shadowMap.type = T.PCFSoftShadowMap
@@ -85,7 +85,7 @@ export function coastView(canvas, plan, lot, reduce, insideOnly=false) {
     walk = true
     pos = stopAt(f, j)
   }
-  function set(p, i) {
+  function set(p, i,remaining=0) {
     if (site) {
       scene.remove(site.group)
       site?.dispose()
@@ -93,11 +93,11 @@ export function coastView(canvas, plan, lot, reduce, insideOnly=false) {
     inside(null)
     plan = p
     lot = i
-    site = model(plan, lot, atlas)
+    site = model(plan, lot, atlas,remaining)
     scene.add(site.group)
     gl.shadowMap.needsUpdate = true
   }
-  if(!insideOnly)set(plan, lot)
+  if(!insideOnly)set(plan, lot,workDays)
   light(0)
   let film = false,
     drift = false,

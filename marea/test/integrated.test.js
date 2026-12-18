@@ -157,3 +157,26 @@ test('rival insolvency reopens a listing, invalid combined records cannot overwr
    assert.deepEqual(v.load(),s)
  }
 })
+
+import * as Tours from '../src/outings.js'
+test('all ten excursions lock one deposit and settle once',()=>{
+ for(let i=0;i<10;i++){
+  const s=E.fresh()
+  s.day=i+1
+  const cash=s.cash
+  assert(Tours.reserve(s,i,E))
+  assert(!Tours.reserve(s,i,E))
+  assert.equal(cash-s.cash,s.outing.bus)
+  assert(E.validSave(s))
+  E.advance(s)
+  assert(E.validSave(s))
+  const base=copy(s)
+  delete base.outing
+  const v=E.quote(s),b=E.quote(base)
+  assert.equal(v.profit-b.profit,v.outing.net)
+  assert.equal(v.flow-b.flow,v.outing.net+v.outing.bus)
+  E.advance(s)
+  assert(!s.outing)
+  assert(E.validSave(s))
+ }
+})

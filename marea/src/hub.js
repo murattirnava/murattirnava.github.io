@@ -1,3 +1,4 @@
+import * as Outings from './outings.js'
 import * as Stay from './stays.js'
 import * as Life from './life.js'
 import * as Rivals from './competition.js'
@@ -9,7 +10,7 @@ const link=(a,n,sub,icon='ArrowUpRight',off=false)=>btn(a,I(icon,19)+'<span>'+n+
 const h=(x,y)=>'<small class="pkOver">'+x+'</small><h2>'+y+'</h2>'
 const pair=(a,b)=>'<div class="pkPair pkHub"><section>'+a+'</section><section>'+b+'</section></div>'
 const card=(a,photo,k,n)=>btn(a,'<img src="preview/'+photo+'.jpg" alt=""><span><small>'+k+'</small><strong>'+n+'</strong></span>'+I('ArrowUpRight',20),'journey')
-export const pages=['stays','life','board']
+export const pages=['outings','stays','life','board']
 export function explore(s){
  const categories=[
  ['Otel ve misafirler',[
@@ -26,7 +27,7 @@ export function explore(s){
  ['open:chain','Otel pazarı','Globe'],['open:board','Holding','ChartColumn'],['open:rank','Rakipler','ChartPie'],
  ['open:franchise','İsim hakkı','FileSignature'],['open:league','Kıyı Ligi','Award'],['open:academy','Yetenekler','Gem']]],
  ['Bodrum ve yaşam',[
- ['open:life','Kişisel hesap','UserRound'],['city','Bodrum GT','CarFront'],['open:marina','Mavi Rota','Sailboat'],
+ ['open:outings','Bodrum turları','MapPin'],['open:life','Kişisel hesap','UserRound'],['city','Bodrum GT','CarFront'],['open:marina','Mavi Rota','Sailboat'],
  ['reef','Resif Kulübü','Camera'],['city:1','Yat pazarı','Anchor'],['open:season','Sezon','Award'],
  ['open:tasks','Hedefler','Flag'],['open:badges','Rozetler','ShieldCheck'],['open:press','Kıyı Postası','NotebookText'],
  ['open:news','Mesajlar','Bell'],['dismiss','Tesis yönetimi','Map'],['open:settings','Ayarlar','Settings']]]
@@ -79,4 +80,19 @@ function board(s){
  link('open:chain','Yatırım pazarı','Satın al, kirala veya yenile','Globe')+link('cove','Yeni proje','Arsa ve mimari','Construction'),
  h('SON KAPANIŞ','Rakip gruplar')+Rivals.state(s).map((r,i)=>'<div class="rivalLine"><b>'+E.rivals[i]+' · '+Rivals.styles[i]+'</b><p>'+(r.failed?'İflas · '+E.calendar(r.failed):tl(r.cash)+' kasa · '+Object.values(s.owners).filter(x=>x===i).length+' ek tesis'+(r.rate?'<br>%'+r.occ+' doluluk · '+tl(r.rate)+' fiyat · '+tl(r.net)+' net':' · İlk kapanış bekleniyor'))+'</p></div>').join(''))
 }
-export function hub(s,q,id){return id==='stays'?stays(s,q):id==='life'?life(s):board(s)}
+function outings(s){
+ const day=s.outing?.day||s.day+1, q=E.quote(s,day)
+ const list=Outings.partners.flatMap((p,i)=>Outings.available(s.day,i)?[i]:[])
+ const sold=q.outing
+ return pair(h(calendar(day).toLocaleUpperCase('tr')+' · '+(q.m.rain?'YAĞMUR':'AÇIK')+' · '+q.m.temperature+'°','Bodrum turları')+
+ '<p>'+q.count+' oda tahmini. Katılım doluluğa, misafir profiline ve yağmura göre değişir. Partner avansı iade edilmez.</p>'+
+ (sold?'<h3>'+sold.place+' · '+sold.name+'</h3><p>'+sold.buyers+' katılımcı · '+tl(sold.net)+' beklenen net<br>'+tl(sold.bus)+' avans ödendi. Kapanışta '+tl(sold.net+sold.bus)+' tahsil edilecek.</p>'+link('open:close','Günü bitir','Tur günü kapanışında tahsilat','Sunset'):
+ list.map(i=>{
+   const v=Outings.plan(s,i,day,q.count,q.m.rain)
+   return link('reserveTrip:'+i,v.place+' · '+v.name+(v.match?' ★':''),
+    v.buyers+'/'+v.seats+' oda · '+tl(v.net)+' tahmini net · '+tl(v.bus)+' avans öde','MapPin',s.cash<v.bus)
+ }).join('')),h('TAMAMLANAN ROTALAR · '+(s.experiences||0).toString(2).replaceAll('0','').length+'/10','Yarımada günlüğü')+
+ Outings.partners.map(([place,name],i)=>'<p>'+((s.experiences||0)&(1<<i)?'✓':'○')+' '+place+' · '+name+'</p>').join('')+
+ '<p>★ Konaklayan bir misafirin ilgi alanına uyuyor.</p>')
+}
+export function hub(s,q,id){return id==='outings'?outings(s):id==='stays'?stays(s,q):id==='life'?life(s):board(s)}

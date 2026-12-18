@@ -69,6 +69,7 @@ export function builder(s, initial, opts) {
   }:opts.mainHotel?mainHotel(s,button):null
   const site = () => C.get(s, lot)
   const draft = () => site().draft
+  const workDays=()=>C.same(site().live,draft())?Math.max(0,site().opens-s.day):0
   const active = () => C.opened(s, lot) && C.same(site().live, draft())
   const count = () => C.progress(s, lot)
   const target = () => C.stops(draft())[count()]
@@ -85,14 +86,14 @@ export function builder(s, initial, opts) {
     walk = false
   }
   try {
-    sim = coastView(canvas, home?{...C.preset(0),style:1,decor:s.personal.decor,fabric:s.personal.decor}:house?C.preset(0):draft(), lot, opts.reduce, !!house)
+    sim = coastView(canvas, home?{...C.preset(0),style:1,decor:s.personal.decor,fabric:s.personal.decor}:house?C.preset(0):draft(), lot, opts.reduce, !!house,house?0:workDays())
   } catch (e) {
     fallback()
   }
   function rebuild() {
     if (sim)
       try {
-        sim.set(draft(), lot)
+        sim.set(draft(), lot,workDays())
       } catch (e) {
         fallback()
       }
@@ -284,7 +285,7 @@ export function builder(s, initial, opts) {
           ? 'Hedefe dokun · Yapılar yer değiştirir'
           : !sim
             ? '2B plan · 3B tur için WebGL 2 gerekli'
-            : q.rooms +
+            : workDays()?'Şantiye · '+workDays()+' gün kaldı':q.rooms +
               ' oda &nbsp; · &nbsp; ' +
               (C.playable(p) ? money(q.net) + ' / gün' : 'Lobi ve konaklama ekle')) +
         '</div>'
@@ -728,13 +729,13 @@ export function builder(s, initial, opts) {
       draw()
       return dialog('review')
     }
-    if(a==='expedite'&&C.accelerate(s,lot,E)){opts.save();draw();return dialog('finance')}
+    if(a==='expedite'&&C.accelerate(s,lot,E)){opts.save();rebuild();draw();return dialog('finance')}
     if (a === 'buy' || a === 'build') {
       if (C.build(s, lot, a === 'buy', E)) {
         opts.save()
         opts.chime(true)
         draw()
-        if (a === 'build') return dialog('built')
+        if (a === 'build') {rebuild();return dialog('built')}
         message('Tapu sende')
       } else message('İşlem yapılamadı. Kasa ve proje durumunu kontrol et.')
       return
@@ -938,7 +939,7 @@ export function builder(s, initial, opts) {
   if(house){
     levels=house.levels
     if(sim){
-      const k=levels.findIndex(f=>f.units?.some(r=>r.no===opts.targetRoom))
+      const k=opts.targetRoom===undefined?-1:levels.findIndex(f=>f.units?.some(r=>r.no===opts.targetRoom))
       act('level:'+Math.max(0,k))
       if(k>=0)act('room:'+levels[k].places.indexOf(opts.targetRoom))
     }

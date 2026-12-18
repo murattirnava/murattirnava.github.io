@@ -1,3 +1,4 @@
+import * as Outings from './outings.js'
 import * as Life from './life.js'
 import * as Rivals from './competition.js'
 import * as Stay from './stays.js'
@@ -696,13 +697,14 @@ export function quote(s, d = s.day) {
     0.94,
   )
   const fee = round((individual-confirmed) * (1 - direct) * 0.18)
-  const extra =
+  const outing=Outings.accounting(s,d,count,m.rain)
+  const extra = (outing?outing.buyers*outing.ticket:0) +
     count *
     ([400, 820, 1420][s.menu] +
       320 * s.level[1] +
       (s.pool ? (m.rain ? 80 : 420) * s.level[2] + 175 : 0) +
       380 * s.level[3])
-  const serviceCost = round(
+  const serviceCost = (outing?outing.buyers*outing.cost+outing.bus:0)+round(
     (s.holding ? .94 : 1) * (1 - 0.04 * S.level(s, 1)) *
       (s.city?.supply && d >= s.city.supply && d - s.city.supply < 5 ? 0.83 : 1) *
       count *
@@ -733,7 +735,7 @@ export function quote(s, d = s.day) {
     reef +
     coast -
     (installment ? 3000 : 0)
-  const flow = profit + collection - deferred - offset - (installment ? 25000 : 0)
+  const flow = profit + (outing?.bus||0) + collection - deferred - offset - (installment ? 25000 : 0)
   const crew = staffing(s, count)
   const value = count === guaranteed ? 1 : individual / Math.max(1, sum(sold.map((q, i) => q * bench[i])))
   const satisfaction = clamp(
@@ -759,7 +761,7 @@ export function quote(s, d = s.day) {
     count,
     rates,
     guaranteed,
-    pickup, confirmed, deferred, collection,
+    pickup, confirmed, deferred, collection, outing,
     occ,
     deal,
     individual,
@@ -859,6 +861,7 @@ export function advance(s) {
   s.condition = clamp(s.condition - (0.65 + 0.8 * q.occ) / q.crew.coverage[3], 10, 100)
   const gala = G.settle(s, { book, note, clamp, money, market }, true)
   const season = S.settle(s, q)
+  Outings.settle(s,q,note,money)
   Stay.settle(s,q,{clamp,note})
   Flex.settle(s,q,{free,market,note,calendar,money,clamp})
   s.contracts = s.contracts.filter((c) => {
@@ -947,7 +950,7 @@ export function validSave(s) {
     if (node === null || typeof node !== 'object') return false
     return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
   }
-  if (!safe(s) || !validRequest(s) || !Stay.valid(s) || !Flex.valid(s) || !Life.valid(s) || !Rivals.valid(s)) return false
+  if (!safe(s) || !validRequest(s) || !Stay.valid(s) || !Flex.valid(s) || !Life.valid(s) || !Rivals.valid(s) || !Outings.valid(s)) return false
   if (s.returnLog!==undefined && (!s.returnLog || typeof s.returnLog.stop!=='string' ||
     ![s.returnLog.occ,s.returnLog.net,s.returnLog.profit,s.returnLog.count,s.returnLog.spend].every(Number.isFinite)))return false
   if (s.lastClock!==undefined && !Number.isSafeInteger(s.lastClock))return false

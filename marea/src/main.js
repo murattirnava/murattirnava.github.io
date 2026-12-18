@@ -1,3 +1,4 @@
+import * as Outings from './outings.js'
 import * as Stay from './stays.js'
 import * as Life from './life.js'
 import {toggle} from './allotment.js'
@@ -558,6 +559,7 @@ function breakdown(q) {
       (q.installment ? line('Kredi faizi', tl(-3000)) : '') +
       '<hr>' +
       line('Faaliyet sonucu', signed(q.profit), positive(q.profit)) +
+      (q.outing ? line(q.outing.place+' · ödenmiş avans',tl(q.outing.bus)) : '') +
       (q.deferred ? line('Vadeli satış · henüz tahsil edilmedi',tl(-q.deferred)) : '') +
       (q.collection ? line('Acente tahsilatı',tl(q.collection)) : '') +
       (q.offset ? line('Avans mahsubu', tl(-q.offset)) : '') +
@@ -605,6 +607,7 @@ function content(id) {
   const closing = id === 'close' ? G.closingFlow(s, E) : 0
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'outings':
     case 'stays':
     case 'life':
     case 'board':
@@ -1366,7 +1369,7 @@ function content(id) {
   return ''
 }
 const titles = {
-  stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
+  outings:'Bodrum deneyimleri',stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
   destinations: 'MAREA · 3.0.0 β3',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
@@ -1617,6 +1620,7 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'reserveTrip':
     case 'checkin':
     case 'personal':
     case 'incorporate':
@@ -1624,7 +1628,7 @@ function command(value) {
     case 'cleanRoom':
     case 'stopSale': {
       const draft=JSON.parse(JSON.stringify(s))
-      const ok=a==='checkin'?Stay.checkIn(draft,i,E):a==='personal'?Life.trade(draft,i,E):
+      const ok=a==='reserveTrip'?Outings.reserve(draft,i,E):a==='checkin'?Stay.checkIn(draft,i,E):a==='personal'?Life.trade(draft,i,E):
         a==='incorporate'?Life.incorporate(draft,E):a==='stopSale'?toggle(draft):
         Stay.service(draft,i,a==='cleanRoom',E)
       if(!ok||broken)return toast('İşlem yapılamadı. Bakiyeyi ve kayıt durumunu kontrol et.')
@@ -2302,7 +2306,7 @@ if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 if(recovered) {save();toast('Kariyer yerel yedekten kurtarıldı.')}
 if(s.away) resumeAway()
 else if(!s.over) {
-  const route = { '#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
+  const route = { '#bodrum':'open:outings','#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
   if(route) command(route)
   else show('phone')
 }

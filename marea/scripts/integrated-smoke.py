@@ -23,7 +23,7 @@ with sync_playwright() as pw:
  t.wait_for_selector('.pkHome')
  shot('home3')
  tap('open:apps')
- assert t.locator('.pkExplore .pkLink').count()==42
+ assert t.locator('.pkExplore .pkLink').count()==43
  shot('hub')
  for p in ['board','life','stays','apps','partner']:
   for w,h in [(667,375),(844,390),(932,430),(390,844)]:
@@ -49,7 +49,7 @@ with sync_playwright() as pw:
  tap('open:apps');tap('open:life');tap('personal:0')
  assert state()['personal']['balance']==33000 and state()['personal']['car']==1
  shot('life')
- print('42 links, layouts, check-in, gift, contract, stop sale, wallet passed',flush=True)
+ print('43 links, layouts, check-in, gift, contract, stop sale, wallet passed',flush=True)
  tap('open:phone');tap('open:stays');tap('mainHotel:504')
  t.wait_for_selector('.hmTag')
  assert 'Ada & Ege' in t.locator('.hmTag').inner_text()
@@ -74,6 +74,7 @@ with sync_playwright() as pw:
  tap('open:apps');tap('open:life');tap('personal:6')
  tap('residence');t.wait_for_selector('[data-cove="desk:life"]')
  t.wait_for_timeout(850)
+ assert 'Salon' in t.locator('.cvStrip .on').inner_text()
  shot('villa')
  tap('desk:life','cove')
  assert state()['personal']['decor']==2
