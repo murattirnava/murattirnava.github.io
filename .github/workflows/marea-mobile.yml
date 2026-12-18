@@ -32,6 +32,7 @@ jobs:
           python scripts/world-smoke.py
           python scripts/hotel-smoke.py
           python scripts/integrated-smoke.py
+          python scripts/partner-smoke.py
           python scripts/explore-smoke.py
   android:
     if: vars.MAREA_ENABLE_ANDROID == 'true'

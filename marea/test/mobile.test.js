@@ -115,3 +115,37 @@ test('room recovery affects dinner, debits once and leaves the check-in ledger i
   s.bays[0].shift.recovery='000'
   assert(!E.validSave(s))
 })
+
+test('operator answers with two signable offers, no side effects or fee spoofing',()=>{
+  const s=E.fresh(),o={...R.opening,deposit:80,fee:-2}
+  const before=JSON.stringify(s)
+  assert(!R.accept(s,o))
+  const offers=R.counters(s,o)
+  assert.deepEqual(offers.map(x=>[x.c.deposit,x.c.eb]),[[80,20],[50,15]])
+  assert(offers[1].c.net>offers[0].c.net)
+  assert(offers[0].c.advance>offers[1].c.advance)
+  assert(!R.accept(s,{...R.opening,fee:50}))
+  assert.equal(JSON.stringify(s),before)
+  for(const {draft,c} of offers){
+    const copy=JSON.parse(before)
+    assert(R.accept(copy,draft))
+    assert.deepEqual(copy.contracts[0],c)
+    assert(E.validSave(copy))
+    assert.deepEqual(R.counters(copy,o),[])
+  }
+})
+test('commission affects locked room price, 14 day remittances reconcile after expiry',()=>{
+ const s=E.fresh(),o={...R.opening,eb:15,lag:14}
+ const c=R.negotiate(s,{...o,fee:-2}).c
+ assert(c.net>R.negotiate(s,{...o,fee:2}).c.net)
+ assert(R.accept(s,{...o,fee:-2}))
+ let cash=c.advance
+ for(let i=0;i<42;i++){
+   const q=E.quote(s)
+   cash+=q.deal-q.offset-q.deferred+q.collection
+   E.advance(s)
+   assert(E.validSave(s))
+ }
+ assert.equal(cash,c.amount)
+ assert.equal(s.bills.length,0)
+})

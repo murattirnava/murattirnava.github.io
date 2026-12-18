@@ -196,7 +196,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β3'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β4'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -1170,6 +1170,14 @@ function content(id) {
           calendar(report.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
         summary(report.q, report.site) +
+        (report.q.deal || report.q.collection ? box(
+          '<h3>Acente mutabakatı</h3>'+
+          line('Gece geliri',tl(report.q.deal))+
+          line('Avans mahsubu',tl(report.q.offset))+
+          line('Vadeye aktarılan',tl(report.q.deferred))+
+          line('Önceki alacak tahsilatı',tl(report.q.collection))+
+          line('Bugünkü nakit girişi',tl(report.q.deal-report.q.offset-report.q.deferred+report.q.collection))
+        ):'') +
         (report.q.reef
           ? box(
               line('Resif Kulübü', signed(report.q.reef)) +
@@ -1323,7 +1331,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 3.0.0 β3', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β4', 'Layers', 'secondary') +
         action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
@@ -1370,7 +1378,7 @@ function content(id) {
 }
 const titles = {
   outings:'Bodrum deneyimleri',stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
-  destinations: 'MAREA · 3.0.0 β3',
+  destinations: 'MAREA · 3.0.0 β4',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -2014,8 +2022,21 @@ function command(value) {
     case 'commitRate':
       if(Phone.commit(s)) {save();chime();toast('Satış takvimi güncellendi.');show('lab')}
       return
-    case 'acceptMandate':
-      if(Phone.sign(s)){E.reward(s);save();chime(true);show('partner')}
+    case 'counterOffer':
+      Phone.chooseCounter(s,i)
+      show('partner')
+      return
+    case 'acceptMandate': {
+      if(broken)return toast('Kayıt durumunu kontrol et.')
+      const draft=JSON.parse(JSON.stringify(s))
+      if(!Phone.sign(draft))return toast('Teklif koşulları değişti.')
+      E.reward(draft)
+      const original=s
+      s=draft
+      if(!save()){s=original;return}
+      chime(true)
+      show('partner')
+    }
       return
     case 'armAway':
       if(broken || !Away.arm(s,Phone.mandate(),Date.now())) {toast('Kayıt, saat veya vardiya durumunu kontrol et.');return}

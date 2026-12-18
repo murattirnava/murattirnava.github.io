@@ -25,12 +25,20 @@ export function option(key,n) {
   if(key==='days'){days=n;choice=undefined;index=0}
   if(key==='change') choice=n
   if(key==='index') index=n
-  if(['release','flex','lag'].includes(key))terms[key]=n
+  if(['release','flex','lag','fee'].includes(key))terms[key]=n
   if(key in R.terms) terms[key]=n
   if(key in A.limits && key!=='days') policy[key]=n
   if(key==='limit') policy.days=n
 }
-export const sign=s=>R.accept(s,terms)
+export function chooseCounter(s,index){
+  const offer=R.counters(s,terms)[index]
+  if(offer)terms=offer.draft
+}
+export function sign(s){
+  if(!R.accept(s,terms))return false
+  terms={...R.opening}
+  return true
+}
 export const mandate=()=>({...policy})
 export function commit(s) {
   if(!R.apply(s,days,choice))return false
@@ -82,12 +90,15 @@ export function scrub(i) {
 }
 function partner(s) {
   const active=s.contracts.find(c=>c.mandate)
-  const {c,delta,lost,reason,trust,target}=R.negotiate(s,terms)
+  const {c,delta,lost,reason,trust,target}=active?{}:R.negotiate(s,terms)
+  const bills=[...(s.bills||[])].sort((a,b)=>a.day-b.day)
+  const due=bills.length?'<p>İlk tahsilat · '+calendar(bills[0].day)+' · '+tl(bills[0].amount)+'<br>Toplam alacak '+tl(E.sum(bills.map(b=>b.amount)))+'</p>':''
   const item=active||c
-  const blocked=reason.includes('kontenjan')
+  const blocked=reason?.includes('kontenjan')
   const info='<div class="pkStats">'+stat('Net oda',tl(item.net))+stat('Garanti',tl(item.amount))+stat('Avans',tl(item.advance))+stat('Gecelik mahsup',tl(item.advance/item.n))+'</div>'
   const q=E.quote(s)
-  if(active) return pair(title('İMZALANDI  /  '+active.left+' GECE KALDI',active.agent)+info+
+  if(active) return pair(title('İMZALANDI  /  '+active.left+' GECE KALDI',active.agent)+info+due+
+      '<p>Komisyon %'+active.commission+' · EB %'+active.eb+' · Kickback %'+active.kickback+'</p>'+
       '<p>Bugün '+q.pickup+' ek oda · '+(active.release||0)+' gün release · '+(active.lag||0)+' gün vade<br>Bekleyen tahsilat '+tl(E.sum((s.bills||[]).map(b=>b.amount)))+'</p>'+
       (active.flex?button('stopSale',active.stop?'Ek satışı aç':'Stop sale · ek satışı durdur','pkGold',active.left<=active.release+1):''),
     title(active.exclusive?'TEK YETKİ':'PAYLAŞIMLI',active.q+' oda garantili')+
@@ -97,11 +108,15 @@ function partner(s) {
     options('Avans','deposit',R.terms.deposit,c.deposit,n=>'%'+n)+
     options('Erken rez.','eb',R.terms.eb,c.eb,n=>'%'+n)+
     options('Yetki','exclusive',[0,1],c.exclusive,n=>n?'Tek':'Paylaşımlı')+
+    options('Komisyon','fee',[-2,0,2],terms.fee||0,n=>'%'+(c.commission-(terms.fee||0)+n))+
     options('Ek oda','flex',[0,2,4,6],c.flex)+
     (c.flex?options('Release','release',[2,5,7],c.release,n=>n+' gün'):'')+
     options('Vade','lag',[0,7,14],c.lag,n=>n?n+' gün':'Peşin'),
     title('KÂR FARKI  /  28 GECE',blocked?'Yer yok':signed(delta))+info+
     main('acceptMandate',reason||'Kontratı imzala',!!reason)+
+    R.counters(s,terms).map(({c:x},i)=>route('counterOffer:'+i,'Handshake','Karşı teklif · %'+x.deposit+' avans / %'+x.eb+' EB',tl(x.advance)+' peşin · '+tl(x.net)+' net oda · İncele')).join('')+
+    due+
+    (reason?'':'<p>İlk gecenin mahsup sonrası bakiyesi '+tl(c.q*c.net-c.advance/c.n)+' · '+calendar(s.day+c.lag)+' tarihinde tahsil edilir.</p>')+
     '<p>Vade her 7 günde komisyonu 1 puan azaltır. Kâr karşılaştırması sadece garantili satışları içerir. Ek oda satışı release gününde kesinleşir.</p>'+
     '<p>Liste '+tl(c.rack)+' · Komisyon %'+c.commission+' · '+target+' oda-gecede %3 kickback. '+(blocked?'':lost+' bireysel oda-gece satışından vazgeçersin. ')+(c.exclusive?'Yeni acente ve grup anlaşmaları kapanır.':'Diğer acentelerle çalışabilirsin.')+'</p>')
 }
@@ -129,6 +144,6 @@ function home(s,q) {
 }
 export function pocket(s,q,id) {
   const body=pages.includes(id)?hub(s,q,id):id==='phone'?home(s,q):id==='lab'?'<div id="pkLab">Tahmin hesaplanıyor…</div>':id==='partner'?partner(s):id==='away'?away(s):explore(s)
-  return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><span class="pkVersion">3.0 β3</span><i></i>'+
+  return '<div class="pkHead"><span class="emblem"></span><b>MAREA</b><small>POCKET CEO</small><span class="pkVersion">3.0 β4</span><i></i>'+
     button('open:settings',profile.name+' '+I('Settings',17),'pkSet')+button('dismiss',I('X',20)+'<span class="pkClose">Kapat</span>','pkX')+'</div><div class="pkMain">'+body+'</div><div class="pkTabs">'+tabs.map(([k,ic,n])=>button('open:'+k,I(ic,18)+n,k===id?'here':'')).join('')+'</div>'
 }
