@@ -17,7 +17,7 @@ export function explore(s){
  const categories=[
  ['Otel ve misafirler',[
  ['open:stays','Konaklama','KeyRound'],['mainHotel','Ana otel','Hotel'],['night','Gece vardiyası','Clock'],
- ['duty','Kıyı vardiyası','ClipboardList'],['dinner','Akşam servisi','Utensils'],['open:gala','İskele Geceleri','Music'],
+ ['practice','Resepsiyon provası','KeyRound'],['duty','Kıyı vardiyası','ClipboardList'],['dinner','Akşam servisi','Utensils'],['open:gala','İskele Geceleri','Music'],
  ['open:food','Mutfak','Coffee'],['open:pool','Havuz ve spa','Waves'],['open:team','Personel','Users'],
  ['walk','Tesisi gez','Footprints'],['open:diary','Misafir defteri','BookOpen'],['open:archive','Davet arşivi','NotebookText']]],
  ['Satış ve finans',[
@@ -85,7 +85,7 @@ function board(s){
    if(!p.paid)return ''
    const q=lotQuote(s,i,E.market(s))
    return link(q.rooms?'cityWalk:'+i:'city:'+(i+5),parcels[i].name+' · '+(p.plan?projects[p.plan-1].name:'Arsa'),
-     q.rooms?q.sold+'/'+q.rooms+' dolu · Lobiye gir':p.plan?'Şantiyeye sür · '+calendar(p.open)+' açılış':'Arsaya sür',q.rooms?'Footprints':'CarFront')
+     q.rooms?q.sold+'/'+q.rooms+' tahmini satış · Lobiye gir':p.plan?'Şantiyeye sür · '+calendar(p.open)+' açılış':'Arsaya sür',q.rooms?'Footprints':'CarFront')
  }).join('')+
  link('city:5','Bodrum arsaları','Yel değirmeni ihalesine sür','CarFront')+
  link('open:chain','Yatırım pazarı','Satın al, kirala veya yenile','Globe')+link('cove','Yeni proje','Arsa ve mimari','Construction'),

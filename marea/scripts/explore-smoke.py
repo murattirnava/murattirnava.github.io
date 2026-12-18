@@ -10,7 +10,7 @@ with sync_playwright() as pw:
  t.goto('http://127.0.0.1:8080/mobile/#kesfet')
  t.wait_for_selector('.pkExplore')
  actions=t.locator('.pkExplore .pkLink').evaluate_all('(list)=>list.map(e=>e.dataset.act)')
- scenes={'duty':'#duty','mainHotel':'#builder','cove':'#builder','foyer':'#builder','night':'#reception','dinner':'#supper','city':'#drive','city:1':'#drive','walk':'#app.walk','reef':'#reef','dismiss':'#app:not(.open)'}
+ scenes={'practice':'#builder','duty':'#duty','mainHotel':'#builder','cove':'#builder','foyer':'#builder','night':'#reception','dinner':'#supper','city':'#drive','city:1':'#drive','walk':'#app.walk','reef':'#reef','dismiss':'#app:not(.open)'}
  for a in sorted(actions,key=lambda a:a in scenes):
   target=t.locator('.pkExplore .pkLink[data-act="'+a+'"]')
   target.tap()
@@ -27,5 +27,5 @@ with sync_playwright() as pw:
    if not t.locator('.pkHome').count():t.reload()
    if not t.locator('.pkExplore').count():t.locator('[data-act="open:apps"]').last.tap()
   t.wait_for_selector('.pkExplore')
- assert len(actions)==43
+ assert len(actions)==44
  b.close()

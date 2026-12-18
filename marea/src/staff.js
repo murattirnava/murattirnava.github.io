@@ -19,6 +19,13 @@ export function attendant(x, z, yaw, moving, cart) {
   return { x, z, yaw, moving, cart, identity: 3, uniform: 0x087f79, staff: true }
 }
 export function parade(f, t) {
+  if(f.queue){
+    return f.queue.map((id,k)=>{
+      const phase=(t+k*4)%17
+      const progress=Math.min(1,phase/5,(17-phase)/5)
+      return visitor(id,k?1.39:-.86,2.7-progress*(k?4.6:5.7),phase<12?Math.PI:0,phase<5||phase>=12)
+    })
+  }
   if (f.office) {
     const a = t % 18,
       arrived = a >= 5 && a < 10
@@ -116,7 +123,7 @@ export function company(group, f, open, visitors = []) {
         const phase=(t+i*4)%20
         // A short unobstructed path between the entry and the foot of the bed.
         const d=Math.max(0,Math.min(1,(phase-4)/2,(12-phase)/2))
-        person.z=-3.4+d*1.45
+        person.z=-3.4+d*(f.project ? 0.66 : 1.45)
         person.moving=d>0&&d<1
         person.yaw=.26+Math.PI*Math.max(0,Math.min(1,phase-8,14-phase))
       })

@@ -1,3 +1,4 @@
+import {assemble,validKeys,profile,premium} from './city-keys.js'
 // Game days, prices and place names here belong to the fictional town.
 export const parcels = [
   { name: 'Yel değirmeni', size: 1450, floor: 160000, factor: 0.93 },
@@ -63,22 +64,41 @@ export function validCity(s) {
         int(p.paid, 1e6) &&
         (!p.paid || (p.bid && p.paid >= parcels[i].floor)) &&
         int(p.plan, 3) &&
-        int(p.price, 1, -1) &&
+        (p.lastNight===undefined||(p.plan>0&&p.lastNight&&p.open<s.day&&
+          int(p.lastNight.net,1000000,-1000000)&&int(p.lastNight.out,projects[p.plan-1].n)&&
+          int(p.lastNight.extra,900*projects[p.plan-1].n)))&&
+        int(p.price, 1, -1) && validKeys(p,i,projects[p.plan-1]?.n,s.day) &&
         (p.plan ? p.paid > 0 && int(p.open, s.day + projects[p.plan - 1].wait, 1) : p.open === 0),
     )
   )
 }
-export function lotQuote(s, i, m, d = s.day) {
+export function register(s, i, m, d = s.day) {
   const lot = town(s).plots[i],
     hotel = projects[lot.plan - 1]
-  if (!hotel || lot.open > d) return { profit: 0, rooms: 0, rate: 0, sold: 0 }
-  const rate = Math.round(hotel.rate * parcels[i].factor * (1 + 0.18 * lot.price))
+  if (!hotel || lot.open > d) return
+  const tariff=band=>Math.round(hotel.rate*parcels[i].factor*(1+0.18*band))
+  const rate=tariff(lot.price)
   const share = Math.max(
     0.05,
     Math.min(1, m.demand * (0.73 + 0.045 * i - 0.17 * lot.price) + (s.rating - 8.6) * 0.05),
   )
-  const sold = Math.round(share * hotel.n)
-  return { profit: Math.round(sold * rate * 0.82 - hotel.base - sold * 920), rooms: hotel.n, rate, sold }
+  const roster=assemble(lot,i,hotel.n,d,Math.round(share*hotel.n),tariff)
+  const all=roster.fixed.concat(roster.waiting)
+  const sold=all.length, gross=all.reduce((v,k)=>v+k.rate,0)
+  const profit=Math.round(gross*0.82-hotel.base-sold*920)
+  return {...roster,gross,quote:{profit,rooms:hotel.n,rate,sold}}
+}
+export function lotQuote(s,i,m,d=s.day){
+  return register(s,i,m,d)?.quote??{profit:0,rooms:0,rate:0,sold:0}
+}
+export function checkIn(s,i,m,id,slot,paidUpgrade=false){
+  if(s.over||!Number.isInteger(i)||i<0||i>2||typeof paidUpgrade!=='boolean')return false
+  const roster=register(s,i,m)
+  if(!roster?.waiting.some(k=>k.id===id)||!roster.available.includes(slot)||
+     (paidUpgrade&&!premium(id,i,slot,roster.quote.rooms)))return false
+  const lot=s.city.plots[i]
+  lot.keys=[...(lot.keys||[]),{id,slot,band:lot.price,paidUpgrade}]
+  return true
 }
 export function earnings(s, m, d) {
   if (!s.city) return 0
@@ -88,6 +108,16 @@ export function closeTown(s, q, note) {
   if (!s.city) return
   s.city.net += q.district
   s.city.plots.forEach((lot, i) => {
+    const roster=register(s,i,q.m)
+    if(roster){
+      const tonight=roster.fixed.concat(roster.waiting)
+      // Automatic arrivals pay base rate. Departures free their key before morning.
+      lot.keys=tonight.filter(k=>profile(k.id,i).leave>s.day+1)
+        .map(({id,slot,band,paidUpgrade})=>({id,slot,band,paidUpgrade}))
+      const departures=tonight.length-lot.keys.length
+      lot.lastNight={net:roster.quote.profit,out:departures,
+        extra:roster.fixed.reduce((v,k)=>v+(k.paidUpgrade?premium(k.id,i,k.slot,roster.quote.rooms):0),0)}
+    }
     if (lot.open === s.day + 1)
       note(s, parcels[i].name + ' · ' + projects[lot.plan - 1].name + ' yarın ilk misafirlerini ağırlayacak.')
   })

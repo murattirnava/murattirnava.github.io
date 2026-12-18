@@ -1,3 +1,4 @@
+import {practice} from './arrivals.js'
 import * as Visits from './rituals.js'
 import * as Outings from './outings.js'
 import * as Stay from './stays.js'
@@ -197,7 +198,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β6'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β7'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -1335,7 +1336,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 3.0.0 β6', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β7', 'Layers', 'secondary') +
         action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
@@ -1382,7 +1383,7 @@ function content(id) {
 }
 const titles = {
   visits:'Kıyı programı',outings:'Bodrum deneyimleri',stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
-  destinations: 'MAREA · 3.0.0 β6',
+  destinations: 'MAREA · 3.0.0 β7',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1698,6 +1699,17 @@ function command(value) {
           if (next) command(next)
           else show('apps')
         },
+      })
+      return
+    }
+    case 'practice': {
+      speed=0
+      if(walk) stopWalk()
+      show()
+      seaFrame=builder(practice(),0,{
+        urban:0,practice:true,save:()=>true,reduce,chime,
+        unavailable:()=>toast('Resepsiyon provası için WebGL 2 gerekli.'),
+        leave(){seaFrame=null;show('apps')}
       })
       return
     }
@@ -2344,7 +2356,7 @@ if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 if(recovered) {save();toast('Kariyer yerel yedekten kurtarıldı.')}
 if(s.away) resumeAway()
 else if(!s.over) {
-  const route = { '#kiyi':'open:visits','#bodrum':'open:outings','#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
+  const route = { '#resepsiyon':'practice','#kiyi':'open:visits','#bodrum':'open:outings','#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
   if(route) command(route)
   else show('phone')
 }

@@ -1,4 +1,5 @@
-import {lotQuote,parcels,projects} from './district.js'
+import {profile} from './city-keys.js'
+import {register,lotQuote,parcels,projects} from './district.js'
 import {location,levelName} from './floors.js'
 import {preset} from './coast.js'
 import {market,money} from './engine.js'
@@ -8,9 +9,9 @@ import {market,money} from './engine.js'
 export function building(s,i){
   const plot=s.city?.plots[i]
   if(!Number.isInteger(i)||!plot?.paid||!plot.plan||plot.open>s.day)return
-  const q=lotQuote(s,i,market(s)),name=projects[plot.plan-1].name
+  const {quote:q,fixed,waiting}=register(s,i,market(s)),name=projects[plot.plan-1].name
   const plan=preset([1,0,2][plot.plan-1])
-  const levels=[{main:true,office:true,level:0,slot:-1,name,places:['Satış ofisi','Resepsiyon','Genel müdür']}]
+  const levels=[{main:true,office:true,project:plot.plan,queue:waiting.slice(0,2).map(k=>profile(k.id,i).face),level:0,slot:-1,name,places:['Satış ofisi','Resepsiyon','Genel müdür']}]
   const rooms=[]
   for(let level=1;level<=plot.plan;level++){
     const count=level===plot.plan?q.rooms-10*(level-1):10
@@ -22,31 +23,35 @@ export function building(s,i){
         rooms.push(r)
         return r
       })
-      levels.push({main:true,slot:levels.length,level,name:wing?'Deniz kanadı':'Avlu kanadı',units,places:units.map(r=>r.no)})
+      levels.push({main:true,project:plot.plan,slot:levels.length,level,name:wing?'Deniz kanadı':'Avlu kanadı',units,places:units.map(r=>r.no)})
     }
   }
-  for(let k=0;k<q.sold;k++)rooms[(s.day*3+7*k+i)%rooms.length].occupied=true
+  for(const k of waiting)Object.assign(rooms[k.slot],{occupied:true,pending:true})
+  for(const k of fixed)Object.assign(rooms[k.slot],{occupied:true,visitor:profile(k.id,i).face,guest:k.id})
   return {levels,q,name,plan,rooms}
 }
-export function cityHouse(s,i,button){
+export function cityHouse(s,i,button,session){
   const view=building(s,i)
   if(!view)return
   const {levels,q,name}=view
+  const back=()=>session?button('endPractice','Provadan çık','cvWide'):button('returnCar','Araca dön','cvWide')
   function directory(){
-    return '<div class="hmTotal"><span>'+parcels[i].name+'</span><span>'+q.sold+' / '+q.rooms+' dolu</span></div>'+
+    return '<div class="hmTotal"><span>'+parcels[i].name+'</span><span>'+q.sold+' / '+q.rooms+' satış tahmini</span></div>'+
       '<p>'+name+' · '+money(q.rate)+' / gece · '+money(q.profit)+' günlük faaliyet kârı</p>'+
+      button('arrivals','Resepsiyon · Oda ata','cvWide')+
       '<div class="hmLevels">'+levels.map((f,k)=>button('level:'+k,'<strong>'+levelName(f)+'</strong><span>'+f.places.join(' · ')+'</span>'+
-        (f.units?'<small>'+f.units.filter(r=>r.occupied).length+' / '+f.units.length+' dolu</small>':''),'hmFloor')).join('')+'</div>'+
+        (f.units?'<small>'+f.units.filter(r=>r.occupied).length+' / '+f.units.length+' satış</small>':''),'hmFloor')).join('')+'</div>'+
       button('cityRates','Satış ofisi · Fiyatları karşılaştır','cvWide')+
-      button('returnCar','Araca dön','cvWide')
+      back()
   }
   function guide(f,pos){
     const j=location(f,pos)
     if(j<0)return button('levels','Asansör','cvGo')
-    if(f.office)return button(j===0?'cityRates':'levels',j===0?'Tarifeyi yönet':j===1?'Oda listesi':'Tesis raporu','cvGo')+
-      button('returnCar','Araca dön','cvGo cvDoor')
+    if(f.office)return button(j===0?'cityRates':j===1?'arrivals':'levels',j===0?'Tarifeyi yönet':j===1?'Resepsiyon':'Tesis raporu','cvGo')+
+      (session?button('endPractice','Provadan çık','cvGo cvDoor'):button('returnCar','Araca dön','cvGo cvDoor'))
     const r=f.units[j]
-    return '<div class="hmTag">'+r.no+' · '+['Standart','Deniz Deluxe','Panorama Süit'][r.type]+' · '+(r.occupied?'Dolu':'Boş')+'</div>'+
+    return '<div class="hmTag">'+r.no+' · '+['Standart','Deniz Deluxe','Panorama Süit'][r.type]+' · '+(r.pending?'Giriş bekleniyor':r.occupied?profile(r.guest,i).name:'Boş')+'</div>'+
+      button(r.guest?'resident:'+r.guest:'arrivals','Resepsiyon','cvGo')+
       button('room:-1','Koridora dön','cvGo')
   }
   function rates(){
@@ -56,7 +61,7 @@ export function cityHouse(s,i,button){
         const city={...s.city,plots:s.city.plots.map((p,j)=>j===i?{...p,price}:p)}
         const a=lotQuote({...s,city},i,market(s))
         return button('cityPrice:'+k,(plot.price===price?'✓ ':'')+money(a.rate)+' · '+a.sold+'/'+q.rooms+' oda · '+money(a.profit),'cvWide',plot.price===price)
-      }).join('')+'<p>Seçim bugünden itibaren yalnızca bu tesiste geçerlidir.</p>'
+      }).join('')+'<p>Yeni tarife yalnızca bekleyen ve yeni taleplere uygulanır.</p>'+button('arrivals','Resepsiyona dön','cvWide')
   }
   return {...view,directory,guide,rates}
 }

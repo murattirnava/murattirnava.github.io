@@ -1,5 +1,7 @@
 import {cityHouse} from './city-hotel.js'
-import {transact} from './district.js'
+import {desk as arrivalDesk} from './arrivals.js'
+import {premium} from './city-keys.js'
+import {transact,checkIn} from './district.js'
 import {studio} from './architect.js'
 import {resize,height,swap} from './storeys.js'
 import { schedule, review, recover, visitEvents, kits } from './shift.js'
@@ -67,7 +69,8 @@ export function builder(s, initial, opts) {
     touch = null
   const home=opts.residence
   const urban=opts.urban
-  let house=urban!==undefined?cityHouse(s,urban,button):home?{
+  const session=opts.practice?{days:0,extra:0,total:0,admitted:0,departures:0}:null
+  let house=urban!==undefined?cityHouse(s,urban,button,session):home?{
     levels:[{name:'Gümüşlük evi',main:true,private:true,level:0,places:['Mutfak','Salon','Deniz süiti'],zones:['kitchen','lounge',null],units:[{type:0},{type:0},{type:2}]}],
     guide:()=>button('desk:life','Dekoru değiştir','cvGo')+button('desk:phone','İşe dön','cvGo'),
     directory:()=>button('desk:life','Kişisel hesaba dön','cvWide')
@@ -211,7 +214,7 @@ export function builder(s, initial, opts) {
       tool(walk ? 'back' : 'exit', walk ? 'ArrowLeft' : 'X', urban!==undefined?(opts.fromCar?'Araca dön':'Yönetim kuruluna dön'):house?'Telefona dön':walk ? 'Tasarıma dön' : 'Otele dön') +
       (walk
         ? '<div>' +
-          gold(floor ? (house||active()?'İÇ MEKÂN':'ÖN İZLEME') : active() ? 'TESİS TURU' : 'ÖN İZLEME') +
+          gold(session?'PROVA · '+E.calendar(s.day):floor ? (house||active()?'İÇ MEKÂN':'ÖN İZLEME') : active() ? 'TESİS TURU' : 'ÖN İZLEME') +
           '<strong>' +
           (floor ? levelName(floor) : C.lots[lot].name) +
           '</strong></div>'
@@ -404,6 +407,11 @@ export function builder(s, initial, opts) {
       b = site()
     let titleText,
       body = ''
+    const deskOpen=/^(arrivals|resident)(:|$)/.test(k)
+    if(deskOpen){
+      titleText=''
+      body=arrivalDesk(s,urban,button,k,session)
+    }
     if(k==='cityRates'){titleText='Satış ofisi';body=house.rates()}
     if (k === 'help') {
       titleText = 'Kıyı Mimarı'
@@ -580,15 +588,24 @@ export function builder(s, initial, opts) {
           .join('')
     }
     modal.innerHTML =
-      '<article><div class="cvSheet">' +
-      gold(urban!==undefined?house.name:house?'MAREA • ANA OTEL':C.lots[lot].name) +
-      tool('cancel', 'X', 'Kapat') +
+      '<article class="'+(deskOpen?'keyPanel':'')+'"><div class="cvSheet">' +
+      gold(urban!==undefined?(session?'PROVA · ':'')+house.name+(deskOpen?' · RESEPSİYON':''):house?'MAREA • ANA OTEL':C.lots[lot].name) +
+      tool(session?.days===3?'endPractice':'cancel', 'X', 'Kapat') +
       '</div><h2>' +
       titleText +
       '</h2>' +
       body +
       '</article>'
     modal.firstChild.scrollTop = 0
+    if(deskOpen){
+      for(const area of modal.querySelectorAll('.keyChoices,.keyList')){
+        const focus=area.querySelector('.inFocus')
+        if(!focus)continue
+        const rect=focus.getBoundingClientRect(),box=area.getBoundingClientRect()
+        area.scrollLeft+=Math.max(0,rect.right-box.right+1)
+        area.scrollTop+=Math.max(0,rect.bottom-box.bottom+1)
+      }
+    }
   }
   function quit(next = '') {
     ctrl.abort()
@@ -635,6 +652,48 @@ export function builder(s, initial, opts) {
       return dialog(a)
     if(house) {
       if(urban!==undefined){
+        function refreshDesk(mode){
+          house=cityHouse(s,urban,button,session)
+          levels=house.levels
+          act('level:0')
+          opts.chime(true)
+          dialog(mode)
+        }
+        if(session?.days===3&&a==='issue')return dialog('resident')
+        if(session&&['back','exit','endPractice','returnCar'].includes(a))return quit('apps')
+        if(a==='arrivals'||a==='resident')return dialog(key)
+        if(a==='issue'){
+          const slot=Number(key.split(':')[2]),lot=s.city.plots[urban]
+          const before=lot.keys
+          const paid=premium(i,urban,slot,house.q.rooms)>0
+          if(!checkIn(s,urban,E.market(s),i,slot,paid))return dialog('arrivals')
+          if(!opts.save()){
+            if(before)lot.keys=before
+            else delete lot.keys
+            return dialog('arrivals')
+          }
+          if(session)session.admitted++
+          return refreshDesk('resident:'+i)
+        }
+        if(a==='follow'){
+          const at=levels.findIndex(f=>f.units?.some(r=>r.guest===i))
+          if(at<0)return dialog('resident')
+          act('level:'+at)
+          return act('room:'+levels[at].units.findIndex(r=>r.guest===i))
+        }
+        if(session&&a==='nightShift'&&i===s.day){
+          if(session.days>=3)return quit('apps')
+          E.advance(s)
+          const last=s.city.plots[urban].lastNight
+          session.extra+=last.extra
+          session.out=last.out
+          session.last=last.net
+          session.days++
+          session.total+=last.net
+          session.departures+=last.out
+          if(session.days<3)E.choose(s,2)
+          return refreshDesk('resident')
+        }
         if(a==='returnCar'||(a==='back'&&opts.fromCar))return quit('parkCity:'+urban)
         if(a==='back'||a==='exit')return quit('board')
         if(a==='cityRates')return dialog('cityRates')
@@ -642,11 +701,7 @@ export function builder(s, initial, opts) {
           const before=s.city.plots[urban].price
           if(!transact(s,urban+5,'rate',i,E))return
           if(!opts.save()){s.city.plots[urban].price=before;return}
-          house=cityHouse(s,urban,button)
-          levels=house.levels
-          act('level:0')
-          opts.chime(true)
-          return dialog('cityRates')
+          return refreshDesk('cityRates')
         }
       }
       if(a==='back'||a==='exit')return quit(home?'life':'phone')
@@ -679,7 +734,7 @@ export function builder(s, initial, opts) {
       move = -1
       if(house){
         byId('cvMessage').hidden=true;toastTime=0
-        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied&&!r.stay?.visit?[{room:{no:r.no,index},g:{id:r.stay?.id??r.visitor??((+r.no+s.day)%6)}}]:[])
+        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied&&!r.pending&&!r.stay?.visit?[{room:{no:r.no,index},g:{id:r.stay?.id??r.visitor??((+r.no+s.day)%6)}}]:[])
         sim.inside(floor,floor.venue?(opts.venue??1):home||floor.office?1:-1,!home,[],visitors)
         draw()
         return
@@ -987,6 +1042,7 @@ export function builder(s, initial, opts) {
       const k=opts.targetRoom===undefined?-1:levels.findIndex(f=>f.units?.some(r=>r.no===opts.targetRoom))
       act('level:'+(opts.venue===undefined?Math.max(0,k):levels.findIndex(f=>f.venue)))
       if(k>=0)act('room:'+levels[k].places.indexOf(opts.targetRoom))
+      if(session)dialog('arrivals')
     }
     else {quit('phone');opts.unavailable?.();return null}
   }

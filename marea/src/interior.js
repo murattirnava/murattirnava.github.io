@@ -176,7 +176,19 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
     if(profile.shadow || lobby)group.add(light)
     if (lobby) {
       for (let k = -20; k <= 20; k++) box(x + k * 0.157, 1.92, -7.105, 0.109, 3.65, 0.2, oak)
-      label('M A R E A', x, 2.47, -6.97, 4.51, 0.98)
+      if(f.project){
+        const shade=[0,0x985835,0x146f72,0x183756][f.project]
+        box(x,2.33,-6.94,5.84,1.53,.08,shade)
+        for(const y of [1.62,3.04])glow(x,y,-6.88,5.75,.023,.03)
+        label(f.name.toLocaleUpperCase('tr'),x,2.34,-6.87,4.95,.78)
+        for(const sign of [-1,1]){
+          for(let k=0;k<f.project+1;k++) {
+            const dx=sign*(2.65+.21*k)
+            box(x+dx,1.92,-6.77,.11,3.56,.14,brass)
+            glow(x+dx,1.94,-6.69,.034,3.27,.02)
+          }
+        }
+      }else label('M A R E A', x, 2.47, -6.97, 4.51, 0.98)
       for(let i=0;i<22;i++){
         const theta=i*2*PI/22, radius=1.24
         const y=3.04+.19*sin(theta*3)
