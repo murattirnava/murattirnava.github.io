@@ -1,6 +1,8 @@
-# MAREA 3.0.0-beta.6 • Kıyı Mimarı
+# MAREA 3.0.0-beta.7 • Üç gece, bir anahtar
 
-[**Kat tasarımını dene**](https://murattirnava.github.io/marea/mobile/beta6.html?v=3006#koy) · [Otele dön](https://murattirnava.github.io/marea/mobile/beta6.html?v=3006) · [Testler ve devam planı](docs/IOS-BETA6.md) · [Kıyı programı](docs/IOS-BETA5.md) · [2.9 denetimi](docs/BASELINE.md)
+[**Resepsiyon provasını oyna**](https://murattirnava.github.io/marea/mobile/beta7.html?v=3007#resepsiyon) · [Kariyer](https://murattirnava.github.io/marea/mobile/beta7.html?v=3007) · [Testler ve devam planı](docs/IOS-BETA7.md) · [Kıyı Mimarı](docs/IOS-BETA6.md) · [Kıyı programı](docs/IOS-BETA5.md) · [2.9 denetimi](docs/BASELINE.md)
+
+**İlk vardiya** için Güneş Kaya’ya 312 numaralı süiti öner. Anahtarı ver, odasına git ve resepsiyona dön. Satış ofisinde fiyatı değiştir. Konaklayanlar listesindeki bedel sabit kalır. Üç geceyi kapatıp oda farkının kâra katkısını incele. Prova ayrı bir oturumda çalışır. Kariyerindeki şehir otellerinde aynı işlemleri Keşfet → Holding → Lobiye gir → Resepsiyon yolundan yapabilirsin.
 
 **Planlar → Panorama 36** ile üç bloklu oteli gör. Tekrar **Planlar → Kat tasarımı** yolunu izle. Blok 01 için 5 katı seç, aşağı kaydır ve en üst kata çık. 143 numaralı süiti inşaata başlamadan gezebilirsin.
 
