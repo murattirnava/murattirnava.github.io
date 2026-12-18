@@ -1,6 +1,6 @@
-# MAREA 3.0.0-beta.4 • Acente masası
+# MAREA 3.0.0-beta.5 • Kıyı programı
 
-[**Mobil betayı oyna**](https://murattirnava.github.io/marea/mobile/beta4.html?v=3004) · [Sürüm notları, testler ve devam planı](docs/IOS-BETA4.md) · [2.9 denetimi](docs/BASELINE.md)
+[**Mobil betayı oyna**](https://murattirnava.github.io/marea/mobile/beta5.html?v=3005) · [Sürüm notları, testler ve devam planı](docs/IOS-BETA5.md) · [2.9 denetimi](docs/BASELINE.md)
 
 Telefonu yatay çevir ve **Otele gir** düğmesine dokun. Katlar menüsünde sarı satırdan günün misafirine git. Yeni kariyerin ilk gününde 503'te Ege mutfağını merak eden bir çift var. İsteklerini dinle, menünü seç ve bütçelerini düşünerek teklif ver. Sonra 501'deki Panorama Süit'e uğra. B1 katında toplantı salonundan satış takvimine, muhasebeden finans ekranına ve insan kaynaklarından personel kararlarına geçebilirsin.
 
