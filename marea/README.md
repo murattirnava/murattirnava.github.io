@@ -1,6 +1,6 @@
-# MAREA 3.0.0-beta.2 • Ana otel
+# MAREA 3.0.0-beta.3 • Bodrum’da bir sezon
 
-[**Mobil betayı oyna**](https://murattirnava.github.io/marea/mobile/?v=3002) · [Sürüm notları, testler ve devam planı](docs/MOBILE-3.md) · [2.9 denetimi](docs/BASELINE.md)
+[**Mobil betayı oyna**](https://murattirnava.github.io/marea/mobile/?v=3003) · [Sürüm notları, testler ve devam planı](docs/IOS-BETA3.md) · [2.9 denetimi](docs/BASELINE.md)
 
 Telefonu yatay çevir ve **Otele gir** düğmesine dokun. Katlar menüsünde sarı satırdan günün misafirine git. Yeni kariyerin ilk gününde 503'te Ege mutfağını merak eden bir çift var. İsteklerini dinle, menünü seç ve bütçelerini düşünerek teklif ver. Sonra 501'deki Panorama Süit'e uğra. B1 katında toplantı salonundan satış takvimine, muhasebeden finans ekranına ve insan kaynaklarından personel kararlarına geçebilirsin.
 
