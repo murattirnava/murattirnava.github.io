@@ -9,7 +9,7 @@ const js=await bundle('src/main.js'), analyst=await bundle('src/analyst.worker.j
 if (/<\/script/i.test(js)||/<\/style/i.test(css)) throw Error('Unsafe inline content')
 const page=read('index.html')
   .replace('<head>','<head>\n    <base href="../" />')
-  .replace('Gün batımı sofrası · 2.9.0','Pocket CEO · 3.0.0 β4')
+  .replace('Gün batımı sofrası · 2.9.0','Pocket CEO · 3.0.0 β5')
   .replace('href="manifest.webmanifest"','href="mobile/manifest.webmanifest"')
   .replace('<link rel="stylesheet" href="style.css" />',()=>'<style>'+css+'</style>')
   .replace('<script defer src="game.js"></script>','')

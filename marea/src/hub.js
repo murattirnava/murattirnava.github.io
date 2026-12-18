@@ -1,3 +1,4 @@
+import * as Visits from './rituals.js'
 import * as Outings from './outings.js'
 import * as Stay from './stays.js'
 import * as Life from './life.js'
@@ -10,7 +11,7 @@ const link=(a,n,sub,icon='ArrowUpRight',off=false)=>btn(a,I(icon,19)+'<span>'+n+
 const h=(x,y)=>'<small class="pkOver">'+x+'</small><h2>'+y+'</h2>'
 const pair=(a,b)=>'<div class="pkPair pkHub"><section>'+a+'</section><section>'+b+'</section></div>'
 const card=(a,photo,k,n)=>btn(a,'<img src="preview/'+photo+'.jpg" alt=""><span><small>'+k+'</small><strong>'+n+'</strong></span>'+I('ArrowUpRight',20),'journey')
-export const pages=['outings','stays','life','board']
+export const pages=['visits','outings','stays','life','board']
 export function explore(s){
  const categories=[
  ['Otel ve misafirler',[
@@ -43,6 +44,7 @@ function stays(s,q){
  const offers=Stay.offers(s,q)
  const a=today?h('GİRİŞ YAPILDI · '+today.no,p[0])+'<p>'+p[1]+' · '+calendar(today.end)+' çıkış<br>'+tl(today.rate)+' / gece · '+tl(today.rate*t.nights)+' toplam</p>'+
  link('mainHotel:'+today.no,'Odayı ziyaret et','Kat '+Math.floor(today.no/100)+' · '+E.categories[Stay.kind(today.no)],'Footprints')+
+ link('open:visits','Kıyı programı','Misafirine özel bir öğleden sonra planla','Sun')+
  link('dinner','Akşam servisine geç','Ekip seçildiğinde masa listesi kesinleşir.','Utensils')+
  link('open:close','Günü bitir','Gecelik gelir kapanışta işlenir.','Sunset'):
  intro+'<p>'+p[1]+' · Gecelik bütçe '+tl(t.budget)+(t.loyal?' · Sadakat +900 ₺':'')+'<br>“'+p[2]+'”</p>'+
@@ -57,6 +59,7 @@ function stays(s,q){
     (v.gift?'<p>✓ '+g[3]+' sunuldu.</p>':btn('treat:'+v.no,g[3]+' · '+tl(g[4])+' ikram','miniBuy',s.cash<g[4]))+'</div>'
  }).join(''):'<p>Çok geceli ilk misafiri seç. Girişteki fiyat çıkışa kadar korunur. Ekibin hizmeti ve ikramlar ayrılış puanını etkiler.</p>')+
  (s.reviews||[]).slice(0,3).map(r=>'<p>'+Stay.profiles[r.id][0]+' · '+calendar(r.end)+' · '+'★'.repeat(r.stars)+'</p>').join('')+
+ (today?'':link('open:visits','Kıyı programını aç','Restoran, spa ve havuz','Waves'))+
  link('night','Gece vardiyası','VIP misafirleri karşıla','Clock')
  return pair(a,b)
 }
@@ -95,4 +98,26 @@ function outings(s){
  Outings.partners.map(([place,name],i)=>'<p>'+((s.experiences||0)&(1<<i)?'✓':'○')+' '+place+' · '+name+'</p>').join('')+
  '<p>★ Konaklayan bir misafirin ilgi alanına uyuyor.</p>')
 }
-export function hub(s,q,id){return id==='outings'?outings(s):id==='stays'?stays(s,q):id==='life'?life(s):board(s)}
+export function hub(s,q,id){return id==='visits'?itinerary(s,q):id==='outings'?outings(s):id==='stays'?stays(s,q):id==='life'?life(s):board(s)}
+
+function itinerary(s,q){
+ const active=Stay.active(s)
+ const rows=active.map(a=>{
+   const p=Visits.offer(s,a,false),v=a.visit
+   const heading=h(a.no+' · '+Visits.venues[v?.zone||p.i],Stay.profiles[a.id][0])
+   if(v)return heading+link('visitFloor:'+v.zone,Visits.services[v.zone].name+' · '+(v.gift?'İkram':'Satış'),'Misafiri yerinde gör','Footprints')
+   const disabled=s.cash<q.visits.cost+p.cost
+   return heading+'<p>'+p.name+' · '+tl(p.cost)+' gider · '+tl(p.net)+' net</p>'+
+    (p.reason?'<p>'+p.reason+'</p>':disabled?'<p>Servis maliyeti için kasa yetersiz.</p>':
+     link('bookVisit:'+a.no+':0',tl(p.fee)+' karşılığında ayır','Tutar kapanışta tahsil edilir','Handshake')+
+     link('bookVisit:'+a.no+':1','İkram et · −'+tl(p.cost),a.hosted?'İkram puanı kazanıldı':'Ayrılışta +1 yıldız · en çok 5','Sun'))
+ }).join('')
+ return pair(h('ÖĞLEDEN SONRA · '+calendar(s.day),'Kıyı programı')+
+   (rows||'<p>Konaklama ekranında giriş yapınca misafirinin ilgisine göre özel servis seçebilirsin.</p>')+
+   link('open:stays','Konaklamaya dön','Resepsiyon ve oda atama','KeyRound'),
+   h(q.visits.count+' REZERVASYON · NET '+tl(q.visits.net),'Kıyı katını gez')+
+   Visits.venues.map((name,i)=>{
+    const a=active.find(g=>g.visit?.zone===i)
+    return link('visitFloor:'+i,name,a?Stay.profiles[a.id][0]+' · '+a.no:i===0?'Şefin hazırlığını izle':i===3&&!s.pool?'Bakımda':'Ziyaret et','Footprints')
+   }).join('')+'<p>Her alan günde bir özel rezervasyon alır. İkram puanı konaklama başına bir kez verilir.</p>')
+}

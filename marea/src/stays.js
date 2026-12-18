@@ -57,8 +57,8 @@ export function settle(s,q,E) {
   s.stays=s.stays.filter(a=>a.end>s.day)
   for(const a of s.stays){
     if(a.end!==s.day+1)continue
-    const stars=E.clamp(3+Number(a.gift)+Number(a.upgrade||q.satisfaction>=9)-Number(q.crew.eff<.85),1,5)
-    const text=profiles[a.id][0]+' · '+stars+'/5 · '+(a.gift?'İsteğimizi hatırladılar.':stars<3?'Ekip yetişemedi.':'Oda rahattı, küçük bir jest beklerdik.')
+    const stars=E.clamp(3+Number(a.gift)+Number(!!a.hosted)+Number(a.upgrade||q.satisfaction>=9)-Number(q.crew.eff<.85),1,5)
+    const text=profiles[a.id][0]+' · '+stars+'/5 · '+(a.hosted?'Özel daveti unutmayacağız.':a.gift?'İsteğimizi hatırladılar.':stars<3?'Ekip yetişemedi.':'Oda rahattı, küçük bir jest beklerdik.')
     s.rating=E.clamp(s.rating+(stars-3)*.025,4,10)
     s.reviews=[{id:a.id,stars,end:a.end,no:a.no},...(s.reviews||[])].slice(0,18)
     E.note(s,text)

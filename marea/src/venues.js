@@ -1,5 +1,5 @@
 // Small furniture modules use the floor's existing material and instance batches.
-export function furnish(kind,x,{box,block,part,chair,pot,glow,oak,cloth,brass,fabric,dark,label}){
+export function furnish(kind,x,{pool,upgrade=0,box,block,part,chair,pot,glow,oak,cloth,brass,fabric,dark,label}){
   const tile=0xf4f0e6,steel=0xa3b6bc
   const cylinder=(c,a,y,z,w,h)=>part('pole',c,x+a,y,z,w,h,w)
   function bouquet(a,y,z){
@@ -10,7 +10,47 @@ export function furnish(kind,x,{box,block,part,chair,pot,glow,oak,cloth,brass,fa
       part('oval',k%3?0xd54379:0xfce7e0,x+u,y+.52+.065*Math.sin(k),v,.19,.18,.17)
     }
   }
-  if(kind==='dining'){
+  if(kind==='dining'||kind==='spa'||kind==='pool'){
+    const wall=kind==='dining'?0x0b4350:kind==='spa'?0x57493a:0x144f67
+    box(x-2.07,1.98,-7.04,3.81,3.58,.088,wall)
+    for(let k=0;k<16;k++){
+      const u=x-3.81+k*.231
+      box(u,1.98,-6.965,.068,3.56,.09,kind==='spa'?oak:wall)
+    }
+    for(const h of [.36,3.44])glow(x-2.07,h,-6.905,3.72,.023,.028)
+    if(kind!=='pool')label(kind==='dining'?'M A R E A   /   E G E':'M A R E A   /   S P A',x-2.08,2.39,-6.87,2.76,.57)
+    for(const side of [-1,1]){
+      box(x+side*3.87,.71,-3.71,.073,1.06,6.66,wall)
+      box(x+side*3.86,1.25,-3.71,.08,.048,6.66,brass)
+    }
+  }
+  for(let k=0;k<upgrade;k++){
+    const dx=x-2.65+k*.58
+    cylinder(brass,dx-x,1.11,-6.82,.085,1.6)
+    part('oval',brass,dx,1.57,-6.82,.49,.49,.14)
+    glow(dx,1.57,-6.77,.18,.18,.05)
+  }
+  if(kind==='pool'){
+    block(x,.32,-5.08,5.37,.39,3.24,tile)
+    box(x,.531,-5.08,5.12,.04,3.01,pool?0x148b99:0x436273)
+    for(let i=0;i<10;i++){
+      box(x-2.35+i*.52,.552,-5.08,.018,.007,3,0x54cbc6)
+      box(x,.552,-6.46+i*.305,5.12,.007,.015,0x54cbc6)
+    }
+    for(const side of [-1,1]){
+      const a=side*3.1
+      pot(x+a,-6.39)
+      block(x+a,.38,-4.29,.77,.48,2.56,oak)
+      box(x+a,.69,-4.29,.81,.16,2.59,tile)
+      box(x+a,.79,-4.96,.79,.053,.67,0x196777)
+      if(upgrade){
+        for(const z of [-5.6,-2.93])cylinder(brass,a+side*.51,1.46,z,.07,2.6)
+        for(let k=-3;k<=3;k++)box(x+a+k*.21,2.8,-4.24,.213,.12,2.88,k%2?tile:0x148b99)
+      }
+    }
+    for(const a of [1.28,1.93])cylinder(brass,a,.79,-3.46,.075,.97)
+    label(pool?'M A R E A   /   A Q U A':'B A K I M',x-1.86,2.05,-6.87,2.41,.42)
+  }else if(kind==='dining'){
     for(const a of [-1.83,1.83]){
       block(x+a,.55,-4.46,.42,.79,.42,oak)
       cylinder(brass,a,.94,-4.46,1.93,.12)
@@ -20,12 +60,14 @@ export function furnish(kind,x,{box,block,part,chair,pot,glow,oak,cloth,brass,fa
         const z=-4.46+.62*sign
         cylinder(0x25577c,a,1.047,z,.49,.027)
         cylinder(tile,a,1.069,z,.41,.025)
+        for(let k=0;k<5;k++)part('oval',[0x76952c,0xc14422,0xf2e7c9][k%3],x+a+.083*Math.cos(k*1.26),1.11,z+.08*Math.sin(k*1.26),.099,.081,.095)
         for(const j of [-1,1])box(x+a+j*.32,1.059,z,.031,.021,.36,brass)
         cylinder(0x92cbd2,a+.31,1.154,z-.22*sign,.134,.225)
         cylinder(brass,a-.42,1.14,z-.26*sign,.13,.21)
         glow(x+a-.42,1.29,z-.26*sign,.04,.098,.04)
       }
       bouquet(a,1.03,-4.46)
+      if(upgrade)for(const side of [-1,1])part('oval',0xe6b24a,x+a,1.113,-4.46+side*.62,.26,.084,.21)
     }
     for(let k=0;k<13;k++){
       const u=x-2.7+k*.45

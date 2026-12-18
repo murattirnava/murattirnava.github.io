@@ -635,8 +635,8 @@ export function builder(s, initial, opts) {
       move = -1
       if(house){
         byId('cvMessage').hidden=true;toastTime=0
-        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied?[{room:{no:r.no,index},g:{id:r.stay?.id??r.visitor??((+r.no+s.day)%6)}}]:[])
-        sim.inside(floor,home||floor.office||floor.venue?1:-1,!home,[],visitors)
+        visitors=(floor.units||[]).flatMap((r,index)=>r.occupied&&!r.stay?.visit?[{room:{no:r.no,index},g:{id:r.stay?.id??r.visitor??((+r.no+s.day)%6)}}]:[])
+        sim.inside(floor,floor.venue?(opts.venue??1):home||floor.office?1:-1,!home,[],visitors)
         draw()
         return
       }
@@ -940,7 +940,7 @@ export function builder(s, initial, opts) {
     levels=house.levels
     if(sim){
       const k=opts.targetRoom===undefined?-1:levels.findIndex(f=>f.units?.some(r=>r.no===opts.targetRoom))
-      act('level:'+Math.max(0,k))
+      act('level:'+(opts.venue===undefined?Math.max(0,k):levels.findIndex(f=>f.venue)))
       if(k>=0)act('room:'+levels[k].places.indexOf(opts.targetRoom))
     }
     else {quit('phone');opts.unavailable?.();return null}

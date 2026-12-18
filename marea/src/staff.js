@@ -49,11 +49,7 @@ export function company(group, f, open, visitors = []) {
   let people = []
   const cast = guests(group, (i) => people[i])
   const uniforms =
-    f.venue && open ? [
-      attendant(-8,-5.7,0,false,false),
-      attendant(.1,-3.97,.48,false,false),
-      attendant(8,-4.7,0,false,false)
-    ] : f.office && open
+    f.office && open
       ? [1, 0, 2].map((j, i) => ({
           x: center(f, j) - 0.44,
           z: i === 0 ? -5.61 : -5.324,
@@ -127,7 +123,7 @@ export function company(group, f, open, visitors = []) {
     }
     if(f.main&&!f.office)background.splice(1,1,...residents)
     else if (residents.length) background.splice(1, 1, ...residents)
-    people = [...uniforms, ...(actors ?? background)].map((p) => ({ ...p, height: 0.16 }))
+    people = [...uniforms, ...(actors ?? background)].map((p) => ({ ...p, height: p.seated ? -.09 : .16 }))
     shade.count = 0
     k = 0
     for (const a of people) {
@@ -140,6 +136,17 @@ export function company(group, f, open, visitors = []) {
       tmp.rotation.x = 0
       basis.makeRotationY(a.yaw)
       basis.setPosition(a.x, 0.16, a.z)
+      if(a.chef){
+        box(0xfffdf6,0,1.75,0,.30,.15,.27)
+        box(0xfffdf6,0,1.85,0,.38,.1,.34)
+      }
+      if(a.tray){
+        box(0xb78740,0,1.09,.43,.61,.026,.38)
+        for(const x of [-.14,.14]){
+          box(0xf7eee4,x,1.12,.44,.20,.035,.2)
+          box(0xca5f33,x,1.16,.44,.13,.05,.13)
+        }
+      }
       if (a.bag) luggage(a.color)
       if (a.cart) linen()
       if (a.staff) box(0xffdb8d, -0.112, 1.253, 0.122, 0.101, 0.049, 0.023)
@@ -150,4 +157,44 @@ export function company(group, f, open, visitors = []) {
     if (props.instanceColor) props.instanceColor.needsUpdate = true
     cast(t, people.length, cam)
   }
+}
+
+// Keep nearby named reservations ahead of ambient guests on small devices.
+export function serviceCast(f,t,eyeX,limit){
+  const people=[]
+  const vx=j=>center(f,j)
+  const near=j=>Math.abs(eyeX-vx(j))<10
+  const swing=(speed)=>Math.sin(t*speed)
+  const resident=j=>f.visits.find(a=>a.visit.zone===j)
+  if(near(1)){
+    const x=vx(1)
+    const a=resident(1)
+    const party=(id,side,front)=>({...visitor(id,x+side*1.83,-4.46+front*1.32,front===1?Math.PI:0,false,false),seated:true})
+    if(a||f.occupied)people.push(party(a?.id??2,-1,-1))
+    if(a&&(a.id===0||a.id===5))people.push(party(a.id+1,-1,1))
+    if(f.occupied>8)people.push(party(3,1,-1))
+    if(f.occupied>19&&limit>5)people.push(party(4,1,1))
+  }
+  for(const j of [2,3]){
+    if(!near(j)||j===3&&!f.pool)continue
+    const a=resident(j)
+    if(!a&&f.occupied<10)continue
+    // The spa aisle and the pool deck remain clear of furniture.
+    const u=(t+4*j)%20
+    const progress=Math.min(1,u/5,(20-u)/5)
+    const x=vx(j)+(j===3?-1.54:0)*Math.max(0,progress*2-1)
+    const z=1.65-(j===3?4.28:6.15)*progress
+    const yaw=u<5?Math.PI:u>15?0:j===3?-.55:-Math.PI/2
+    people.push(visitor(a?.id??j,x,z,yaw,u<5||u>15,false))
+  }
+  if(near(0))people.push({...attendant(vx(0)+1.25*swing(.69),-5.57,0,true,false),uniform:0xfff4df,chef:true,serve:true})
+  if(near(1)&&f.team[2]>=2){
+    const u=t%22, k=Math.min(1,u/8,(22-u)/8)
+    const yaw=u<8?Math.PI:u>14?0:-Math.PI/2
+    people.push({...attendant(vx(1),2.35-6.8*k,yaw,u<8||u>14,false),tray:true,serve:true})
+  }
+  if(near(2)&&f.team[3]>=2)people.push({...attendant(vx(2)+1.73+swing(.83)*.76,-2.23,-1.7,true,false),uniform:0x76a69c})
+  if(near(3)&&f.pool)people.push({...attendant(vx(3)+2.58,-2.06,-1.42,false,false),uniform:0xc44b39})
+  if(people.length>limit)people.sort((a,b)=>Math.abs(a.x-eyeX)-Math.abs(b.x-eyeX))
+  return people.slice(0,limit)
 }

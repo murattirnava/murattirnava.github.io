@@ -132,6 +132,7 @@ export function chassis(r) {
     speed: r.speed,
     wheel: r.wheel || 0,
     braking: r.braking,
+    reverse: !!r.reverse,
     steering: Math.atan(2.78 * curvature),
     roll: Math.max(-0.088, Math.min(0.088, r.speed * r.speed * curvature * 0.0046)),
     signal: bend?.sign || 0,

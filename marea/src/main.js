@@ -1,3 +1,4 @@
+import * as Visits from './rituals.js'
 import * as Outings from './outings.js'
 import * as Stay from './stays.js'
 import * as Life from './life.js'
@@ -196,7 +197,7 @@ function draw() {
     ? ''
     : btn(
         'portfolio',
-        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β4'}</small></span>${I('ChevronDown', 14)}`,
+        `<span class="emblem"></span><span>MAREA<small>${isBranch ? E.properties[id].name.toLocaleUpperCase('tr') : 'BODRUM · 3.0.0 β5'}</small></span>${I('ChevronDown', 14)}`,
         'brand',
       ) +
       `<div class="stats glass">${metric('open:finance', 'Wallet', s.owned.length ? 'Grup kasası' : 'Kasa', cash(s.cash), s.cash < 0 ? 'bad' : '')}${metric(isBranch ? 'open:priceDesk' : 'open:rates', 'BedDouble', 'Doluluk', pct(shown.occ) + '<em>' + (shown.sold instanceof Array ? shown.count : shown.sold) + '/' + shown.rooms + '</em>')}${metric(isBranch ? 'open:serviceDesk' : 'open:team', 'Star', 'Puan', num(isBranch ? shown.rating : s.rating) + '<em>/ 10</em>')}</div>
@@ -607,6 +608,7 @@ function content(id) {
   const closing = id === 'close' ? G.closingFlow(s, E) : 0
   const actions = (items) => '<div class="buttons">' + items.join('') + '</div>'
   switch (id) {
+    case 'visits':
     case 'outings':
     case 'stays':
     case 'life':
@@ -1170,6 +1172,7 @@ function content(id) {
           calendar(report.day, { day: 'numeric', month: 'long', year: 'numeric' }).toLocaleUpperCase('tr'),
         ) +
         summary(report.q, report.site) +
+        (report.q.visits.count?box('<h3>Kıyı programı</h3>'+line('Özel servis geliri',tl(report.q.visits.fee))+line('Servis maliyeti',tl(report.q.visits.cost))+line('Net katkı',signed(report.q.visits.net))):'')+
         (report.q.deal || report.q.collection ? box(
           '<h3>Acente mutabakatı</h3>'+
           line('Gece geliri',tl(report.q.deal))+
@@ -1331,7 +1334,7 @@ function content(id) {
       )
     case 'settings':
       return (
-        action('open:destinations', 'Hızlı erişim · 3.0.0 β4', 'Layers', 'secondary') +
+        action('open:destinations', 'Hızlı erişim · 3.0.0 β5', 'Layers', 'secondary') +
         action('open:phone','Pocket CEO','Smartphone') +
         section('Oyun seçenekleri') +
         box(
@@ -1377,8 +1380,8 @@ function content(id) {
   return ''
 }
 const titles = {
-  outings:'Bodrum deneyimleri',stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
-  destinations: 'MAREA · 3.0.0 β4',
+  visits:'Kıyı programı',outings:'Bodrum deneyimleri',stays:'Konaklama',life:'Marea Life',board:'Yönetim kurulu',phone:'Pocket CEO', partner:'Acente masası',lab:'MAREA AI',away:'Yönetim devri',apps:'Uygulamalar',waiting:'Ara ver',
+  destinations: 'MAREA · 3.0.0 β5',
   gala: 'İskele Geceleri',
   badges: 'Rozetler',
   archive: 'Davet arşivi',
@@ -1628,6 +1631,7 @@ function command(value) {
     next = panel,
     stay = true
   switch (a) {
+    case 'bookVisit':
     case 'reserveTrip':
     case 'checkin':
     case 'personal':
@@ -1636,7 +1640,7 @@ function command(value) {
     case 'cleanRoom':
     case 'stopSale': {
       const draft=JSON.parse(JSON.stringify(s))
-      const ok=a==='reserveTrip'?Outings.reserve(draft,i,E):a==='checkin'?Stay.checkIn(draft,i,E):a==='personal'?Life.trade(draft,i,E):
+      const ok=a==='bookVisit'?Visits.reserve(draft,i,j):a==='reserveTrip'?Outings.reserve(draft,i,E):a==='checkin'?Stay.checkIn(draft,i,E):a==='personal'?Life.trade(draft,i,E):
         a==='incorporate'?Life.incorporate(draft,E):a==='stopSale'?toggle(draft):
         Stay.service(draft,i,a==='cleanRoom',E)
       if(!ok||broken)return toast('İşlem yapılamadı. Bakiyeyi ve kayıt durumunu kontrol et.')
@@ -1697,6 +1701,7 @@ function command(value) {
       return
     }
     case 'residence':
+    case 'visitFloor':
     case 'mainHotel':
     case 'roomVisit':
     case 'foyer':
@@ -1711,9 +1716,10 @@ function command(value) {
         .map((_, slot) => slot)
         .filter((slot) => Cove.get(s, slot).draft.cells.includes(1))
       const start = bays.find((slot) => Cove.opened(s, slot)) ?? bays[0] ?? 0
-      seaFrame = builder(s, foyer ? start : i, {
+      seaFrame = builder(s, foyer || a==='visitFloor' ? start : i, {
         foyer,
-        mainHotel:a==='mainHotel',
+        mainHotel:a==='mainHotel'||a==='visitFloor',
+        venue:a==='visitFloor'?i:undefined,
         residence:a==='residence',
         targetRoom:a==='mainHotel'?b:undefined,
         unavailable:()=>toast('3B odalar için WebGL 2 gerekli.'),
@@ -2136,9 +2142,11 @@ function command(value) {
       if (s.auto) s.rates = E.recommended(s)
       break
     case 'set':
+      if(b==='pool'&&!j&&s.stays?.some(a=>a.visit?.zone===3))return toast('Havuzda rezervasyon var. Yarın kapatabilirsin.')
       s[b] = j
       break
     case 'staff':
+      if(j===-1&&s.staff[i]===2&&s.stays?.some(a=>a.visit&&Visits.services[a.visit.zone].team===i))return toast('Bugünkü özel servis için iki çalışan gerekli.')
       if(![0,1,2,3].includes(i)||![1,-1].includes(j)||s.staff[i]+j<1||s.staff[i]+j>25)return
       if (s.cash < 4000) {
         msg = 'Kasa yetersiz.'
@@ -2327,7 +2335,7 @@ if (broken) toast('Yerel kayda erişilemiyor. Ayarları kontrol et.')
 if(recovered) {save();toast('Kariyer yerel yedekten kurtarıldı.')}
 if(s.away) resumeAway()
 else if(!s.over) {
-  const route = { '#bodrum':'open:outings','#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
+  const route = { '#kiyi':'open:visits','#bodrum':'open:outings','#kesfet':'open:apps','#hayat':'open:life','#holding':'open:board','#konaklama':'open:stays','#gece':'night','#davet':'open:gala','#marina':'open:marina','#sezon':'open:season','#anaotel':'mainHotel', '#sofra': 'dinner', '#vardiya': 'duty', '#gt': 'city', '#lobi': 'foyer', '#resif': 'reef', '#tur':'walk', '#koy':'cove', '#gelir':'open:lab', '#acente':'open:partner','#otel':'dismiss' }[location.hash]
   if(route) command(route)
   else show('phone')
 }

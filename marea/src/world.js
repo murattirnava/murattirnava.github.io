@@ -107,8 +107,8 @@ function makeKey(scene) {
   return group
 }
 // Articulated figures share one instance buffer, including shoes and shadows.
-export function guests(scene, itinerary) {
-  const mesh = new T.InstancedMesh(new T.SphereGeometry(1, 13, 10), new T.MeshLambertMaterial(), 640)
+export function guests(scene, itinerary, promenadeSize=0) {
+  const mesh = new T.InstancedMesh(new T.SphereGeometry(1, promenadeSize?8:13, promenadeSize?6:10), new T.MeshLambertMaterial(), promenadeSize?48*promenadeSize:768)
   mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   scene.add(mesh)
@@ -166,7 +166,8 @@ export function guests(scene, itinerary) {
                 : lane === 2
                   ? 8.71 + pos
                   : 17.46
-      if (Math.hypot(x - cam.position.x, z - cam.position.z) < 1.17) continue
+      const distance=Math.hypot(x-cam.position.x,z-cam.position.z)
+      if (distance<1.17 || (promenadeSize&&distance>78)) continue
       const yaw = custom
         ? custom.yaw
         : vip
@@ -190,6 +191,14 @@ export function guests(scene, itinerary) {
         (custom?.height ?? (target?.upper ? 3.7 : 0)) + 0.012 + Math.abs(phaseLeg) * 0.044,
         z,
       )
+      if(custom?.shades){
+        part(0x2f251e,0,1.595,.139,.08,.008,.008)
+        for(const side of [-1,1])part(0x082636,side*.055,1.59,.134,.055,.034,.014)
+      }
+      if(custom?.staff){
+        part(0xfff9ed,0,1.31,.09,.085,.082,.043)
+        part(0x192d38,0,1.29,.135,.064,.025,.02)
+      }
       part(shirt, 0, 1.112, 0, 0.203, 0.309, 0.139)
       part(shirt, 0, 1.295, 0, 0.238, 0.115, 0.118)
       part(shirt, 0, 0.951, 0, 0.192, 0.142, 0.136)
@@ -217,8 +226,9 @@ export function guests(scene, itinerary) {
       part(skin, 0, 1.41, 0, 0.073, 0.127, 0.076)
       part(skin, 0, 1.569, 0, 0.12, 0.167, 0.137)
       part(identity % 3 ? 0x382a23 : 0x835731, 0, 1.644, -0.036, 0.132, 0.115, 0.131)
-      if (identity % 2) part(0x372821, 0, 1.56, -0.112, 0.112, 0.15, 0.09)
-      else if (!desk && !custom?.staff) part(0xe2bb7c, 0, 1.674, 0, 0.214, 0.026, 0.215)
+      if(custom?.chef)part(0xfffdf6,0,1.71,0,.158,.071,.16)
+      else if (identity % 2) part(0x372821, 0, 1.56, -0.112, 0.112, 0.15, 0.09)
+      else if (!desk && !custom?.staff && !custom?.seated) part(0xe2bb7c, 0, 1.674, 0, 0.214, 0.026, 0.215)
       for (const side of [-1, 1]) {
         let a = custom?.seated ? Math.PI / 2 : side * phaseLeg,
           b = custom?.seated ? 0 : a + (a < 0 ? -0.33 : 0) * (moving ? 1 : 0)

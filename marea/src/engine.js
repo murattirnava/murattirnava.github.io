@@ -1,3 +1,4 @@
+import * as Visits from './rituals.js'
 import * as Outings from './outings.js'
 import * as Life from './life.js'
 import * as Rivals from './competition.js'
@@ -698,13 +699,14 @@ export function quote(s, d = s.day) {
   )
   const fee = round((individual-confirmed) * (1 - direct) * 0.18)
   const outing=Outings.accounting(s,d,count,m.rain)
-  const extra = (outing?outing.buyers*outing.ticket:0) +
+  const visits=Visits.totals(s,d)
+  const extra = visits.fee + (outing?outing.buyers*outing.ticket:0) +
     count *
     ([400, 820, 1420][s.menu] +
       320 * s.level[1] +
       (s.pool ? (m.rain ? 80 : 420) * s.level[2] + 175 : 0) +
       380 * s.level[3])
-  const serviceCost = (outing?outing.buyers*outing.cost+outing.bus:0)+round(
+  const serviceCost = visits.cost + (outing?outing.buyers*outing.cost+outing.bus:0)+round(
     (s.holding ? .94 : 1) * (1 - 0.04 * S.level(s, 1)) *
       (s.city?.supply && d >= s.city.supply && d - s.city.supply < 5 ? 0.83 : 1) *
       count *
@@ -761,7 +763,7 @@ export function quote(s, d = s.day) {
     count,
     rates,
     guaranteed,
-    pickup, confirmed, deferred, collection, outing,
+    pickup, confirmed, deferred, collection, outing, visits,
     occ,
     deal,
     individual,
@@ -862,6 +864,7 @@ export function advance(s) {
   const gala = G.settle(s, { book, note, clamp, money, market }, true)
   const season = S.settle(s, q)
   Outings.settle(s,q,note,money)
+  Visits.close(s,q,{note,money})
   Stay.settle(s,q,{clamp,note})
   Flex.settle(s,q,{free,market,note,calendar,money,clamp})
   s.contracts = s.contracts.filter((c) => {
@@ -950,7 +953,7 @@ export function validSave(s) {
     if (node === null || typeof node !== 'object') return false
     return Object.keys(node).every((k) => /^[a-zA-Z0-9]+$/.test(k) && k !== 'constructor' && safe(node[k]))
   }
-  if (!safe(s) || !validRequest(s) || !Stay.valid(s) || !Flex.valid(s) || !Life.valid(s) || !Rivals.valid(s) || !Outings.valid(s)) return false
+  if (!safe(s) || !validRequest(s) || !Stay.valid(s) || !Visits.valid(s) || !Flex.valid(s) || !Life.valid(s) || !Rivals.valid(s) || !Outings.valid(s)) return false
   if (s.returnLog!==undefined && (!s.returnLog || typeof s.returnLog.stop!=='string' ||
     ![s.returnLog.occ,s.returnLog.net,s.returnLog.profit,s.returnLog.count,s.returnLog.spend].every(Number.isFinite)))return false
   if (s.lastClock!==undefined && !Number.isSafeInteger(s.lastClock))return false

@@ -62,6 +62,7 @@ export function grantour(scene, paint, night, brand) {
     shell = enamel(paint, night),
     glass = enamel(0x061324, night, 1.46)
   const light = (c) => new T.MeshBasicMaterial({ color: c }),
+    reverse = light(0x394552),
     red = light(0xe8292b),
     brakes = light(0x7f0f18),
     white = light(0xe7fcff),
@@ -216,6 +217,7 @@ export function grantour(scene, paint, night, brand) {
       0.024,
       flash[s > 0 ? 1 : 0],
     )
+    box(.63*s,.587,2.346,.23,.043,.043,reverse)
     box(0.975 * s, 0.246, 0, 0.12, 0.099, 2.053, black)
     box(0.984 * s, 0.854, 0.424, 0.054, 0.047, 0.267, trim)
     box(0.913 * s, 1.011, -0.773, 0.367, 0.053, 0.092, black)
@@ -237,17 +239,18 @@ export function grantour(scene, paint, night, brand) {
       cyl(0, 0.368, 0.273, rubber)
       cyl(s * 0.143, 0.281, 0.027, trim)
       cyl(s * 0.164, 0.255, 0.022, black)
-      for (let j = 0; j < 10; j++) {
-        const a = (j * PI) / 5
-        put(
-          rolling,
-          new T.BoxGeometry(0.024, 0.244, 0.036),
-          trim,
-          s * 0.181,
-          0.124 * cos(a),
-          0.124 * sin(a),
-        ).rotation.x = a + 0.21
+      // One draw per wheel for the paired spokes. Calipers turn with steering only.
+      const spokes=new T.InstancedMesh(new T.BoxGeometry(.021,.216,.023),trim,10)
+      const blade=new T.Object3D()
+      for(let j=0;j<10;j++){
+        const a=Math.floor(j/2)*2*PI/5+(j%2?1:-1)*.133
+        blade.position.set(s*.186,.143*cos(a),.143*sin(a))
+        blade.rotation.x=a+(j%2?1:-1)*.092
+        blade.updateMatrix()
+        spokes.setMatrixAt(j,blade.matrix)
       }
+      rolling.add(spokes)
+      put(hub,new T.BoxGeometry(.016,.15,.068),red,s*.17,0,.172)
       cyl(s * 0.199, 0.073, 0.031, shell)
       wheels.push({ hub, rolling, front: z < 0 })
     }
@@ -294,6 +297,7 @@ export function grantour(scene, paint, night, brand) {
       }
       body.rotation.z += ((state.roll || 0) - body.rotation.z) * k
       body.rotation.x += ((state.braking ? -0.022 : 0) - body.rotation.x) * k
+      reverse.color.set(state.reverse?0xf2ffff:0x394552)
       brakes.color.set(state.braking ? 0xff3822 : night ? 0xff161a : 0xab121e)
       flash.forEach((m, i) =>
         m.color.set(state.signal === (i ? 1 : -1) && t % 0.64 < 0.347 ? 0xffb31c : 0x6d1e17),

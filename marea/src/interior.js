@@ -3,12 +3,13 @@ import { profile } from './mobile.js'
 import * as T from 'three'
 import { batch } from './bay.js'
 import { navigatorFor } from './navigation.js'
-import { company } from './staff.js'
+import { company, serviceCast } from './staff.js'
 
 import { center } from './floors.js'
 export { wings, levelName, stopAt, location } from './floors.js'
 export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   const doors=[],windows=[]
+  let water
   const levelTag=f.admin?'B1':f.level?String(f.level).padStart(2,'0'):'G'
   const group = new T.Group(),
     { part, flush } = batch(group),
@@ -246,7 +247,22 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
         }
       }
       if(f.zones?.[j]) {
-        furnish(f.zones[j],x,{box,block,part,chair,pot,glow,oak,cloth,brass,fabric,dark,label})
+        if(f.zones[j]==='pool'&&f.pool){
+          // A single animated surface, without a second camera or a reflection pass.
+          water=materials.ripple=new T.ShaderMaterial({
+            uniforms:{clock:{value:0}},transparent:true,opacity:.86,depthWrite:false,
+            vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+            fragmentShader:`varying vec2 v;uniform float clock;
+            void main(){
+              vec2 p=v*vec2(32.,19.);
+              float wave=sin(p.y*3.+sin(p.x+clock)+clock)+sin(p.x*1.3+cos(p.y*2.-clock));
+              float light=smoothstep(1.28,2.,wave)*(.24+v.x*.48);
+              gl_FragColor=vec4(mix(vec3(.005,.43,.51),vec3(.72,1.,.95),light),.77);
+              #include <colorspace_fragment>
+            }`})
+          finish('ripple',new T.PlaneGeometry(5.11,3).rotateX(-Math.PI/2),x,.565,-5.08)
+        }
+        furnish(f.zones[j],x,{upgrade:f.upgrades?.[j],pool:f.pool,box,block,part,chair,pot,glow,oak,cloth,brass,fabric,dark,label})
       }else if(f.admin && j===1) {
         block(x,.84,-4.46,4.66,.16,1.91,oak)
         for(const side of [-1,1]){
@@ -371,6 +387,7 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
   const guests=company(group,f,open,visitors)
   let lastTime=0
   function animate(t,cam,actors,mode=0) {
+    if(water)water.uniforms.clock.value=t*.86
     if(materials.window){
       materials.window.color.setHex([0xffffff,0xffad77,0x4869a9][mode])
       for(const pane of windows){
@@ -385,6 +402,7 @@ export function interior(f, p, atlas, open, rooms = [], visitors = []) {
     }
     const dt=Math.max(0,t-lastTime)
     lastTime=t
+    if(f.venue)actors=serviceCast(f,t,cam.position.x,profile.people)
     for(const {x,leaf} of doors){
       const distance=Math.hypot(cam.position.x-x,cam.position.z)
       const near=distance<2.95 || actors?.some(a=>Math.hypot(a.x-x,a.z)<2.7)

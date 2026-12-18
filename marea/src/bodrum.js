@@ -1,3 +1,4 @@
+import { guests } from './world.js'
 import { cabin } from './cockpit.js'
 import { profile, fit, measure } from './mobile.js'
 import * as T from 'three'
@@ -431,31 +432,15 @@ export function buildTown(canvas, s, mode) {
   const yacht = launch(scene, { index: 0, guests: 0, mods: [0], yacht: vessel(s) })
   yacht.position.set(70, 0, 19)
   yacht.rotation.y = PI
-  const crowd = []
   const month=new Date(Date.UTC(2027,5,s.day)).getUTCMonth()
   const walkers=Math.ceil(profile.people*(month>=4 && month<=9?1:.4))
-  for (let i = 0; i < walkers; i++) {
-    const person = new T.Group(),
-      parts = batch(person)
-    const skin = [0x93583e, 0xdf9e68, 0xdaa181][i % 3]
-    parts.part('oval', skin, 0, 1.64, 0, 0.32, 0.41, 0.36)
-    parts.part('oval', 0x4e392d, 0, 1.74, 0, 0.34, 0.284, 0.37)
-    parts.part('oval', [0xcc4040, 0xfaf3e8, 0x258b91, 0xe2b142][i % 4], 0, 1.156, 0, 0.48, 0.78, 0.38)
-    for (const side of [-1, 1]) parts.part('pole', skin, side * 0.264, 1.105, 0, 0.116, 0.68, 0.128)
-    parts.flush()
-    const legs = [-1, 1].map((side) =>
-      mesh(
-        person,
-        new T.BoxGeometry(0.155, 0.79, 0.18).translate(0, -0.394, 0),
-        new T.MeshLambertMaterial({ color: 0x274869 }),
-        side * 0.123,
-        0.82,
-        0,
-      ),
-    )
-    scene.add(person)
-    crowd.push({ person, legs })
-  }
+  // Shared body instances keep the whole waterfront crowd in one draw.
+  const walkersNow=guests(scene,(i,time)=>{
+    const side=i%2?1:-1
+    return {identity:i,x:(((i*43+time*(1+i%3*.17))%288)-144)*side,z:i%2?9.64:12.9,
+      yaw:side*PI/2,height:.155,moving:true,shades:mode!==2&&i%3===0,
+      uniform:[0xb75043,0xfaf3e8,0x258b91,0xe2b142,0x194f7d][i%5]}
+  },walkers)
   // Distant sails share the harbour lighting. Disable them at the lowest tier.
   const sails=[]
   if(profile.shadow){
@@ -531,17 +516,6 @@ export function buildTown(canvas, s, mode) {
       g.position.set(-91+j*88+23*sin(t*.022+j),.14*sin(t*1.14+j),44+13*j)
       g.rotation.set(.035*sin(t+j),-1.23+.29*j,.046*cos(t*.96+j))
     })
-    crowd.forEach(({ person, legs }, i) => {
-      const side = i % 2 ? 1 : -1
-      person.position.set(
-        (((i * 43 + t * (1 + (i % 3) * 0.17)) % 288) - 144) * side,
-        0.155,
-        i % 2 ? 9.64 : 12.9,
-      )
-      person.rotation.y = (side * PI) / 2
-      legs[0].rotation.x = 0.41 * sin(t * 4 + i)
-      legs[1].rotation.x = -legs[0].rotation.x
-    })
     for (const a of traffic) {
       const u = sample(a.circuit, (t * 9 + a.bias * a.circuit.len) % a.circuit.len)
       a.g.position.set(u.x, 0, u.z)
@@ -590,6 +564,7 @@ export function buildTown(canvas, s, mode) {
       )
       camera.lookAt(X - sin(a) * 12, portrait ? 1.24 : 4, Z - cos(a) * 12)
     }
+    walkersNow(t,walkers,camera)
     measure(renderer)
     renderer.render(scene, camera)
   }
