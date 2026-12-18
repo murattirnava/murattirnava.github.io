@@ -1,6 +1,8 @@
-# MAREA 3.0.0-beta.5 • Kıyı programı
+# MAREA 3.0.0-beta.6 • Kıyı Mimarı
 
-[**Mobil betayı oyna**](https://murattirnava.github.io/marea/mobile/beta5.html?v=3005) · [Sürüm notları, testler ve devam planı](docs/IOS-BETA5.md) · [2.9 denetimi](docs/BASELINE.md)
+[**Kat tasarımını dene**](https://murattirnava.github.io/marea/mobile/beta6.html?v=3006#koy) · [Otele dön](https://murattirnava.github.io/marea/mobile/beta6.html?v=3006) · [Testler ve devam planı](docs/IOS-BETA6.md) · [Kıyı programı](docs/IOS-BETA5.md) · [2.9 denetimi](docs/BASELINE.md)
+
+**Planlar → Panorama 36** ile üç bloklu oteli gör. Tekrar **Planlar → Kat tasarımı** yolunu izle. Blok 01 için 5 katı seç, aşağı kaydır ve en üst kata çık. 143 numaralı süiti inşaata başlamadan gezebilirsin.
 
 Telefonu yatay çevir ve **Otele gir** düğmesine dokun. Katlar menüsünde sarı satırdan günün misafirine git. Yeni kariyerin ilk gününde 503'te Ege mutfağını merak eden bir çift var. İsteklerini dinle, menünü seç ve bütçelerini düşünerek teklif ver. Sonra 501'deki Panorama Süit'e uğra. B1 katında toplantı salonundan satış takvimine, muhasebeden finans ekranına ve insan kaynaklarından personel kararlarına geçebilirsin.
 
